@@ -47,7 +47,7 @@ export function irreplaceableRecipes({ generated, derived, seed }) {
     generated(
       "attribute-problems/irreplaceable-tree.gpkg",
       "`valid/default-site.gpkg` with one Retained tree marked irreplaceable (a veteran tree) in both stages",
-      "IRREPLACEABLE_TREE",
+      "IRREPLACEABLE_HABITAT",
       { seed, irreplaceableLayers: ["trees"] },
     ),
   ];

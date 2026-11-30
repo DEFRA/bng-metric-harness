@@ -376,10 +376,6 @@
     "group": "Edits made on screen",
     "checks": "An edit to a habitat saved before the service checked text lengths and lists is refused when the habitat still holds a value that is too long or that no list offers. The edit is not saved with the old value cut or cleared; uploading the file again, with the value corrected, updates the habitat."
   },
-  "IRREPLACEABLE_TREE": {
-    "group": "Habitat data",
-    "checks": "An individual tree, at baseline or after intervention, has an Irreplaceable Habitat other than No: Yes, a blank or any other value. The service does not take irreplaceable trees, so every tree's Irreplaceable Habitat must say No; until it does, the tree is treated as irreplaceable."
-  },
   "STAGED_TREE_CHILDREN_TOO_MANY": {
     "group": "Links to the baseline",
     "checks": "The post-intervention trees kept from one baseline tree, Retained or Enhanced, stand for more trees together than the baseline tree did: a tree that is kept cannot multiply. Newly planted trees are not counted, and a blank count is one tree."
@@ -398,7 +394,7 @@
   },
   "IRREPLACEABLE_HABITAT": {
     "group": "Habitat data",
-    "checks": "An area habitat or vertical area habitat, at baseline or after intervention, is or may be irreplaceable: its Irreplaceable Habitat says Yes, or it is a habitat that can be irreplaceable, such as a woodland, and its Irreplaceable Habitat says anything other than No, a blank included. The service does not take irreplaceable habitats. A habitat that cannot be irreplaceable may be left blank."
+    "checks": "An area habitat, vertical area habitat or individual tree, at baseline or after intervention, is or may be irreplaceable: its Irreplaceable Habitat says Yes, or it is a habitat that can be irreplaceable, such as any tree or a woodland, and its Irreplaceable Habitat says anything other than No, a blank included. The service does not take irreplaceable habitats, such as ancient and veteran trees. A habitat that cannot be irreplaceable may be left blank."
   },
   "STAGED_OUTSIDE_PARENT": {
     "group": "Links to the baseline",
