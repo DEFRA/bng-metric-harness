@@ -222,6 +222,7 @@ const RETAINED_WOODLAND = "H002";
 // post-intervention one, so a blank Area fails only the Area check.
 const DEMOLISHED_VERTICAL_HABITAT = "V004";
 const RETAINED_CULVERT = "R001";
+const IRREPLACEABLE_HABITAT = "Irreplaceable Habitat";
 
 const VALID = [
   generated(
@@ -495,9 +496,27 @@ const NATURAL_WATERCOURSE_LOST = derived(
   "STAGED_NATURAL_WATERCOURSE_LOST",
 );
 
-// An irreplaceable area habitat is left out until the service refuses one:
-// see GAPS.
 const IRREPLACEABLE = [
+  generated(
+    "attribute-problems/irreplaceable-area-habitat.gpkg",
+    "`valid/default-site.gpkg` with its woodland parcel marked irreplaceable (Irreplaceable Habitat `Yes`) in both stages",
+    "IRREPLACEABLE_HABITAT",
+    { seed: SEED, irreplaceableLayers: ["habitats"] },
+  ),
+  // For a habitat that can be irreplaceable, such as a woodland, a blank is
+  // not taken as No.
+  derived(
+    "attribute-problems/irreplaceable-area-habitat-blank.gpkg",
+    `\`valid/default-site.gpkg\` with the Retained woodland ${RETAINED_WOODLAND}'s Irreplaceable Habitat left blank in both stages: a woodland can be irreplaceable, so it must say No`,
+    ["Area Habitats Baseline", "Area Habitats Post-Intervention"].map((table) =>
+      setValues(
+        table,
+        { [IRREPLACEABLE_HABITAT]: null },
+        { [HABITAT_REF]: RETAINED_WOODLAND },
+      ),
+    ),
+    "IRREPLACEABLE_HABITAT",
+  ),
   generated(
     "attribute-problems/irreplaceable-tree.gpkg",
     "`valid/default-site.gpkg` with one Retained tree marked irreplaceable (a veteran tree) in both stages",
@@ -587,7 +606,6 @@ export const RECIPES = [
  */
 export const GAPS = [
   "A natural river left out, and an irreplaceable tree that gets worse: the service refuses either file for another reason first, so a fixture could not show the rule. Natural rivers (Other rivers and streams, High; Priority habitat, V.High) are out of the service's scope, and only canals and ditches may be lost (a culvert left out is refused, STAGED_NATURAL_WATERCOURSE_LOST: `attribute-problems/watercourse-culvert-left-out.gpkg`); an irreplaceable tree is refused whether or not it gets worse (`attribute-problems/irreplaceable-tree.gpkg`).",
-  'An irreplaceable area habitat (Irreplaceable Habitat `Yes` on an area parcel): the service does not refuse one yet, and a file in a folder of problems must be refused. Restore `attribute-problems/irreplaceable-area-habitat.gpkg` (bng-library\'s `irreplaceableLayers: ["habitats"]`) once the backend change that refuses it has merged. An irreplaceable tree is refused (`attribute-problems/irreplaceable-tree.gpkg`).',
   "The harness's import-timing scenarios: they edit legacy files, so `permutations/` builds them in the legacy format only.",
 ];
 

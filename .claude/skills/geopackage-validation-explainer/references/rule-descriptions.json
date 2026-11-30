@@ -395,5 +395,17 @@
   "TREE_NOT_ENHANCEABLE": {
     "group": "Habitat data",
     "checks": "An individual tree after intervention is recorded as Enhanced, but its baseline tree is already in good condition. A tree has no better condition than good, and urban and rural trees share one distinctiveness, so a tree in good condition cannot be enhanced at all. The whole file is refused, and every such tree is named at once."
+  },
+  "IRREPLACEABLE_HABITAT": {
+    "group": "Habitat data",
+    "checks": "An area habitat or vertical area habitat, at baseline or after intervention, is or may be irreplaceable: its Irreplaceable Habitat says Yes, or it is a habitat that can be irreplaceable, such as a woodland, and its Irreplaceable Habitat says anything other than No, a blank included. The service does not take irreplaceable habitats. A habitat that cannot be irreplaceable may be left blank."
+  },
+  "STAGED_OUTSIDE_PARENT": {
+    "group": "Links to the baseline",
+    "checks": "A post-intervention area habitat does not lie within the baseline habitat it names as its parent, although the parent's shape it recorded matches that habitat: it names the wrong parent."
+  },
+  "STAGED_TREE_RECORDED_TWICE": {
+    "group": "Links to the baseline",
+    "checks": "A baseline tree is both lost and created again as an existing tree, and also kept or created again a second time: the one tree would be scored twice. Newly planted trees are not counted."
   }
 }
