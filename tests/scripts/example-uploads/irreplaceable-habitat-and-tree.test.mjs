@@ -8,8 +8,12 @@
 
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isBackendInstalled } from "../../../scripts/metric-comparison/backend.mjs";
 import {
+  backendDir,
+  isBackendInstalled,
+} from "../../../scripts/metric-comparison/backend.mjs";
+import {
+  BASELINE,
   EXAMPLE_FILES_DIR,
   REFUSED,
   SERVICE_TEMPLATE,
@@ -26,7 +30,17 @@ const TREE = "T025";
 const UPLOAD_TIMEOUT = 60_000;
 const REQUIRE_BACKEND = process.env.REQUIRE_BACKEND === "true";
 
-describe.skipIf(!isBackendInstalled() && !REQUIRE_BACKEND)(
+const installed = isBackendInstalled();
+
+if (REQUIRE_BACKEND && !installed) {
+  it("has an installed backend to upload through", () => {
+    expect.fail(
+      `REQUIRE_BACKEND is set, but there is no installed backend at ${backendDir()}`,
+    );
+  });
+}
+
+describe.skipIf(!installed)(
   "an irreplaceable area habitat and tree in one file",
   () => {
     it(
@@ -38,19 +52,25 @@ describe.skipIf(!isBackendInstalled() && !REQUIRE_BACKEND)(
           SERVICE_TEMPLATE,
         );
 
+        // The file holds both stages, so it is uploaded as the baseline and
+        // then as the post-intervention file. The baseline upload checks the
+        // baseline tables only, and refuses it, so the post-intervention upload
+        // is never made: the one error names the baseline rows.
         expect(result.outcome).toBe(REFUSED);
+        expect(result.refusedAt).toBe(BASELINE);
         const irreplaceable = result.errors.filter(
           (error) => error.code === CODE,
         );
         expect(irreplaceable).toHaveLength(1);
         const named = irreplaceable[0].details.sample.map((entry) => [
           entry.layer,
+          entry.table,
           entry.feature_ref,
         ]);
         expect(named).toEqual(
           expect.arrayContaining([
-            ["areas", WOODLAND],
-            ["trees", TREE],
+            ["areas", "Area Habitats Baseline", WOODLAND],
+            ["trees", "Individual Trees Baseline", TREE],
           ]),
         );
         expect(named).toHaveLength(2);
