@@ -559,7 +559,12 @@ export const RECIPES = [
   ...createdAreaRecipes({ derived, accepted: ACCEPTED }),
   ...DEGRADE_REFUSALS,
   NATURAL_WATERCOURSE_LOST,
-  ...irreplaceableRecipes({ generated, derived, seed: SEED }),
+  ...irreplaceableRecipes({
+    generated,
+    derived,
+    accepted: ACCEPTED,
+    seed: SEED,
+  }),
   ...treeRecipes({ derived, accepted: ACCEPTED }),
   ...edgeCaseRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
   ...LINEAGE,
