@@ -888,6 +888,27 @@ describe("the fixtures derived for manual tests of individual trees", () => {
     }
   });
 
+  it.each([
+    ["baseline-only", "Baseline", "T002"],
+    ["post-intervention-only", "Post-Intervention", "T004"],
+  ])(
+    "irreplaceable-tree-%s.gpkg marks one tree irreplaceable, at %s only",
+    (name, stage, ref) => {
+      const file = builtAt(
+        `attribute-problems/irreplaceable-tree-${name}.gpkg`,
+      );
+      expect(
+        query(
+          file,
+          `SELECT "Habitat Ref" AS ref FROM "${TREES} ${stage}" WHERE "${IRREPLACEABLE}" = ?`,
+          YES,
+        ),
+      ).toEqual([{ ref }]);
+    },
+  );
+});
+
+describe("the irreplaceable area habitat fixtures", () => {
   // The backend refuses a blank only on a habitat the template lets be
   // irreplaceable, so the woodland must stay one: a repin that changed H002's
   // type would rebuild the file to match itself and still pass byte for byte.
@@ -909,25 +930,6 @@ describe("the fixtures derived for manual tests of individual trees", () => {
       }
     }
   });
-
-  it.each([
-    ["baseline-only", "Baseline", "T002"],
-    ["post-intervention-only", "Post-Intervention", "T004"],
-  ])(
-    "irreplaceable-tree-%s.gpkg marks one tree irreplaceable, at %s only",
-    (name, stage, ref) => {
-      const file = builtAt(
-        `attribute-problems/irreplaceable-tree-${name}.gpkg`,
-      );
-      expect(
-        query(
-          file,
-          `SELECT "Habitat Ref" AS ref FROM "${TREES} ${stage}" WHERE "${IRREPLACEABLE}" = ?`,
-          YES,
-        ),
-      ).toEqual([{ ref }]);
-    },
-  );
 });
 
 // Read from the committed files, so they need no converter and run
