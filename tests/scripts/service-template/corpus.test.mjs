@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import {
   afterAll,
@@ -620,6 +621,21 @@ describe("the built fixtures", () => {
   });
 });
 
+/**
+ * The habitat types the template offers Irreplaceable Habitat "Yes" for,
+ * from bng-library's copy of its list: those the service refuses blank.
+ */
+function templateIrreplaceableYes() {
+  const list = path.join(
+    path.dirname(fileURLToPath(import.meta.resolve("bng-library"))),
+    "src/bng-service/template/reference/Habitats/Habitat Irreplaceable.csv",
+  );
+  const [, ...rows] = readFileSync(list, "utf8").split(/\r?\n/);
+  return rows
+    .filter((row) => row.endsWith(`,${YES}`))
+    .map((row) => row.slice(0, -`,${YES}`.length).replaceAll('"', ""));
+}
+
 /** The rows `sql` selects from `file`. */
 function query(file, sql, ...params) {
   const db = new Database(file, { readonly: true });
@@ -869,6 +885,28 @@ describe("the fixtures derived for manual tests of individual trees", () => {
         ),
         stage,
       ).toEqual([{ n: 0 }]);
+    }
+  });
+
+  // The backend refuses a blank only on a habitat the template lets be
+  // irreplaceable, so the woodland must stay one: a repin that changed H002's
+  // type would rebuild the file to match itself and still pass byte for byte.
+  it("irreplaceable-area-habitat-blank.gpkg leaves H002, a habitat that can be irreplaceable, blank in both stages", () => {
+    const file = builtAt(
+      "attribute-problems/irreplaceable-area-habitat-blank.gpkg",
+    );
+    const mayBeIrreplaceable = templateIrreplaceableYes();
+    for (const stage of STAGES) {
+      const rows = query(
+        file,
+        `SELECT "Baseline Habitat Type" AS type, "${IRREPLACEABLE}" AS irreplaceable FROM "Area Habitats ${stage}" WHERE "Habitat Ref" = ?`,
+        "H002",
+      );
+      expect(rows.length, stage).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.irreplaceable, stage).toBeNull();
+        expect(mayBeIrreplaceable, `${stage} ${row.type}`).toContain(row.type);
+      }
     }
   });
 

@@ -35,6 +35,7 @@ import {
 import { bng500Recipes } from "./bng-500-recipes.mjs";
 import { createdAreaRecipes } from "./created-area-recipes.mjs";
 import { edgeCaseRecipes } from "./edge-case-recipes.mjs";
+import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
 
@@ -222,7 +223,6 @@ const RETAINED_WOODLAND = "H002";
 // post-intervention one, so a blank Area fails only the Area check.
 const DEMOLISHED_VERTICAL_HABITAT = "V004";
 const RETAINED_CULVERT = "R001";
-const IRREPLACEABLE_HABITAT = "Irreplaceable Habitat";
 
 const VALID = [
   generated(
@@ -496,35 +496,6 @@ const NATURAL_WATERCOURSE_LOST = derived(
   "STAGED_NATURAL_WATERCOURSE_LOST",
 );
 
-const IRREPLACEABLE = [
-  generated(
-    "attribute-problems/irreplaceable-area-habitat.gpkg",
-    "`valid/default-site.gpkg` with its woodland parcel marked irreplaceable (Irreplaceable Habitat `Yes`) in both stages",
-    "IRREPLACEABLE_HABITAT",
-    { seed: SEED, irreplaceableLayers: ["habitats"] },
-  ),
-  // For a habitat that can be irreplaceable, such as a woodland, a blank is
-  // not taken as No.
-  derived(
-    "attribute-problems/irreplaceable-area-habitat-blank.gpkg",
-    `\`valid/default-site.gpkg\` with the Retained woodland ${RETAINED_WOODLAND}'s Irreplaceable Habitat left blank in both stages: a woodland can be irreplaceable, so it must say No`,
-    ["Area Habitats Baseline", "Area Habitats Post-Intervention"].map((table) =>
-      setValues(
-        table,
-        { [IRREPLACEABLE_HABITAT]: null },
-        { [HABITAT_REF]: RETAINED_WOODLAND },
-      ),
-    ),
-    "IRREPLACEABLE_HABITAT",
-  ),
-  generated(
-    "attribute-problems/irreplaceable-tree.gpkg",
-    "`valid/default-site.gpkg` with one Retained tree marked irreplaceable (a veteran tree) in both stages",
-    "IRREPLACEABLE_TREE",
-    { seed: SEED, irreplaceableLayers: ["trees"] },
-  ),
-];
-
 const LINEAGE = [
   "lineage-parent-missing",
   "lineage-parent-unknown",
@@ -588,7 +559,7 @@ export const RECIPES = [
   ...createdAreaRecipes({ derived, accepted: ACCEPTED }),
   ...DEGRADE_REFUSALS,
   NATURAL_WATERCOURSE_LOST,
-  ...IRREPLACEABLE,
+  ...irreplaceableRecipes({ generated, derived, seed: SEED }),
   ...treeRecipes({ derived, accepted: ACCEPTED }),
   ...edgeCaseRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
   ...LINEAGE,
