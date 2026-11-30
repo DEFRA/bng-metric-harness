@@ -252,7 +252,7 @@ export function treeRecipes({ derived, accepted }) {
       "attribute-problems/tree-irreplaceable-blank.gpkg",
       "`valid/default-site.gpkg` with Irreplaceable Habitat left blank on every tree, in both stages: a tree's Irreplaceable Habitat must be No",
       IRREPLACEABLE_BLANK_EDITS,
-      "IRREPLACEABLE_TREE",
+      "IRREPLACEABLE_HABITAT",
     ),
     derived(
       "attribute-problems/tree-kept-twice.gpkg",
@@ -270,7 +270,7 @@ export function treeRecipes({ derived, accepted }) {
       "attribute-problems/irreplaceable-tree-baseline-only.gpkg",
       `\`valid/default-site.gpkg\` with the felled tree ${FELLED_TREE} marked irreplaceable, so only the baseline holds an irreplaceable tree`,
       markIrreplaceable(TREES_BASELINE, FELLED_TREE),
-      "IRREPLACEABLE_TREE",
+      "IRREPLACEABLE_HABITAT",
       [TREES_BASELINE],
     ),
     ...degradedTreeRecipes({ derived, accepted }),
@@ -278,7 +278,7 @@ export function treeRecipes({ derived, accepted }) {
       "attribute-problems/irreplaceable-tree-post-intervention-only.gpkg",
       `\`valid/default-site.gpkg\` with the Retained tree ${RETAINED_TREE} marked irreplaceable at post-intervention only, its baseline row left No`,
       markIrreplaceable(TREES_POST, RETAINED_TREE),
-      "IRREPLACEABLE_TREE",
+      "IRREPLACEABLE_HABITAT",
       [TREES_POST],
     ),
   ];

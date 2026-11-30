@@ -143,7 +143,7 @@ describe("the BNG Service template's folders", () => {
     expect(readmeSays("accepted: a site need not have hedgerows")).toBe(
       ACCEPTED,
     );
-    expect(readmeSays("IRREPLACEABLE_TREE")).toBe(REFUSED);
+    expect(readmeSays("IRREPLACEABLE_HABITAT")).toBe(REFUSED);
     expect(readmeSays("refused: the file cannot be read as a GeoPackage")).toBe(
       REFUSED,
     );
