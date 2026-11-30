@@ -938,6 +938,56 @@ describe("the irreplaceable area habitat fixtures", () => {
       }
     }
   });
+
+  // The other way round: the service takes a blank only on a habitat that
+  // cannot be irreplaceable, so a repin that gave one of these a type that can
+  // be, or an edit that wrote No, would leave the file in valid/ showing
+  // nothing, or refused.
+  it("irreplaceable-blank-where-not-needed.gpkg leaves H001, H015 and V001, none of which can be irreplaceable, blank in both stages", () => {
+    const file = builtAt("valid/irreplaceable-blank-where-not-needed.gpkg");
+    const mayBeIrreplaceable = templateIrreplaceableYes();
+    const blanked = [
+      ["Area Habitats", "H001"],
+      ["Area Habitats", "H015"],
+      ["Vertical Area Habitats", "V001"],
+    ];
+    for (const [layer, ref] of blanked) {
+      for (const stage of STAGES) {
+        const rows = query(
+          file,
+          `SELECT "Baseline Habitat Type" AS type, "${IRREPLACEABLE}" AS irreplaceable FROM "${layer} ${stage}" WHERE "Habitat Ref" = ?`,
+          ref,
+        );
+        expect(rows.length, `${layer} ${stage} ${ref}`).toBeGreaterThan(0);
+        for (const row of rows) {
+          expect(row.irreplaceable, `${layer} ${stage} ${ref}`).toBeNull();
+          expect(
+            mayBeIrreplaceable,
+            `${stage} ${ref} ${row.type}`,
+          ).not.toContain(row.type);
+        }
+      }
+    }
+  });
+
+  // H015 stands for a woodland planted on land that was not one, which the
+  // service does not ask to say No.
+  it("irreplaceable-blank-where-not-needed.gpkg has H015 a woodland Created on tall forbs", () => {
+    const file = builtAt("valid/irreplaceable-blank-where-not-needed.gpkg");
+    expect(
+      query(
+        file,
+        `SELECT "Baseline Habitat Type" AS baseline, "Retention Category" AS retention, "Proposed Broad Habitat Type" AS broad FROM "Area Habitats Post-Intervention" WHERE "Habitat Ref" = ?`,
+        "H015",
+      ),
+    ).toEqual([
+      {
+        baseline: "Tall forbs",
+        retention: "Created",
+        broad: "Woodland and forest",
+      },
+    ]);
+  });
 });
 
 // Read from the committed files, so they need no converter and run
