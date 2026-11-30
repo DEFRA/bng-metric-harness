@@ -453,10 +453,12 @@ describe("the built fixtures", () => {
     );
     expect(marked.map((r) => r.path).sort()).toEqual([
       "attribute-problems/irreplaceable-area-habitat-and-tree.gpkg",
+      "attribute-problems/irreplaceable-area-habitat-post-intervention-only.gpkg",
       "attribute-problems/irreplaceable-area-habitat.gpkg",
       "attribute-problems/irreplaceable-tree-baseline-only.gpkg",
       "attribute-problems/irreplaceable-tree-post-intervention-only.gpkg",
       "attribute-problems/irreplaceable-tree.gpkg",
+      "attribute-problems/irreplaceable-vertical-area-habitat.gpkg",
     ]);
   });
 
@@ -528,12 +530,17 @@ describe("the built fixtures", () => {
   });
 
   // baseline-significance-high.gpkg holds a High the template's drop-down
-  // does not offer, to show the service accepts it and prices it as Low.
-  it("hold only values the template offers, in every valid file but the one built not to", () => {
+  // does not offer, to show the service accepts it and prices it as Low;
+  // irreplaceable-blank-where-not-needed.gpkg leaves Irreplaceable Habitat
+  // blank, to show the service takes a blank as No for a habitat that cannot
+  // be irreplaceable.
+  const BUILT_OFF_TEMPLATE = new Set([
+    "valid/baseline-significance-high.gpkg",
+    "valid/irreplaceable-blank-where-not-needed.gpkg",
+  ]);
+  it("hold only values the template offers, in every valid file but those built not to", () => {
     for (const recipe of RECIPES.filter(
-      (r) =>
-        r.path.startsWith("valid/") &&
-        r.path !== "valid/baseline-significance-high.gpkg",
+      (r) => r.path.startsWith("valid/") && !BUILT_OFF_TEMPLATE.has(r.path),
     )) {
       expect(checkTemplateValues(built(recipe)), recipe.path).toEqual([]);
     }
