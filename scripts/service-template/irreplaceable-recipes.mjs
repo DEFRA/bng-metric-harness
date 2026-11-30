@@ -1,7 +1,7 @@
 /**
  * The recipes for the corpus's irreplaceable-habitat fixtures: an area
- * habitat and a tree marked irreplaceable, and a woodland whose Irreplaceable
- * Habitat is left blank. Kept apart from recipes.mjs, which lists them with
+ * habitat, a tree, and both in one file, marked irreplaceable, and a woodland
+ * whose Irreplaceable Habitat is left blank. Kept apart from recipes.mjs, which lists them with
  * the rest; the trees' own blank and single-stage fixtures are in
  * tree-recipes.mjs.
  */
@@ -43,6 +43,14 @@ export function irreplaceableRecipes({ generated, derived, seed }) {
         ),
       ),
       "IRREPLACEABLE_HABITAT",
+    ),
+    // One error names both: the service refuses irreplaceable habitats and
+    // trees with the one code.
+    generated(
+      "attribute-problems/irreplaceable-area-habitat-and-tree.gpkg",
+      "`valid/default-site.gpkg` with its woodland parcel and one Retained tree (a veteran tree) marked irreplaceable, in both stages: one error names both",
+      "IRREPLACEABLE_HABITAT",
+      { seed, irreplaceableLayers: ["habitats", "trees"] },
     ),
     generated(
       "attribute-problems/irreplaceable-tree.gpkg",
