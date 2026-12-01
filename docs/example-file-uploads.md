@@ -41,9 +41,11 @@ unusual it is; a file in a folder of problems is refused.
 
 A flaw the service does not refuse yet has no file until it does. The BNG
 Service template's README lists it under Gaps, from `GAPS` in
-`scripts/service-template/recipes.mjs`; an irreplaceable area habitat is one.
-Once the backend change that refuses it has merged, add the file to the
-folder of problems in a harness change. The backend runs this test at harness
+`scripts/service-template/recipes.mjs`. Once the backend change that refuses
+it has merged, add the file to the folder of problems in a harness change.
+Irreplaceable habitats went this way: the files in
+`service-template/attribute-problems/` that hold one were added once the
+backend refused them. The backend runs this test at harness
 `main`, so the order matters: a file added first would fail every backend
 pull request until the backend refused it.
 
@@ -88,8 +90,8 @@ its error codes:
 valid/Baseline - three rlb polygons.gpkg should have been accepted, and was refused at the baseline upload with GPKG_RLB_TOO_MANY_POLYGONS
 ```
 
-In CI, the same goes to the run's job summary, as a table of every wrong result
-for each corpus, followed by the known gaps.
+In CI, the same goes to the run's job summary: for each corpus, a count, then
+a table of every wrong result.
 
 ### Where it runs in CI
 
@@ -103,9 +105,23 @@ commit under test on each of its pull requests, merge groups and pushes to
 checked against its own code. A wrong result fails the check.
 
 The backend calls the workflow at this repo's `main`, so a change to the test
-reaches the backend's pull requests once it merges here. For the check to
-block a merge, a ruleset must require it; that is set in each repo's settings,
-not here.
+reaches the backend's pull requests once it merges here.
+
+The check is required on `main` in both repos, so a wrong result blocks the
+merge. It runs in the merge queue as well as on the pull request, so it is
+checked again against the merged code. The rulesets on `main` set this, in
+each repo's settings rather than here. The check is named after the job that
+runs it:
+
+| Repo | Required check |
+| --- | --- |
+| bng-metric-harness | `Upload every example file` |
+| bng-metric-backend | `Upload every example file / Upload every example file` (the backend's job, then the harness job it calls) |
+
+Since the backend runs this test at harness `main`, a harness change that the
+backend's `main` fails would block every backend pull request. A harness pull
+request runs against the backend's `main` (or the branch of the same name)
+before it merges, so that is caught first.
 
 The backend is checked out and installed by
 `.github/actions/check-out-backend`, which the metric comparison uses too.
