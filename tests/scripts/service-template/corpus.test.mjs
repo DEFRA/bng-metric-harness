@@ -452,6 +452,7 @@ describe("the built fixtures", () => {
         r.irreplaceableTables?.length > 0,
     );
     expect(marked.map((r) => r.path).sort()).toEqual([
+      "attribute-problems/irreplaceable-area-habitat-and-comment-invalid.gpkg",
       "attribute-problems/irreplaceable-area-habitat-and-tree.gpkg",
       "attribute-problems/irreplaceable-area-habitat-post-intervention-only.gpkg",
       "attribute-problems/irreplaceable-area-habitat.gpkg",

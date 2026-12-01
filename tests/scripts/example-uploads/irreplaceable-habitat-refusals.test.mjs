@@ -1,8 +1,8 @@
 // The upload test says only that a file is refused, so a file refused for
 // another reason would pass it. These upload the irreplaceable fixtures that
-// mark one habitat, at one stage or on the vertical layer, through the
-// backend's code, and check the error, the upload that refuses it and the
-// habitat it names.
+// mark one habitat, at one stage, on the vertical layer or beside another
+// problem, through the backend's code, and check the errors, the upload that
+// refuses it and the habitat it names.
 //
 // Like the upload test, it needs an installed backend beside the harness (or
 // BNG_BACKEND_DIR), and skips without one, unless REQUIRE_BACKEND is "true".
@@ -78,3 +78,40 @@ describe.skipIf(!installed)("an irreplaceable habitat on its own", () => {
     UPLOAD_TIMEOUT,
   );
 });
+
+// With a second problem the frontend lists both, so the file must give both.
+const WITH_OTHER =
+  "service-template/attribute-problems/irreplaceable-area-habitat-and-comment-invalid.gpkg";
+
+describe.skipIf(!installed)(
+  "an irreplaceable habitat with another problem",
+  () => {
+    it(
+      "is refused at baseline with IRREPLACEABLE_HABITAT naming H002, and the other problem's error",
+      async () => {
+        const result = await uploadExampleFile(
+          WITH_OTHER,
+          path.join(EXAMPLE_FILES_DIR, WITH_OTHER),
+          SERVICE_TEMPLATE,
+        );
+
+        expect(result.outcome).toBe(REFUSED);
+        expect(result.refusedAt).toBe(BASELINE);
+        expect([...result.codes].sort()).toEqual([
+          "COMMENT_INVALID_CHARACTERS",
+          CODE,
+        ]);
+        const irreplaceable = result.errors.find(
+          (error) => error.code === CODE,
+        );
+        expect(
+          irreplaceable.details.sample.map((entry) => [
+            entry.table,
+            entry.feature_ref,
+          ]),
+        ).toEqual([["Area Habitats Baseline", "H002"]]);
+      },
+      UPLOAD_TIMEOUT,
+    );
+  },
+);

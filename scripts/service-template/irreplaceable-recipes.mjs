@@ -20,6 +20,9 @@ const VERTICAL_TABLES = [
   "Vertical Area Habitats Post-Intervention",
 ];
 const YES = "Yes";
+const COMMENT = "Comment";
+// U+FFFD, what bytes that are not valid UTF-8 are read as.
+const COMMENT_INVALID = "Grazed by sheep on the \uFFFD north field";
 // The default site's Retained woodland, a habitat that can be irreplaceable.
 const RETAINED_WOODLAND = "H002";
 // The default site's Retained green wall. No vertical area habitat can be
@@ -71,6 +74,22 @@ export function irreplaceableRecipes({ generated, derived, accepted, seed }) {
       setIrreplaceable([AREA_POST], RETAINED_WOODLAND, YES),
       "IRREPLACEABLE_HABITAT",
       [AREA_POST],
+    ),
+    // With a second problem the service lists both, so the irreplaceable
+    // habitat is shown in the problems list rather than on its own page.
+    derived(
+      "attribute-problems/irreplaceable-area-habitat-and-comment-invalid.gpkg",
+      `\`valid/default-site.gpkg\` with the Retained woodland ${RETAINED_WOODLAND} marked irreplaceable (Irreplaceable Habitat \`Yes\`) in both stages, and the grassland ${ENHANCED_GRASSLAND}'s baseline Comment holding U+FFFD: a second problem, so the irreplaceable habitat is listed with the other`,
+      [
+        ...setIrreplaceable(AREA_TABLES, RETAINED_WOODLAND, YES),
+        setValues(
+          AREA_BASELINE,
+          { [COMMENT]: COMMENT_INVALID },
+          { [HABITAT_REF]: ENHANCED_GRASSLAND },
+        ),
+      ],
+      "IRREPLACEABLE_HABITAT",
+      AREA_TABLES,
     ),
     // "Yes" is refused on any habitat, even one the template offers No alone.
     derived(
