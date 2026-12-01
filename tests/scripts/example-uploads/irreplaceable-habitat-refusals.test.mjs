@@ -1,13 +1,14 @@
 // The upload test says only that a file is refused, so a file refused for
 // another reason would pass it. These upload the irreplaceable fixtures that
-// mark one habitat, at one stage or on the vertical layer, through the
-// backend's code, and check the error, the upload that refuses it and the
-// habitat it names.
+// mark one habitat, at one stage, on the vertical layer or beside another
+// problem, through the backend's code, and check the errors, the upload that
+// refuses it and the habitat it names.
 //
 // Like the upload test, it needs an installed backend beside the harness (or
 // BNG_BACKEND_DIR), and skips without one, unless REQUIRE_BACKEND is "true".
 
 import path from "node:path";
+import Database from "better-sqlite3";
 import { describe, expect, it } from "vitest";
 import {
   backendDir,
@@ -78,3 +79,70 @@ describe.skipIf(!installed)("an irreplaceable habitat on its own", () => {
     UPLOAD_TIMEOUT,
   );
 });
+
+// With a second problem the frontend lists both, so the file must give both.
+const WITH_OTHER =
+  "service-template/attribute-problems/irreplaceable-area-habitat-and-comment-invalid.gpkg";
+const AREA_BASELINE = "Area Habitats Baseline";
+// The habitat whose baseline Comment is not valid UTF-8. The comment error
+// names a row by its fid alone, so the test reads the fid from the file.
+const COMMENT_INVALID_REF = "H001";
+
+function baselineFid(file, ref) {
+  const db = new Database(file, { readonly: true });
+  try {
+    return db
+      .prepare(`SELECT fid FROM "${AREA_BASELINE}" WHERE "Habitat Ref" = ?`)
+      .all(ref)
+      .map((row) => row.fid);
+  } finally {
+    db.close();
+  }
+}
+
+describe.skipIf(!installed)(
+  "an irreplaceable habitat with another problem",
+  () => {
+    it(
+      "is refused at baseline with IRREPLACEABLE_HABITAT naming H002, and COMMENT_INVALID_CHARACTERS naming H001's row",
+      async () => {
+        const filePath = path.join(EXAMPLE_FILES_DIR, WITH_OTHER);
+        const result = await uploadExampleFile(
+          WITH_OTHER,
+          filePath,
+          SERVICE_TEMPLATE,
+        );
+
+        expect(result.outcome).toBe(REFUSED);
+        expect(result.refusedAt).toBe(BASELINE);
+        expect([...result.codes].sort()).toEqual([
+          "COMMENT_INVALID_CHARACTERS",
+          CODE,
+        ]);
+        const irreplaceable = result.errors.find(
+          (error) => error.code === CODE,
+        );
+        expect(
+          irreplaceable.details.sample.map((entry) => [
+            entry.layer,
+            entry.table,
+            entry.feature_ref,
+          ]),
+        ).toEqual([["areas", AREA_BASELINE, "H002"]]);
+        const comment = result.errors.find(
+          (error) => error.code === "COMMENT_INVALID_CHARACTERS",
+        );
+        const [fid] = baselineFid(filePath, COMMENT_INVALID_REF);
+        expect(fid).toBeDefined();
+        expect(
+          comment.details.sample.map((entry) => [
+            entry.layer,
+            entry.table,
+            entry.fid,
+          ]),
+        ).toEqual([["areas", AREA_BASELINE, fid]]);
+      },
+      UPLOAD_TIMEOUT,
+    );
+  },
+);
