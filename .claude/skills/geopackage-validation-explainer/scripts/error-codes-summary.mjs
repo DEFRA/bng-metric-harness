@@ -358,19 +358,15 @@ function detailsSection(details, ctx) {
       "Shows the service's own technical message (`inList: service-message`).",
       "Word it in the file. Fill any value it names from the error's details."
     ]),
-    ...details.unknownValues.map(({ code, name }) =>
-      ctx.entryShape === BODY_SHAPE
-        ? [
-            code,
-            `Names \`{${name}}\`, which the page cannot fill: it fills only \`{ref}\`, in the body.`,
-            `Remove \`{${name}}\`.`
-          ]
-        : [
-            code,
-            `Names \`{${name}}\`, which the service does not send with this error.`,
-            "Remove it, or ask a developer to send it (`ERROR_CODE_DETAILS` in the backend's `errors.js`)."
-          ]
-    ),
+    ...details.unknownValues.map(({ code, name }) => [
+      code,
+      `Names \`{${name}}\`, which the page cannot fill. ${
+        ctx.entryShape === BODY_SHAPE
+          ? 'It fills a value only in the body, and only one the service sends with this error.'
+          : 'The service does not send it with this error.'
+      }`,
+      "Remove it, or ask a developer to send it (`ERROR_CODE_DETAILS` in the backend's `errors.js`)."
+    ]),
     ...(details.unfilledRefs ?? []).map((code) => [
       code,
       'Its body names `{ref}`, but the service sends no habitat, layer or table with this error, so the page has nothing to name.',

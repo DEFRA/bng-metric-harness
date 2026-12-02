@@ -77,8 +77,9 @@ it is the file's only problem or one of several. An `upload` entry has:
   shows them.
 
 The page fills `{ref}` from what the backend sends with the error: the
-habitats in its `sample`, or its `layer` or `table`. It fills nothing else, so
-a subheading, a `bodySeveral` or a title names no value.
+habitats in its `sample`, or its `layer` or `table`. A body can also name a
+value from the error's details that the frontend fills, such as
+`{maxFeatureCount}`. A subheading, a `bodySeveral` or a title names no value.
 
 Before BMD-1110, an entry worded its error for two designs: `singleProblemPage`
 (the page shown when it was the file's only problem, or the name of a shared
@@ -103,13 +104,16 @@ look wording up by section and code (`editErrorText(code)`,
 - neither section keeps an entry for a code the backend no longer has, or for
   one that does not belong there: an `upload` entry for a code met only on an
   edit, or an `edit` entry for one that refuses no edit;
-- in a `subheading` and `body` entry, the body names no value but `{ref}`,
-  and the rest of the entry none; and a body names `{ref}` only for a code
-  whose errors send something to name. The backend declares no list of the
-  codes that send a `sample`, so the check reads every place its `src` uses a
-  code. It says a code sends nothing to name only when each use is a
-  `makeError(...)` call with no details, or details with no `sample`, `layer`
-  or `table`, and `ERROR_CODE_DETAILS` lists no `layer` or `table` for it.
+- in a `subheading` and `body` entry, the body names only `{ref}` and values
+  the backend lists for the code in `ERROR_CODE_DETAILS`, and the rest of the
+  entry names none; and a body names `{ref}` only for a code whose errors
+  send something to name. The backend declares no list of the codes that
+  send a `sample`, so the check reads every place its `src` uses a code,
+  outside comments and strings. It says a code sends nothing to name only
+  when each use is a `makeError(...)` call with no details, or details with
+  no `sample`, `layer` or `table`, and `ERROR_CODE_DETAILS` lists no `layer`
+  or `table` for it. It assumes nothing adds those keys to an error after
+  `makeError` builds it; today only a variant is added later.
   `GPKG_HABITATS_NO_GEOMETRY_COLUMN`, for example, sends no layer, so its body
   says "the habitat parcels layer". A code passed to a helper that builds its
   error might send a sample, so the check does not name it;

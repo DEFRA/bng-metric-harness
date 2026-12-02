@@ -136,3 +136,114 @@ export function objectKeys(literal) {
   }
   return keys
 }
+
+// Where a `/` opens a regular expression rather than divides: after one of
+// these, or at the start of the text.
+const REGEX_FOLLOWS = new Set([...'(,=:[!&|?{};+-*%<>~^'])
+
+function opensRegex(text, slash) {
+  const before = text.slice(0, slash).trimEnd()
+  return before === '' || REGEX_FOLLOWS.has(before.at(-1))
+}
+
+/** The index just past the regular expression literal that opens at `open`. */
+function pastRegex(text, open) {
+  let index = open + 1
+  let inClass = false
+  while (index < text.length && text[index] !== '\n') {
+    const char = text[index]
+    if (char === '\\') {
+      index += ESCAPE_LENGTH
+      continue
+    }
+    if (char === '/' && !inClass) {
+      return index + 1
+    }
+    if (char === '[') {
+      inClass = true
+    } else if (char === ']') {
+      inClass = false
+    }
+    index += 1
+  }
+  return index
+}
+
+/** The index just past the `${…}` hole whose `{` is at `open`. */
+function pastHole(text, open) {
+  let depth = 0
+  let index = open
+  while (index < text.length) {
+    const skipped = pastNonCode(text, index)
+    if (skipped !== index) {
+      index = skipped
+      continue
+    }
+    if (text[index] === '{') {
+      depth += 1
+    } else if (text[index] === '}') {
+      depth -= 1
+      if (depth === 0) {
+        return index + 1
+      }
+    }
+    index += 1
+  }
+  return text.length
+}
+
+/** The index just past a string, template or regular expression literal. */
+function pastLiteral(text, open) {
+  const quote = text[open]
+  let index = open + 1
+  while (index < text.length && text[index] !== quote) {
+    if (text[index] === '\\') {
+      index += ESCAPE_LENGTH
+    } else if (quote === '`' && text.startsWith(TEMPLATE_HOLE, index)) {
+      index = pastHole(text, index + 1)
+    } else {
+      index += 1
+    }
+  }
+  return index + 1
+}
+
+/** The index just past the comment or literal at `index`, or `index`. */
+function pastNonCode(text, index) {
+  const skipped = pastComment(text, index)
+  if (skipped !== index) {
+    return skipped
+  }
+  if (QUOTES.has(text[index])) {
+    return pastLiteral(text, index)
+  }
+  return text[index] === '/' && opensRegex(text, index)
+    ? pastRegex(text, index)
+    : index
+}
+
+/**
+ * `text` with every comment, string, template and regular expression literal
+ * blanked out, line breaks kept, so each index still points where it did:
+ * a search of it finds only code. A regular expression is told from a
+ * division by what comes before it, as a JavaScript reader would guess.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function codeOnly(text) {
+  const chars = [...text]
+  let index = 0
+  while (index < text.length) {
+    const end = Math.min(pastNonCode(text, index), text.length)
+    if (end === index) {
+      index += 1
+      continue
+    }
+    for (let blank = index; blank < end; blank += 1) {
+      chars[blank] = chars[blank] === '\n' ? '\n' : ' '
+    }
+    index = end
+  }
+  return chars.join('')
+}

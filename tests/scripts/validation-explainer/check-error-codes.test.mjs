@@ -273,7 +273,7 @@ describe("compareDetails", () => {
     });
   });
 
-  it("lets a body name only {ref}, and only for an error that sends something to name", () => {
+  it("lets a body name {ref} only for an error that sends something to name, and a value only the backend sends", () => {
     const entries = {
       LAYER_MISSING: {
         subheading: "Layers",
@@ -286,9 +286,10 @@ describe("compareDetails", () => {
         body: "{ref} has no shape column. {ref} again.",
         bodySeveral: "These layers have none:",
       },
+      // The body may name a value the backend sends; nothing else may.
       AREA_TOO_LARGE: {
         subheading: "Red line {areaSqM}",
-        body: "The area {areaSqM} is too large.",
+        body: "The area {areaSqM} is too large, by {excess}.",
         bodySeveral: "{ref} and more",
       },
       // Named by no {ref}: nothing to fill, whatever the error sends.
@@ -304,6 +305,7 @@ describe("compareDetails", () => {
     ).toEqual({
       serviceMessage: [],
       unknownValues: [
+        { code: "AREA_TOO_LARGE", name: "excess" },
         { code: "AREA_TOO_LARGE", name: "areaSqM" },
         { code: "AREA_TOO_LARGE", name: "ref" },
       ],
@@ -539,7 +541,7 @@ makeError(ERROR_CODES.LAYER, 'Layer', { layer })
       "### Wording that does not match what the service sends",
     );
     expect(text).toContain(
-      "| `LAYER` | Names `{table}`, which the service does not send with this error. |",
+      "| `LAYER` | Names `{table}`, which the page cannot fill. The service does not send it with this error. |",
     );
     expect(text).toContain(
       "| `LAYER` | The service words it a `bng-service` way that the file has no wording for. |",
@@ -676,7 +678,7 @@ describe("renderSummary", () => {
       "| `NO_GEOMETRY` | Its body names `{ref}`, but the service sends no habitat, layer or table with this error",
     );
     expect(text).toContain(
-      "| `AREA` | Names `{areaSqM}`, which the page cannot fill: it fills only `{ref}`, in the body. | Remove `{areaSqM}`. |",
+      "| `AREA` | Names `{areaSqM}`, which the page cannot fill. It fills a value only in the body, and only one the service sends with this error. |",
     );
   });
 

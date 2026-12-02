@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bracketedParts,
+  codeOnly,
   objectKeys,
 } from "../../../.claude/skills/geopackage-validation-explainer/scripts/call-arguments.mjs";
 
@@ -53,5 +54,22 @@ describe("objectKeys", () => {
     expect(objectKeys("payload")).toBeNull();
     expect(objectKeys("{ ...rest, layer }")).toBeNull();
     expect(objectKeys("{ [key]: value }")).toBeNull();
+  });
+});
+
+describe("codeOnly", () => {
+  it("blanks comments and literals, and keeps every index and line break", () => {
+    const text = [
+      "f(A) // A",
+      "/* A */ g('A', \"A\", `A ${h(A, '}')} A`)",
+      "x = /A'/.test(y) / 2 / A",
+    ].join("\n");
+    const code = codeOnly(text);
+    expect(code).toHaveLength(text.length);
+    expect(code.split("\n")).toEqual([
+      "f(A)     ",
+      "        g(   ,    ,                   )",
+      "x =     .test(y) / 2 / A",
+    ]);
   });
 });

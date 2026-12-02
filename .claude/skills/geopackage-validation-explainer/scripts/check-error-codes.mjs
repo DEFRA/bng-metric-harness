@@ -93,21 +93,26 @@ function namedValues(inList) {
 
 /**
  * What a current entry (a subheading and a body) names that the page cannot
- * fill. The page fills only {ref}, and only in the body, with the habitat,
- * layer or table the error is about; a body for several, a subheading or a
- * title names nothing. An entry has no variants: the page words a code one
- * way, however the backend words it.
+ * fill. A body names {ref}, the habitat, layer or table the error is about,
+ * and may name a value the backend sends with the error, as ERROR_CODE_DETAILS
+ * lists it for the code (the frontend's schema says which it fills, such as
+ * maxFeatureCount). A body for several, a subheading or a title names
+ * nothing. An entry has no variants: the page words a code one way, however
+ * the backend words it.
  */
-function compareBodyEntry(code, entry, noRefSource, result) {
+function compareBodyEntry(code, entry, { details, noRefSource, result }) {
+  const { values = [] } = details[code] ?? {}
   const inBody = new Set(placeholdersIn(entry.body))
   if (inBody.has(REF) && noRefSource.has(code)) {
     result.unfilledRefs.push(code)
   }
-  inBody.delete(REF)
+  const unsent = [...inBody].filter(
+    (name) => name !== REF && !values.includes(name)
+  )
   const elsewhere = placeholdersIn(
     ['subheading', 'title', 'bodySeveral'].map((key) => entry[key])
   )
-  for (const name of new Set([...inBody, ...elsewhere])) {
+  for (const name of new Set([...unsent, ...elsewhere])) {
     result.unknownValues.push({ code, name })
   }
 }
@@ -140,10 +145,11 @@ function compareListEntry(code, copy, details, result) {
  * - serviceMessage: entries that show the service's own message
  *   (inList: service-message), which an older frontend still has.
  * - unknownValues: a {value} the wording names that the page cannot fill.
- *   In a current entry, anything but {ref} in its body. In an older one, a
- *   value a heading or detail names that the backend's ERROR_CODE_DETAILS
- *   does not list for the code; an item names a habitat's values, which the
- *   backend does not list, so it is not checked.
+ *   In a current entry, a value its body names, other than {ref}, that the
+ *   backend's ERROR_CODE_DETAILS does not list for the code, or any value
+ *   the rest of it names. In an older one, a value a heading or detail names
+ *   that ERROR_CODE_DETAILS does not list for the code; an item names a
+ *   habitat's values, which the backend does not list, so it is not checked.
  * - unfilledRefs: codes whose body names {ref} although the backend sends no
  *   sample, layer or table to name (`noRefSource`, from
  *   codesWithNoRefSource), so the page would leave a gap.
@@ -170,7 +176,7 @@ export function compareDetails(details, entries, noRefSource = new Set()) {
   for (const [code, entry] of Object.entries(entries)) {
     const { shape, list } = uploadEntryCopy(entry)
     if (shape === ENTRY_SHAPE.BODY) {
-      compareBodyEntry(code, entry, noRefSource, result)
+      compareBodyEntry(code, entry, { details, noRefSource, result })
     } else if (list === 'service-message') {
       result.serviceMessage.push(code)
     } else if (list !== null && typeof list === 'object') {
@@ -206,7 +212,7 @@ function reportDetails(details, copyFile) {
     details.serviceMessage
   )
   reportList(
-    `The wording in ${copyFile} names values the page cannot fill in: the backend does not send them with the error (ERROR_CODE_DETAILS in its errors.js), or, in a subheading and body entry, the page fills only {ref}, in the body:`,
+    `The wording in ${copyFile} names values the page cannot fill in: the backend does not send them with the error (ERROR_CODE_DETAILS in its errors.js), or a subheading and body entry names one outside its body, where the page fills none:`,
     details.unknownValues.map(({ code, name }) => `${code}: {${name}}`)
   )
   reportList(

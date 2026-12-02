@@ -41,7 +41,7 @@ import {
   EDIT_GROUP,
   loadDescriptions
 } from './build-document.mjs'
-import { bracketedParts, objectKeys } from './call-arguments.mjs'
+import { bracketedParts, codeOnly, objectKeys } from './call-arguments.mjs'
 
 const ERRORS_FILE = path.join('src', 'validation', 'geopackage', 'errors.js')
 /**
@@ -232,11 +232,6 @@ function aloneKind(single, current) {
     return ALONE.FALLBACK
   }
   return !current && single === 'placeholder' ? ALONE.PLACEHOLDER : ALONE.UNRECOGNISED
-}
-
-/** True for a frontend whose upload entries use singleProblemPage and problemsList. */
-export function hasProblemsListKeys(source) {
-  return /^\s+(?:problemsList|singleProblemPage):/m.test(source)
 }
 
 /**
@@ -838,6 +833,15 @@ const REF_SOURCE_KEYS = new Set(['sample', 'layer', 'table'])
  * whose details have a sample, a layer or a table; false for one that sends
  * no details, or details with none of them; null for any other use, or
  * details whose keys cannot be read from the text, such as a variable.
+ *
+ * It assumes an error's details are whole when makeError builds it: that
+ * nothing adds a sample, a layer or a table to them afterwards. On the
+ * backend's main branch when this was written (December 2026), the only
+ * thing added later is a variant (withVariant in errors.js), which names
+ * nothing. If the backend starts adding one of those keys later, for a code
+ * built with no details, this would wrongly call {ref} unfillable for it:
+ * make such a code's use something other than a bare makeError call, or
+ * list the key in its ERROR_CODE_DETAILS entry, which this check reads first.
  */
 function refSourceAt(text, referenceIndex) {
   const callStart = makeErrorCallBefore(text, referenceIndex)
@@ -887,7 +891,9 @@ export function codesWithNoRefSource(backendDir, codes, details = null) {
       continue
     }
     const text = readTextFile(file)
-    for (const match of text.matchAll(/ERROR_CODES\.([A-Z][A-Z0-9_]*)/g)) {
+    // A code named in a comment or a string is not a use of it.
+    const code = codeOnly(text)
+    for (const match of code.matchAll(/ERROR_CODES\.([A-Z][A-Z0-9_]*)/g)) {
       uses[match[1]]?.push(refSourceAt(text, match.index))
     }
   }

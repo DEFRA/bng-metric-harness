@@ -10,7 +10,6 @@ import {
   extractExampleFixtures,
   extractFixtures,
   extractTolerances,
-  hasProblemsListKeys,
   hasWordingField,
   missingFromCopyFile,
   readmeClaims,
@@ -585,11 +584,6 @@ describe("extractCopyStatus from a frontend with singleProblemPage and problemsL
   it("names an entry whose singleProblemPage it does not know", () => {
     expect(sets.unrecognised).toEqual(["MISSPELT"]);
   });
-
-  it("tells the current keys from an older frontend's", () => {
-    expect(hasProblemsListKeys(ERROR_TEXT_CURRENT)).toBe(true);
-    expect(hasProblemsListKeys(DROPOUT_COPY)).toBe(false);
-  });
 });
 
 // The error-text.yaml of BMD-1110: every entry a subheading and a body, and a
@@ -661,6 +655,8 @@ describe("codesWithNoRefSource", () => {
   DECLARED: 'DECLARED',
   VALUES_ONLY: 'VALUES_ONLY',
   REGEX: 'REGEX',
+  COMMENTED: 'COMMENTED',
+  QUOTED: 'QUOTED',
   UNUSED: 'UNUSED'
 })
 `;
@@ -687,6 +683,12 @@ export const errors = [
   makeError(ERROR_CODES.VALUES_ONLY, 'Area', { areaSqM: 1, 'reason': x, }),
   // A regular expression's brace and quote must not hide the layer.
   makeError(ERROR_CODES.REGEX, 'm', { reason: /\\}'/.source, layer }),
+  // Named again in a comment, ERROR_CODES.COMMENTED, which is no use of it.
+  makeError(ERROR_CODES.COMMENTED, 'Commented'),
+  /* ERROR_CODES.COMMENTED, ERROR_CODES.QUOTED */
+  makeError(ERROR_CODES.QUOTED, 'See ERROR_CODES.QUOTED'),
+  makeError(ERROR_CODES.QUOTED, "ERROR_CODES.QUOTED"),
+  /ERROR_CODES.QUOTED/.test(x),
 ]
 `,
     );
@@ -701,7 +703,7 @@ export const errors = [
     const details = { DECLARED: { values: ["table"] } };
     expect(
       [...codesWithNoRefSource(path.join(dir.root, "backend"), codes, details)].sort(),
-    ).toEqual(["BARE", "VALUES_ONLY"]);
+    ).toEqual(["BARE", "COMMENTED", "QUOTED", "VALUES_ONLY"]);
   });
 });
 
