@@ -452,6 +452,7 @@ export function copyStatusFromCopyFile(source) {
     listCopy,
     unrecognised,
     inCopyFile: new Set(Object.keys(errors)),
+    entryShape: uploadEntryShape(source),
     // Each upload code's entry, for the check of what its wording names.
     uploadEntries: errors,
     // The codes worded for an edit refused on screen; null in a file with no
@@ -988,6 +989,8 @@ function buildFacts() {
         )
       : null,
     unrecognisedWhenAlone: copySets.unrecognised ?? [],
+    // How the copy file shapes an upload entry (ENTRY_SHAPE); null with none.
+    entryShape: copySets.entryShape ?? null,
     tolerances,
     fixturesWithoutCode: Object.keys(fixtures).filter((code) => !codes[code]),
     exampleFilesContradictingReadme: examples.contradicted,
@@ -1026,7 +1029,7 @@ function fingerprint(entry) {
  * gaining or losing its entry is drift worth seeing even when the rebuilt
  * document would be the same.
  */
-const DOCUMENT_FACTS = ['copyFile', 'missingFromCopyFile']
+const DOCUMENT_FACTS = ['copyFile', 'missingFromCopyFile', 'entryShape']
 
 export function diffFacts(previous, next) {
   const before = new Set(Object.keys(previous.codes ?? {}))

@@ -630,6 +630,7 @@ describe("extractCopyStatus from a frontend with subheading and body entries", (
 
   it("tells each shape of entry apart", () => {
     expect(uploadEntryShape(ERROR_TEXT_BODY)).toBe(ENTRY_SHAPE.BODY);
+    expect(sets.entryShape).toBe(ENTRY_SHAPE.BODY);
     expect(uploadEntryShape(ERROR_TEXT_CURRENT)).toBe(ENTRY_SHAPE.PROBLEMS_LIST);
     expect(uploadEntryShape(DROPOUT_COPY)).toBe(ENTRY_SHAPE.WHEN_ALONE);
     expect(uploadEntryShape("upload:\n  errors: {}\n")).toBe(
@@ -659,6 +660,7 @@ describe("codesWithNoRefSource", () => {
   MIXED: 'MIXED',
   DECLARED: 'DECLARED',
   VALUES_ONLY: 'VALUES_ONLY',
+  REGEX: 'REGEX',
   UNUSED: 'UNUSED'
 })
 `;
@@ -683,6 +685,8 @@ export const errors = [
   makeError(ERROR_CODES.MIXED, 'Another', { ...rest }),
   makeError(ERROR_CODES.DECLARED, 'Declared'),
   makeError(ERROR_CODES.VALUES_ONLY, 'Area', { areaSqM: 1, 'reason': x, }),
+  // A regular expression's brace and quote must not hide the layer.
+  makeError(ERROR_CODES.REGEX, 'm', { reason: /\\}'/.source, layer }),
 ]
 `,
     );
@@ -706,6 +710,10 @@ describe("the copy file's document-level facts", () => {
   const FILE = "src/server/error-file/dropout-copy.yaml";
 
   it("reports a copy file appearing as drift, with no code changed", () => {
+    expect(
+      diffFacts(facts({ entryShape: "problems-list" }), facts({ entryShape: "body" }))
+        .documentChanged,
+    ).toEqual(["entryShape"]);
     const diff = diffFacts(
       facts({ copyFile: null, missingFromCopyFile: null }),
       facts({ copyFile: FILE, missingFromCopyFile: [] }),
