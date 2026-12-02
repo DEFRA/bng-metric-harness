@@ -32,6 +32,11 @@ describe("bracketedParts", () => {
   it("gives null for a bracket that never closes", () => {
     expect(parts("f(a, 'b)")).toBeNull();
   });
+
+  it("gives null, not a wrong answer, for a regular expression or a division", () => {
+    expect(parts("f(a, s.replace(/'/g, ''), { layer })")).toBeNull();
+    expect(parts("f(a, `${b / 2}`)")).toBeNull();
+  });
 });
 
 describe("objectKeys", () => {

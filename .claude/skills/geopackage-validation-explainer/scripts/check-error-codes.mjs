@@ -184,6 +184,13 @@ export function compareDetails(details, entries, noRefSource = new Set()) {
   return result
 }
 
+/** What a user sees for an upload error with no entry. */
+function missingSeen(entryShape) {
+  return entryShape === ENTRY_SHAPE.BODY
+    ? 'only a generic message, under no subheading'
+    : "the catch-all or the service's technical message"
+}
+
 function reportList(heading, lines) {
   if (lines.length > 0) {
     console.error(`\n${heading}`)
@@ -220,7 +227,7 @@ function report(
   { missing, stale, misplaced, edit, details },
   copyFile,
   rules = {},
-  wordingField = false
+  { wordingField = false, entryShape } = {}
 ) {
   if (details) {
     reportDetails(details, copyFile)
@@ -228,7 +235,7 @@ function report(
   const unclassified = missing.filter((code) => rules[code]?.unclassified)
   if (missing.length > 0) {
     console.error(
-      `\n${missing.length} backend upload error code${missing.length === 1 ? ' has' : 's have'} no entry in the frontend's ${copyFile}, so a user who meets one sees the catch-all or the service's technical message. Add an entry for each to that file:`
+      `\n${missing.length} backend upload error code${missing.length === 1 ? ' has' : 's have'} no entry in the frontend's ${copyFile}, so a user who meets one sees ${missingSeen(entryShape)}. Add an entry for each to that file:`
     )
     for (const code of missing) {
       const isNew = unclassified.includes(code) ? ' (new to the explainer)' : ''
@@ -434,7 +441,7 @@ function main() {
     )
     return
   }
-  report(result, copyFile, rules, context.wordingField)
+  report(result, copyFile, rules, context)
   process.exit(1)
 }
 

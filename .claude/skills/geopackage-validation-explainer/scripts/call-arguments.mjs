@@ -3,8 +3,8 @@
  * object literal's keys, as the backend writes them: brackets are matched,
  * and strings, template literals and comments are skipped, so a comma or a
  * bracket inside one does not count. It reads no regular expression
- * literals; a quote inside one would end the read early, and the caller then
- * gets null, never a wrong answer.
+ * literal, whose quotes it would take for a string's, so it gives up, with
+ * null, at any `/` that does not open a comment: a division too.
  */
 
 const CLOSER = Object.freeze({ '(': ')', '[': ']', '{': '}' })
@@ -50,7 +50,7 @@ function pastQuoted(text, open) {
 /**
  * The bracket at `open` (`(`, `[` or `{`): the index just past the one that
  * closes it, and the indexes of the commas directly inside it. Null when it
- * never closes.
+ * never closes, or holds a `/` outside a comment.
  *
  * @param {string} text
  * @param {number} open
@@ -67,6 +67,9 @@ export function bracketSpan(text, open) {
       continue
     }
     const char = text[index]
+    if (char === '/') {
+      return null
+    }
     if (QUOTES.has(char)) {
       index = pastQuoted(text, index)
       continue
@@ -88,7 +91,7 @@ export function bracketSpan(text, open) {
 
 /**
  * The parts of the bracketed list at `open`, each trimmed, without the empty
- * part a trailing comma leaves. Null when the bracket never closes.
+ * part a trailing comma leaves. Null when bracketSpan gives null.
  *
  * @param {string} text
  * @param {number} open the index of the opening bracket
