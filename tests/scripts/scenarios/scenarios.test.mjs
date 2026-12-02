@@ -659,6 +659,21 @@ describe("generate:scenarios — filtered runs", () => {
     ).toBe(true);
   });
 
+  it("names the corpus's format when a filtered run of another format is refused", () => {
+    const before = readFileSync(path.join(outDir, "manifest.json"), "utf8");
+    const run = genScenarios(outDir, "--only", "conditions");
+    expect(run.status).toBe(1);
+    const output = run.stderr + run.stdout;
+    expect(output).toContain(
+      "format bng-service, but the corpus has format legacy",
+    );
+    expect(output).toContain("Add --format legacy to match it");
+    expect(output).not.toContain("Run without --only / --scenario");
+    expect(readFileSync(path.join(outDir, "manifest.json"), "utf8")).toBe(
+      before,
+    );
+  });
+
   it("refuses a seed the corpus was not made with, and changes nothing", () => {
     const before = readFileSync(path.join(outDir, "manifest.json"), "utf8");
     const run = cli("--only", "conditions", "--seed", "6");

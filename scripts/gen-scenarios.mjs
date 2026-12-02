@@ -302,9 +302,17 @@ function assertFitsCorpus(previous, run, outDir) {
   for (const conflict of conflicts) {
     error(`  - this run has ${conflict}`);
   }
-  error(
-    "Run without --only / --scenario to regenerate the corpus, or use a fresh --outdir.",
-  );
+  // A full run of another format is refused too (assertSameFormatOrExit), so
+  // the way out of a format conflict is the corpus's own format.
+  if (formatConflict(previous, run.format)) {
+    error(
+      `Add --format ${corpusFormat(previous)} to match it, or use a fresh --outdir.`,
+    );
+  } else {
+    error(
+      "Run without --only / --scenario to regenerate the corpus, or use a fresh --outdir.",
+    );
+  }
   process.exit(1);
 }
 
