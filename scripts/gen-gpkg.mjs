@@ -1,35 +1,38 @@
 #!/usr/bin/env node
 
 /**
- * Generates realistic BNG GeoPackages matching the Natural England
- * statutory biodiversity metric QGIS template schema. All 5 feature
- * layers per file: Red Line Boundary, Habitats, Hedgerows, Rivers,
- * Urban Trees.
+ * Generates realistic BNG GeoPackages in the BNG Service QGIS template's
+ * format by default: one file holding the Baseline and Post-Intervention
+ * tables of every habitat layer, and the Red Line Boundary. --format legacy
+ * writes the Natural England statutory biodiversity metric QGIS template
+ * schema instead: Red Line Boundary, Habitats, Hedgerows, Rivers and Urban
+ * Trees, one file per stage.
  *
  * Two modes:
  *
  *   1. Synthetic (default).
  *      Both geometry AND attributes are randomised on each run, so repeat
  *      runs produce different files. Use --size to scale the fixture and
- *      --count to produce N varied files at once. Emits one file per run,
- *      or a baseline / post-intervention pair per run with --pair. --habitat
- *      pins individual parcels to named habitats, which is the only way to
- *      put a non-inland habitat (IGGI) into a synthetic fixture — the random
- *      pools are inland-only.
+ *      --count to produce N varied files at once. Emits one file per run;
+ *      with --format legacy, --pair emits a baseline / post-intervention
+ *      pair instead. --habitat pins individual parcels to named habitats,
+ *      which is the only way to put a non-inland habitat (IGGI) into a
+ *      synthetic fixture — the random pools are inland-only.
  *
  *   2. Workbook-driven (--from / --from-list).
  *      Attributes are read from a real Defra Statutory Biodiversity Metric
- *      workbook (xlsx/xlsm). Emits TWO files per workbook by default:
- *      a baseline gpkg (pre-development state, A-1 / B-1 / C-1 only, no
- *      proposed columns) and a post-intervention gpkg (proposed end-state,
- *      with retained / enhanced / created rows derived from the A-1 /
- *      B-1 / C-1 per-fate columns and the A-2 / A-3 / B-2 / B-3 / C-2 /
- *      C-3 sheets). The two files share an identical Red Line Boundary,
- *      so they can be uploaded sequentially to model the two-stage BNG
- *      service workflow. Use --mode baseline or --mode post-intervention
- *      to emit only one of the pair.
+ *      workbook (xlsx/xlsm), and the site it describes is written as one
+ *      file holding both stages (--stage baseline for the baseline-stage
+ *      file). With --format legacy it emits TWO files per workbook by
+ *      default: a baseline gpkg (pre-development state, A-1 / B-1 / C-1
+ *      only, no proposed columns) and a post-intervention gpkg (proposed
+ *      end-state, with retained / enhanced / created rows derived from the
+ *      A-1 / B-1 / C-1 per-fate columns and the A-2 / A-3 / B-2 / B-3 /
+ *      C-2 / C-3 sheets). The two files share an identical Red Line
+ *      Boundary, so they can be uploaded sequentially. Use --mode baseline
+ *      or --mode post-intervention to emit only one of the pair.
  *
- * The scenario catalogue — paired fixtures for every BNG scenario, with the
+ * The scenario catalogue — fixtures for every BNG scenario, with the
  * metric workbooks that go with them — has its own command:
  * `npm run generate:scenarios` (scripts/gen-scenarios.mjs).
  *
@@ -474,8 +477,8 @@ function assertSyntheticFlagsOutsideWorkbookMode() {
     args.irreplaceable !== undefined
   ) {
     error(
-      "--pair, --habitat, --worse and --irreplaceable are synthetic-mode only; workbook mode already emits a " +
-        "pair and takes its habitats from the workbook (see --mode)",
+      "--pair, --habitat, --worse and --irreplaceable are synthetic-mode only; workbook mode writes the " +
+        `site the workbook describes (with --format ${FORMAT_LEGACY}, --mode picks the stages it writes)`,
     );
     process.exit(1);
   }

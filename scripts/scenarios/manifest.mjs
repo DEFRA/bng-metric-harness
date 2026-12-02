@@ -249,9 +249,14 @@ function seedConflict(previous, seed) {
     : `seed ${seed}, but the corpus has seed ${previous.seed}`;
 }
 
-// A manifest written before --format existed is a legacy corpus.
-function formatConflict(previous, format) {
-  const previousFormat = previous.format ?? FORMAT_LEGACY;
+/** A corpus's format. A manifest written before --format existed is legacy. */
+export function corpusFormat(manifest) {
+  return manifest.format ?? FORMAT_LEGACY;
+}
+
+/** How a run's format differs from a corpus's, or null when it does not. */
+export function formatConflict(previous, format) {
+  const previousFormat = corpusFormat(previous);
   return previousFormat === format
     ? null
     : `format ${format}, but the corpus has format ${previousFormat}`;

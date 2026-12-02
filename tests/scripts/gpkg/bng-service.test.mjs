@@ -359,3 +359,53 @@ describe("gen-gpkg --format bng-service", () => {
     expect(readdirSync(dir)).toEqual([]);
   });
 });
+
+describe("gen-gpkg with no --format", () => {
+  let root;
+  let n = 0;
+  const outDir = () => mkdtempSync(path.join(root, `run-${(n += 1)}-`));
+
+  beforeAll(() => {
+    root = mkdtempSync(path.join(tmpdir(), "bng-gen-gpkg-default-"));
+  });
+
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  function expectBngServiceFile(file) {
+    expect(count(file, "Area Habitats Baseline")).toBeGreaterThan(0);
+    expect(count(file, "Area Habitats Post-Intervention")).toBeGreaterThan(0);
+    expect(checkTemplateValues(file)).toEqual([]);
+    const db = openGeoPackageReadonly(file);
+    try {
+      expect(readVersionRecords(db)).toEqual([
+        { format: "bng-service", version: "1.0" },
+      ]);
+    } finally {
+      db.close();
+    }
+  }
+
+  it("writes a synthetic site in the BNG Service format", () => {
+    const dir = outDir();
+    const result = run(dir, "--size", "6", "--seed", "7");
+    expect(result.status, result.stderr).toBe(0);
+    const file = onlyFile(dir);
+    expect(path.basename(file)).toMatch(
+      /^bng-service-test-data-\d{8}-\d{4}-\d{2}\.gpkg$/,
+    );
+    expectBngServiceFile(file);
+  });
+
+  it("writes a workbook's site in the BNG Service format", () => {
+    const dir = outDir();
+    const result = run(dir, "--from", WORKBOOK);
+    expect(result.status, result.stderr).toBe(0);
+    const file = onlyFile(dir);
+    expect(path.basename(file)).toMatch(
+      /^hedgerow-created-bng-service-\d{8}-\d{4}-\d{2}\.gpkg$/,
+    );
+    expectBngServiceFile(file);
+  });
+});

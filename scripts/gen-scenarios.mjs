@@ -2,8 +2,9 @@
 
 /**
  * Generate the BNG scenario corpus: every scenario in the bng-library
- * catalogue as a baseline / post-intervention GeoPackage pair and, by
- * default, the Statutory Biodiversity Metric workbook written from it,
+ * catalogue as a GeoPackage in the BNG Service template format, holding
+ * both stages, with its baseline-stage file, and, by default, the
+ * Statutory Biodiversity Metric workbook written from it,
  * recalculated with LibreOffice so manifest.json records the metric's own
  * results to compare a service run against.
  *
@@ -14,8 +15,10 @@
  * A filtered run (--only / --scenario) replaces only its own scenarios'
  * files and merges them into the manifest already in the output folder.
  *
- * --format bng-service writes each scenario as one GeoPackage in the BNG
- * Service template format, holding both stages, instead of the legacy pair.
+ * --format legacy writes each scenario as a legacy baseline /
+ * post-intervention GeoPackage pair instead. A full run refuses to replace
+ * a corpus of the other format, since the formats' purposes differ and the
+ * old format's files would be left beside the new ones.
  *
  * The template defaults to the calculation tool Defra publishes, downloaded
  * once and cached; --template or METRIC_TEMPLATE names another.
@@ -45,6 +48,8 @@ import { DEFAULT_CENTRE, parseCentre } from "./centre.mjs";
 import { buildScenarioCorpus, removeCorpusFiles } from "./scenarios/runner.mjs";
 import {
   corpusConflicts,
+  corpusFormat,
+  formatConflict,
   mergeScenarioEntries,
   readScenarioManifest,
   writeScenarioManifest,
@@ -259,6 +264,34 @@ function previousCorpusOrExit(outDir) {
   return previous;
 }
 
+/**
+ * Refuse a full run over a corpus of the other format. The formats' purposes
+ * differ (import-timing is legacy only, vertical-area BNG Service only), and
+ * a full run clears only its own purposes' folders, so the old format's files
+ * would be left beside the new ones. An unreadable manifest is not checked:
+ * there is no format to keep. A filtered run is checked in assertFitsCorpus.
+ */
+function assertSameFormatOrExit(outDir, format) {
+  if (isFiltered()) {
+    return;
+  }
+  let existing = null;
+  try {
+    existing = readScenarioManifest(outDir);
+  } catch {
+    return;
+  }
+  const conflict = existing && formatConflict(existing, format);
+  if (!conflict) {
+    return;
+  }
+  error(`The corpus in ${outDir} is another format: this run has ${conflict}.`);
+  error(
+    `Add --format ${corpusFormat(existing)} to regenerate it, or use a fresh --outdir.`,
+  );
+  process.exit(1);
+}
+
 /** Refuse a filtered run that would leave a manifest no single run made. */
 function assertFitsCorpus(previous, run, outDir) {
   const conflicts = corpusConflicts(previous, run);
@@ -322,6 +355,7 @@ async function main() {
   assertLibreOffice(recalculate);
 
   const outDir = outDirOrExit();
+  assertSameFormatOrExit(outDir, format);
   const previous = previousCorpusOrExit(outDir);
   const seed = resolveSeed(previous);
   if (previous) {

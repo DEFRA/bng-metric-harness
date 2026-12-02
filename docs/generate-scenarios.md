@@ -90,7 +90,8 @@ work by editing a legacy file after it is generated.
 
 `example-files/service-template/permutations/` holds a full run at seed 1,
 refreshed with the command above. `manifest.json` records the format, and a
-filtered run is refused in a folder holding the other format.
+run is refused in a folder holding the other format, so the legacy corpus is
+never overwritten by a run that leaves out `--format legacy`.
 `npm run compare:metric` reads the legacy corpus in
 `example-files/permutations/`, and `npm run compare:metric -- --service-template`
 this one, with the service-template flag on.

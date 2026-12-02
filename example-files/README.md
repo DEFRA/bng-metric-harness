@@ -75,7 +75,7 @@ baseline half from the post-intervention half, so both stages share a redline;
 are inland-only). Rename the two timestamped outputs to the names above:
 
 ```sh
-npm run generate:gpkg -- --size 3 --pair --outdir example-files/valid \
+npm run generate:gpkg -- --format legacy --size 3 --pair --outdir example-files/valid \
   --habitat "Intertidal hard structures - Artificial hard structures with integrated greening of grey infrastructure (IGGI)"
 ```
 

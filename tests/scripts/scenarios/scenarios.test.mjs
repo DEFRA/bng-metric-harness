@@ -26,6 +26,7 @@ import {
   PERMUTATION_SCENARIOS,
   generateBngServiceSynthetic,
   generateOne,
+  readVersionRecords,
   setMode,
 } from "#bng-lib";
 import { openGeoPackageReadonly } from "#gpkg-io";
@@ -585,22 +586,25 @@ describe("merging a filtered run into a corpus", () => {
 
 // The CLI, end to end, GeoPackages only. The output folder has to be inside
 // the harness; test-data/ is gitignored.
+// gen-scenarios, GeoPackages only, into dir, in the format the flags give.
+function genScenarios(dir, ...flags) {
+  return spawnSync(
+    process.execPath,
+    [
+      path.join(HARNESS_ROOT, "scripts", "gen-scenarios.mjs"),
+      "--no-workbooks",
+      "--outdir",
+      dir,
+      ...flags,
+    ],
+    { cwd: HARNESS_ROOT, encoding: "utf8" },
+  );
+}
+
 describe("generate:scenarios — filtered runs", () => {
   let outDir;
   const cli = (...flags) =>
-    spawnSync(
-      process.execPath,
-      [
-        path.join(HARNESS_ROOT, "scripts", "gen-scenarios.mjs"),
-        "--format",
-        "legacy",
-        "--no-workbooks",
-        "--outdir",
-        outDir,
-        ...flags,
-      ],
-      { cwd: HARNESS_ROOT, encoding: "utf8" },
-    );
+    genScenarios(outDir, "--format", "legacy", ...flags);
 
   beforeAll(() => {
     const parent = path.join(HARNESS_ROOT, "test-data");
@@ -639,6 +643,22 @@ describe("generate:scenarios — filtered runs", () => {
     expect(index).toContain(`${SCENARIOS.length} scenario(s)`);
   });
 
+  it("refuses a full run of another format over the corpus, and changes nothing", () => {
+    const before = readFileSync(path.join(outDir, "manifest.json"), "utf8");
+    const run = genScenarios(outDir, "--seed", "5");
+    expect(run.status).toBe(1);
+    expect(run.stderr + run.stdout).toContain(
+      "format bng-service, but the corpus has format legacy",
+    );
+    expect(run.stderr + run.stdout).toContain("Add --format legacy");
+    expect(readFileSync(path.join(outDir, "manifest.json"), "utf8")).toBe(
+      before,
+    );
+    expect(
+      existsSync(path.join(outDir, "conditions", "area-spread-baseline.gpkg")),
+    ).toBe(true);
+  });
+
   it("refuses a seed the corpus was not made with, and changes nothing", () => {
     const before = readFileSync(path.join(outDir, "manifest.json"), "utf8");
     const run = cli("--only", "conditions", "--seed", "6");
@@ -653,6 +673,59 @@ describe("generate:scenarios — filtered runs", () => {
       existsSync(path.join(outDir, "conditions", "area-spread-baseline.gpkg")),
     ).toBe(true);
   });
+});
+
+describe("generate:scenarios with no --format", () => {
+  let outDir;
+  const conditions = catalogueFor(FORMAT_BNG_SERVICE).scenarios.filter(
+    (s) => s.purpose === "conditions",
+  );
+
+  beforeAll(() => {
+    const parent = path.join(HARNESS_ROOT, "test-data");
+    mkdirSync(parent, { recursive: true });
+    outDir = mkdtempSync(path.join(parent, "scn-default-"));
+  });
+
+  afterAll(() => {
+    rmSync(outDir, { recursive: true, force: true });
+  });
+
+  it(
+    "writes each scenario in the BNG Service format",
+    () => {
+      const run = genScenarios(outDir, "--only", "conditions", "--seed", "5");
+      expect(run.status, run.stderr).toBe(0);
+      const manifest = readScenarioManifest(outDir);
+      expect(manifest.format).toBe(FORMAT_BNG_SERVICE);
+      expect(manifest.scenarios.map((e) => e.id)).toEqual(
+        conditions.map((s) => s.id),
+      );
+      for (const scenario of conditions) {
+        const entry = manifest.scenarios.find((e) => e.id === scenario.id);
+        const files = scenarioFiles(scenario, FORMAT_BNG_SERVICE);
+        expect(entry.files.geoPackage).toBe(files.geoPackage);
+        expect(entry.files.baseline).toBeUndefined();
+        expect(existsSync(path.join(outDir, files.geoPackage))).toBe(true);
+        expect(existsSync(path.join(outDir, files.baselineStage))).toBe(true);
+      }
+      const db = openGeoPackageReadonly(
+        path.join(outDir, manifest.scenarios[0].files.geoPackage),
+      );
+      try {
+        expect(readVersionRecords(db)).toEqual([
+          { format: FORMAT_BNG_SERVICE, version: "1.0" },
+        ]);
+        expect(
+          db.prepare('SELECT COUNT(*) AS n FROM "Area Habitats Baseline"').get()
+            .n,
+        ).toBeGreaterThan(0);
+      } finally {
+        db.close();
+      }
+    },
+    CATALOGUE_TIMEOUT_MS,
+  );
 });
 
 describe("resolveTemplate", () => {
