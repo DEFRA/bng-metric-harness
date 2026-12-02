@@ -1,8 +1,10 @@
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  codesWithNoRefSource,
   copyStatus,
   copyStatusFromCopyFile,
+  ENTRY_SHAPE,
   diffFacts,
   extractCopyStatus,
   extractExampleFixtures,
@@ -12,6 +14,8 @@ import {
   hasWordingField,
   missingFromCopyFile,
   readmeClaims,
+  uploadEntryCopy,
+  uploadEntryShape,
 } from "../../../.claude/skills/geopackage-validation-explainer/scripts/validation-facts.mjs";
 import { scratchDir } from "./_fixtures.mjs";
 
@@ -585,6 +589,115 @@ describe("extractCopyStatus from a frontend with singleProblemPage and problemsL
   it("tells the current keys from an older frontend's", () => {
     expect(hasProblemsListKeys(ERROR_TEXT_CURRENT)).toBe(true);
     expect(hasProblemsListKeys(DROPOUT_COPY)).toBe(false);
+  });
+});
+
+// The error-text.yaml of BMD-1110: every entry a subheading and a body, and a
+// bodySeveral for a body that names {ref}.
+const ERROR_TEXT_BODY = `upload:
+  layers:
+    habitats: Habitat parcels
+  errors:
+    PLAIN:
+      subheading: File format
+      body: Your file is not a valid Geopackage.
+    NAMES_ONE:
+      subheading: Habitat parcels
+      body: '{ref} is overlapping itself.'
+      bodySeveral: 'These habitat parcels are overlapping themselves:'
+    INTERIM:
+      wording: interim
+      kind: service-fault
+      subheading: Service
+      body: Something went wrong.
+`;
+
+describe("extractCopyStatus from a frontend with subheading and body entries", () => {
+  const sets = copyStatusFromCopyFile(ERROR_TEXT_BODY);
+
+  it.each([
+    ["PLAIN", "dedicated"],
+    // Its own wording, listing what it names when it names several.
+    ["NAMES_ONE", "list-copy"],
+    ["INTERIM", "dedicated"],
+  ])("gives %s the status %s", (code, status) => {
+    expect(copyStatus(code, sets)).toBe(status);
+  });
+
+  it("recognises every entry", () => {
+    expect(sets.unrecognised).toEqual([]);
+  });
+
+  it("tells each shape of entry apart", () => {
+    expect(uploadEntryShape(ERROR_TEXT_BODY)).toBe(ENTRY_SHAPE.BODY);
+    expect(uploadEntryShape(ERROR_TEXT_CURRENT)).toBe(ENTRY_SHAPE.PROBLEMS_LIST);
+    expect(uploadEntryShape(DROPOUT_COPY)).toBe(ENTRY_SHAPE.WHEN_ALONE);
+    expect(uploadEntryShape("upload:\n  errors: {}\n")).toBe(
+      ENTRY_SHAPE.WHEN_ALONE,
+    );
+  });
+
+  it("gives the entry itself as the wording of a subheading and body entry", () => {
+    const entry = { subheading: "S", body: "{ref} is wrong.", bodySeveral: "B" };
+    expect(uploadEntryCopy(entry)).toEqual({
+      shape: ENTRY_SHAPE.BODY,
+      alone: "list",
+      single: entry,
+      list: entry,
+    });
+  });
+});
+
+describe("codesWithNoRefSource", () => {
+  let dir;
+  const ERRORS = `export const ERROR_CODES = Object.freeze({
+  BARE: 'BARE',
+  LAYERED: 'LAYERED',
+  SAMPLED: 'SAMPLED',
+  OPAQUE: 'OPAQUE',
+  HELPER: 'HELPER',
+  MIXED: 'MIXED',
+  DECLARED: 'DECLARED',
+  VALUES_ONLY: 'VALUES_ONLY',
+  UNUSED: 'UNUSED'
+})
+`;
+
+  beforeAll(() => {
+    dir = scratchDir();
+    dir.write("backend/src/validation/geopackage/errors.js", ERRORS);
+    dir.write(
+      "backend/src/check.js",
+      `import { ERROR_CODES, makeError } from './validation/geopackage/errors.js'
+export const errors = [
+  makeError(ERROR_CODES.BARE, 'A message, (with brackets), and commas'),
+  makeError(
+    ERROR_CODES.LAYERED,
+    \`Layer "\${name}" is wrong, it's \${fn(a, b)}\`,
+    { layer: name }
+  ),
+  makeError(ERROR_CODES.SAMPLED, 'Sampled', { count, sample }),
+  makeError(ERROR_CODES.OPAQUE, 'Built elsewhere', payload),
+  collated(ERROR_CODES.HELPER, 'Helper', rows),
+  makeError(ERROR_CODES.MIXED, 'One way'),
+  makeError(ERROR_CODES.MIXED, 'Another', { ...rest }),
+  makeError(ERROR_CODES.DECLARED, 'Declared'),
+  makeError(ERROR_CODES.VALUES_ONLY, 'Area', { areaSqM: 1, 'reason': x, }),
+]
+`,
+    );
+  });
+
+  afterAll(() => dir.remove());
+
+  it("names only the codes every use of which sends nothing to name", () => {
+    const codes = Object.fromEntries(
+      [...ERRORS.matchAll(/^ {2}([A-Z_]+):/gm)].map(([, code]) => [code, {}]),
+    );
+    const details = { DECLARED: { values: ["table"] } };
+    expect(
+      [...codesWithNoRefSource(path.join(dir.root, "backend"), codes, details)].sort(),
+    ).toEqual(["BARE", "VALUES_ONLY"]);
   });
 });
 
