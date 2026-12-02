@@ -35,7 +35,7 @@ import {
   catalogueFor,
 } from "./scenarios/catalogue.mjs";
 import { isLibreOfficeAvailable } from "#workbook-writer";
-import { FORMAT_BNG_SERVICE, VALID_FORMATS } from "#bng-lib";
+import { FORMAT_BNG_SERVICE, FORMAT_LEGACY, VALID_FORMATS } from "#bng-lib";
 import {
   HARNESS_ROOT,
   error,
@@ -140,13 +140,51 @@ function formatOrExit() {
   return args.format;
 }
 
-function selectScenarios(catalogue) {
-  if (args.only && !catalogue.purposes.includes(args.only)) {
+/**
+ * What to say about a purpose or scenario the run's format does not hold but
+ * the other format does: which format it is in, and the flag that picks it.
+ */
+function otherFormatHint(format) {
+  const other = format === FORMAT_LEGACY ? FORMAT_BNG_SERVICE : FORMAT_LEGACY;
+  const flag =
+    other === FORMAT_LEGACY
+      ? `add --format ${FORMAT_LEGACY}`
+      : `drop --format ${FORMAT_LEGACY}`;
+  return { other: catalogueFor(other), message: `${other} only; ${flag}` };
+}
+
+function assertPurposeInFormat(catalogue, format) {
+  if (!args.only || catalogue.purposes.includes(args.only)) {
+    return;
+  }
+  const hint = otherFormatHint(format);
+  if (hint.other.purposes.includes(args.only)) {
+    error(`Purpose "${args.only}" is ${hint.message}.`);
+  } else {
     error(
       `Unknown purpose "${args.only}". Known: ${catalogue.purposes.join(", ")}`,
     );
-    process.exit(1);
   }
+  process.exit(1);
+}
+
+function assertScenariosInFormat(catalogue, format) {
+  const held = new Set(catalogue.scenarios.map((s) => s.id));
+  const missing = args.scenario.filter((id) => !held.has(id));
+  const hint = otherFormatHint(format);
+  const otherOnly = missing.filter((id) =>
+    hint.other.scenarios.some((s) => s.id === id),
+  );
+  if (otherOnly.length === 0) {
+    return;
+  }
+  error(`Scenario ${otherOnly.join(", ")}: ${hint.message}.`);
+  process.exit(1);
+}
+
+function selectScenarios(catalogue, format) {
+  assertPurposeInFormat(catalogue, format);
+  assertScenariosInFormat(catalogue, format);
   let selected = catalogue.scenarios;
   if (args.only) {
     selected = selected.filter((s) => s.purpose === args.only);
@@ -347,7 +385,7 @@ async function main() {
   }
   const format = formatOrExit();
   const catalogue = catalogueFor(format);
-  const scenarios = selectScenarios(catalogue);
+  const scenarios = selectScenarios(catalogue, format);
   if (scenarios.length === 0) {
     error("No scenarios match the --only / --scenario filters.");
     process.exit(1);

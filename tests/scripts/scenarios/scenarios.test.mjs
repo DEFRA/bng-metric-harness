@@ -690,6 +690,45 @@ describe("generate:scenarios — filtered runs", () => {
   });
 });
 
+describe("generate:scenarios — a filter the format does not hold", () => {
+  const legacyOnly = catalogueFor("legacy").scenarios.find(
+    (s) => s.purpose === "import-timing",
+  );
+
+  it.each([
+    [
+      ["--only", "import-timing"],
+      'Purpose "import-timing" is legacy only; add --format legacy.',
+    ],
+    [
+      ["--format", "legacy", "--only", "vertical-area"],
+      'Purpose "vertical-area" is bng-service only; drop --format legacy.',
+    ],
+    [["--only", "nope"], 'Unknown purpose "nope".'],
+  ])("refuses %j, naming the format it needs", (flags, message) => {
+    const run = genScenarios(
+      path.join(HARNESS_ROOT, "test-data"),
+      "--list",
+      ...flags,
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr + run.stdout).toContain(message);
+  });
+
+  it("refuses a legacy-only scenario without --format legacy", () => {
+    const run = genScenarios(
+      path.join(HARNESS_ROOT, "test-data"),
+      "--list",
+      "--scenario",
+      legacyOnly.id,
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr + run.stdout).toContain(
+      `Scenario ${legacyOnly.id}: legacy only; add --format legacy.`,
+    );
+  });
+});
+
 describe("generate:scenarios with no --format", () => {
   let outDir;
   const conditions = catalogueFor(FORMAT_BNG_SERVICE).scenarios.filter(
