@@ -80,21 +80,39 @@ function raisedIn(code, rules, commit) {
     .join('<br>')
 }
 
+// The shapes of a frontend's upload entries, as validation-facts.mjs's
+// ENTRY_SHAPE names them. Not imported: this module stays free of the
+// explainer's YAML and file reading.
+const BODY_SHAPE = 'body'
+const PROBLEMS_LIST_SHAPE = 'problems-list'
+
 /**
- * The names an upload entry's two wordings have in the frontend read: the
- * current singleProblemPage and problemsList, or an older one's whenAlone and
- * inList.
+ * The names an older upload entry's two wordings have in the frontend read:
+ * singleProblemPage and problemsList, or an older one's whenAlone and
+ * inList. The current entry has a subheading and a body instead.
  *
- * @param {boolean} [problemsListKeys]
+ * @param {string} [entryShape] ENTRY_SHAPE
  */
-export function entryKeys(problemsListKeys) {
-  return problemsListKeys
+export function entryKeys(entryShape) {
+  return entryShape === PROBLEMS_LIST_SHAPE
     ? { single: 'singleProblemPage', list: 'problemsList' }
     : { single: 'whenAlone', list: 'inList' }
 }
 
-const NEW_ENTRY_TEMPLATE = (code, problemsListKeys) => {
-  const keys = entryKeys(problemsListKeys)
+const BODY_ENTRY_TEMPLATE = (code) => `  ${code}:
+    subheading: Say in a few words what the problem is about
+    body: >-
+      Say what is wrong with {ref}, and how to put it right. Leave out
+      {ref} if the error names no habitat, layer or table.
+    bodySeveral: >-
+      Say what is wrong with the habitats listed below. Only for a body that
+      names {ref}.`
+
+const NEW_ENTRY_TEMPLATE = (code, entryShape) => {
+  if (entryShape === BODY_SHAPE) {
+    return BODY_ENTRY_TEMPLATE(code)
+  }
+  const keys = entryKeys(entryShape)
   return `  ${code}:
     ${keys.single}:
       title:
@@ -107,16 +125,39 @@ const NEW_ENTRY_TEMPLATE = (code, problemsListKeys) => {
 }
 
 /**
- * An upload entry with no wording yet, which shows the generic message. A
- * frontend with the `wording` field marks it `wording: none`: without it, the
- * entry reads as final.
+ * An upload entry with no agreed wording yet. A current entry must have
+ * words, so it is marked `wording: interim`, the most a drop-out page entry
+ * can say. An older one shows the generic message, and a frontend with the
+ * `wording` field marks it `wording: none`: without it, the entry reads as
+ * final.
  */
-const STOPGAP_TEMPLATE = (code, wordingField, problemsListKeys) => {
-  const keys = entryKeys(problemsListKeys)
+const STOPGAP_TEMPLATE = (code, wordingField, entryShape) => {
+  if (entryShape === BODY_SHAPE) {
+    return `  ${code}:
+    wording: interim
+    subheading: Your file
+    body: >-
+      Check the habitats in your file and [upload a new file](upload).`
+  }
+  const keys = entryKeys(entryShape)
   const wording = wordingField ? '\n    wording: none' : ''
   return `  ${code}:${wording}
     ${keys.single}: catch-all
     ${keys.list}: catch-all`
+}
+
+/** What a user sees while an entry is the stop-gap. */
+function stopgapNote(entryShape) {
+  return entryShape === BODY_SHAPE
+    ? 'If the wording is not ready yet, a stop-gap entry makes the check pass. It is marked interim until a content designer agrees the wording:'
+    : 'If the wording is not ready yet, a stop-gap entry makes the check pass, but users still see the generic message:'
+}
+
+/** What a user sees for an upload error with no entry. */
+function missingEffect(entryShape) {
+  return entryShape === BODY_SHAPE
+    ? 'A user whose file is refused for one of these sees only a **generic message** ("Check the habitats in your file and upload a new file"), under no subheading. It does not tell them what is wrong with their file.'
+    : 'A user whose file is refused for one of these sees the **generic message** ("Your Geopackage (.gpkg) file contains an error", then advice about layer and column names that may have nothing to do with the problem) or the service\'s technical message. Neither tells them what is wrong with their file.'
 }
 
 const NEW_MARK = '🆕'
@@ -146,7 +187,7 @@ function missingSection(missing, rules, context) {
   return [
     `### ${missing.length} upload error${missing.length === 1 ? '' : 's'} with no wording on the drop-out page`,
     '',
-    'A user whose file is refused for one of these sees the **generic message** ("Your Geopackage (.gpkg) file contains an error", then advice about layer and column names that may have nothing to do with the problem) or the service\'s technical message. Neither tells them what is wrong with their file.',
+    missingEffect(context.entryShape),
     '',
     '| Error | What the service checks | Where the backend raises it |',
     '| --- | --- | --- |',
@@ -162,13 +203,13 @@ function missingSection(missing, rules, context) {
     '<details><summary>An entry to start from</summary>',
     '',
     '```yaml',
-    NEW_ENTRY_TEMPLATE(first, context.problemsListKeys),
+    NEW_ENTRY_TEMPLATE(first, context.entryShape),
     '```',
     '',
-    'If the wording is not ready yet, a stop-gap entry makes the check pass, but users still see the generic message:',
+    stopgapNote(context.entryShape),
     '',
     '```yaml',
-    STOPGAP_TEMPLATE(first, context.wordingField, context.problemsListKeys),
+    STOPGAP_TEMPLATE(first, context.wordingField, context.entryShape),
     '```',
     '',
     '</details>',
@@ -299,6 +340,7 @@ export function detailProblems(details) {
   return details
     ? details.serviceMessage.length +
         details.unknownValues.length +
+        (details.unfilledRefs?.length ?? 0) +
         details.unknownVariants.length +
         details.unwordedVariants.length
     : 0
@@ -309,7 +351,7 @@ export function detailProblems(details) {
  * error disagree (check-error-codes.mjs compareDetails).
  */
 function detailsSection(details, ctx) {
-  const { list } = entryKeys(ctx.problemsListKeys)
+  const { list } = entryKeys(ctx.entryShape)
   const rows = [
     ...details.serviceMessage.map((code) => [
       code,
@@ -318,8 +360,17 @@ function detailsSection(details, ctx) {
     ]),
     ...details.unknownValues.map(({ code, name }) => [
       code,
-      `Names \`{${name}}\`, which the service does not send with this error.`,
+      `Names \`{${name}}\`, which the page cannot fill. ${
+        ctx.entryShape === BODY_SHAPE
+          ? 'It fills a value only in the body, and only one the service sends with this error.'
+          : 'The service does not send it with this error.'
+      }`,
       "Remove it, or ask a developer to send it (`ERROR_CODE_DETAILS` in the backend's `errors.js`)."
+    ]),
+    ...(details.unfilledRefs ?? []).map((code) => [
+      code,
+      'Its body names `{ref}`, but the service sends no habitat, layer or table with this error, so the page has nothing to name.',
+      'Word the body without `{ref}`, and drop its `bodySeveral`. Or ask a developer to send the layer, or the habitats, with the error.'
     ]),
     ...details.unknownVariants.map(({ code, variant }) => [
       code,
@@ -367,8 +418,9 @@ function detailsSection(details, ctx) {
  * @param {object} context
  * @param {string} context.copyFile the copy file's path in the frontend
  * @param {boolean} [context.wordingField] whether the frontend marks unfinished wording with a `wording` field
- * @param {boolean} [context.problemsListKeys] whether the frontend's upload
- *   entries use singleProblemPage and problemsList, not whenAlone and inList
+ * @param {string} [context.entryShape] how the frontend's upload entries are
+ *   shaped (validation-facts.mjs ENTRY_SHAPE): a subheading and a body,
+ *   singleProblemPage and problemsList, or whenAlone and inList
  * @param {Record<string, {plain?: string, unclassified?: boolean, description?: string, raisedAt?: object[]}>} [context.rules]
  *   for each missing code: the explainer's plain-English description, whether
  *   the explainer has yet to classify it, and the backend's description and

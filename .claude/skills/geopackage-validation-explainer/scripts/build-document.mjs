@@ -279,6 +279,17 @@ function copyFileBranch(facts) {
   return branch && branch !== 'HEAD' ? encodeURI(branch) : 'main'
 }
 
+/**
+ * The gap a frontend before BMD-1110 has: a file's only fault gets a page of
+ * its own, which leaves out what the list of several names. A frontend whose
+ * entries have a subheading and a body words one fault as it words several.
+ */
+function singleFaultGap(facts) {
+  return facts.entryShape === 'body'
+    ? ''
+    : "- A file with exactly one fault, other than one shown as the service's own message, gets the least informative message, because the specific technical detail is only listed when there is more than one error.\n"
+}
+
 function copyFileSentence(facts) {
   if (!facts.copyFile) {
     return ''
@@ -341,8 +352,7 @@ ${facts.exampleFilesClaimedByNoRule.length} \`.gpkg\` files in \`example-files/\
 - In the legacy template, a wrong geometry column name cannot be refused. The legacy gate does not compare column names with the template, only their syntactic validity, so there is nothing for it to trip, and no example file shows it. The BNG Service template gate does compare them.
 - The legacy template's \`Water course enhancement through meanders\` layer is permitted but never read, so no spatial rule is applied to anything in it.
 - The message shown when habitat parcels, taken together, overhang the red line boundary tells the reader to redraw "this parcel". That rule names no parcel: it reports the overhang across all of them.
-- A file with exactly one fault, other than one shown as the service's own message, gets the least informative message, because the specific technical detail is only listed when there is more than one error.
-
+${singleFaultGap(facts)}
 ## Where this comes from
 
 | Repository | Commit | Supplies |

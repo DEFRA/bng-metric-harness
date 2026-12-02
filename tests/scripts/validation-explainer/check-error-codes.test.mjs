@@ -51,6 +51,28 @@ export const ERROR_CODE_DETAILS = Object.freeze({
 })
 `;
 
+/**
+ * error-text.yaml of BMD-1110's shape, a subheading and a body for each
+ * upload code, whose FIRST body is as given.
+ */
+function bodyErrorText(firstBody) {
+  return `upload:
+  layers:
+    habitats: Habitat parcels
+  errors:
+    FIRST:
+      subheading: File
+      body: '${firstBody}'
+      bodySeveral: 'These are wrong:'
+    LAYER:
+      subheading: Layers
+      body: '{ref} is missing.'
+      bodySeveral: 'These layers are missing:'
+edit: {}
+forms: {}
+`;
+}
+
 /** error-text.yaml whose LAYER entry is worded as given. */
 function detailedErrorText(layerInList) {
   return `upload:
@@ -161,6 +183,7 @@ describe("compareDetails", () => {
     expect(compareDetails(details, entries)).toEqual({
       serviceMessage: [],
       unknownValues: [{ code: "LAYER_MISSING", name: "table" }],
+      unfilledRefs: [],
       unknownVariants: [],
       unwordedVariants: [],
     });
@@ -193,6 +216,7 @@ describe("compareDetails", () => {
     expect(compareDetails(details, entries)).toEqual({
       serviceMessage: [],
       unknownValues: [],
+      unfilledRefs: [],
       unknownVariants: [],
       unwordedVariants: [],
     });
@@ -226,6 +250,7 @@ describe("compareDetails", () => {
         { code: "DETAILED", name: "layer" },
         { code: "DETAILED", name: "table" },
       ],
+      unfilledRefs: [],
       unknownVariants: [
         { code: "LAYER_MISSING", variant: "renamed" },
         { code: "DETAILED", variant: "bng-service" },
@@ -242,9 +267,59 @@ describe("compareDetails", () => {
     expect(compareDetails(details, entries)).toEqual({
       serviceMessage: [],
       unknownValues: [],
+      unfilledRefs: [],
       unknownVariants: [],
       unwordedVariants: [],
     });
+  });
+
+  it("lets a body name {ref} only for an error that sends something to name, and a value only the backend sends", () => {
+    const entries = {
+      LAYER_MISSING: {
+        subheading: "Layers",
+        body: "{ref} is missing.",
+        bodySeveral: "These layers are missing:",
+      },
+      // Sends nothing {ref} could name.
+      NO_GEOMETRY: {
+        subheading: "Layers",
+        body: "{ref} has no shape column. {ref} again.",
+        bodySeveral: "These layers have none:",
+      },
+      // The body may name a value the backend sends; nothing else may.
+      AREA_TOO_LARGE: {
+        subheading: "Red line {areaSqM}",
+        body: "The area {areaSqM} is too large, by {excess}.",
+        bodySeveral: "{ref} and more",
+      },
+      // Named by no {ref}: nothing to fill, whatever the error sends.
+      WORDED_PLAINLY: {
+        wording: "interim",
+        kind: "service-fault",
+        subheading: "Service",
+        body: "Something went wrong.",
+      },
+    };
+    expect(
+      compareDetails(details, entries, new Set(["NO_GEOMETRY", "WORDED_PLAINLY"])),
+    ).toEqual({
+      serviceMessage: [],
+      unknownValues: [
+        { code: "AREA_TOO_LARGE", name: "excess" },
+        { code: "AREA_TOO_LARGE", name: "areaSqM" },
+        { code: "AREA_TOO_LARGE", name: "ref" },
+      ],
+      unfilledRefs: ["NO_GEOMETRY"],
+      unknownVariants: [],
+      unwordedVariants: [],
+    });
+  });
+
+  it("asks no variants of a subheading and body entry: the page words a code one way", () => {
+    const entries = {
+      LAYER_MISSING: { subheading: "Layers", body: "{ref} is missing." },
+    };
+    expect(compareDetails(details, entries).unwordedVariants).toEqual([]);
   });
 
   it("compares nothing for a backend that predates ERROR_CODE_DETAILS", () => {
@@ -317,6 +392,20 @@ describe("check-error-codes.mjs", () => {
       detailedErrorText(`        heading: 'Layer {layer} is missing'
         detail: 'add the {table} table'`),
     );
+    // A backend that raises FIRST with no details, so a body cannot name
+    // {ref} for it, and LAYER with the layer, which ERROR_CODE_DETAILS lists.
+    dir.write(
+      "ref-backend/src/validation/geopackage/errors.js",
+      ERRORS_WITH_DETAILS,
+    );
+    dir.write(
+      "ref-backend/src/validation/check.js",
+      `makeError(ERROR_CODES.FIRST, 'First, (no details)')
+makeError(ERROR_CODES.LAYER, 'Layer', { layer })
+`,
+    );
+    dir.write(`body-agrees/${ERROR_TEXT}`, bodyErrorText("Your file is wrong."));
+    dir.write(`body-unfilled/${ERROR_TEXT}`, bodyErrorText("{ref} is wrong."));
     // A backend whose errors.js will not load: it imports a package the
     // check does not install.
     dir.write(
@@ -438,7 +527,7 @@ describe("check-error-codes.mjs", () => {
     const result = run("details-agree", "details-backend");
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(
-      "The wording names only values the backend sends, words every variant it can name, and shows none of its messages.",
+      "The wording names only values the page can fill from what the backend sends, words every variant it can name, and shows none of its messages.",
     );
   });
 
@@ -452,10 +541,27 @@ describe("check-error-codes.mjs", () => {
       "### Wording that does not match what the service sends",
     );
     expect(text).toContain(
-      "| `LAYER` | Names `{table}`, which the service does not send with this error. |",
+      "| `LAYER` | Names `{table}`, which the page cannot fill. The service does not send it with this error. |",
     );
     expect(text).toContain(
       "| `LAYER` | The service words it a `bng-service` way that the file has no wording for. |",
+    );
+  });
+
+  it("passes a subheading and body entry that names {ref} only for an error that sends something to name", () => {
+    const result = run("body-agrees", "ref-backend");
+    expect(result.status).toBe(0);
+  });
+
+  it("fails on a body that names {ref} for an error that sends nothing to name", () => {
+    const result = run("body-unfilled", "ref-backend");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(
+      /names \{ref\} for these codes[\s\S]*- FIRST\n/,
+    );
+    expect(result.stderr).not.toMatch(/- LAYER/);
+    expect(summary()).toContain(
+      "| `FIRST` | Its body names `{ref}`, but the service sends no habitat, layer or table",
     );
   });
 
@@ -522,7 +628,7 @@ describe("renderSummary", () => {
   it("names the entry's keys as a frontend with singleProblemPage and problemsList does", () => {
     const text = renderSummary(
       { missing: ["NEW_CODE"], stale: [], ...counts },
-      { ...context, wordingField: true, problemsListKeys: true },
+      { ...context, wordingField: true, entryShape: "problems-list" },
     );
     expect(text).toContain("  NEW_CODE:\n    singleProblemPage:\n      title:");
     expect(text).toContain("    problemsList:\n      heading:");
@@ -530,6 +636,50 @@ describe("renderSummary", () => {
       "  NEW_CODE:\n    wording: none\n    singleProblemPage: catch-all\n    problemsList: catch-all",
     );
     expect(text).not.toContain("whenAlone");
+  });
+
+  it("gives a frontend with subheading and body entries an entry of that shape, and an interim stop-gap", () => {
+    const text = renderSummary(
+      { missing: ["NEW_CODE"], stale: [], ...counts },
+      { ...context, wordingField: true, entryShape: "body" },
+    );
+    expect(text).toContain(
+      "  NEW_CODE:\n    subheading: Say in a few words what the problem is about\n    body: >-",
+    );
+    expect(text).toContain("    bodySeveral: >-");
+    expect(text).toContain(
+      "  NEW_CODE:\n    wording: interim\n    subheading: Your file\n    body: >-",
+    );
+    expect(text).toContain("under no subheading");
+    // The current schema refuses each of these.
+    for (const key of ["singleProblemPage", "problemsList", "whenAlone", "inList", "wording: none"]) {
+      expect(text).not.toContain(key);
+    }
+  });
+
+  it("says how to fix a body that names {ref} for an error that sends nothing to name", () => {
+    const text = renderSummary(
+      {
+        missing: [],
+        stale: [],
+        details: {
+          serviceMessage: [],
+          unknownValues: [{ code: "AREA", name: "areaSqM" }],
+          unfilledRefs: ["NO_GEOMETRY"],
+          unknownVariants: [],
+          unwordedVariants: [],
+        },
+        ...counts,
+      },
+      { ...context, entryShape: "body" },
+    );
+    expect(text).toContain("- **2 mismatches between the wording");
+    expect(text).toContain(
+      "| `NO_GEOMETRY` | Its body names `{ref}`, but the service sends no habitat, layer or table with this error",
+    );
+    expect(text).toContain(
+      "| `AREA` | Names `{areaSqM}`, which the page cannot fill. It fills a value only in the body, and only one the service sends with this error. |",
+    );
   });
 
   it("gives an older frontend the stop-gap upload entry with no wording field", () => {

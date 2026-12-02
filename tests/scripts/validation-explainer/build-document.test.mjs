@@ -158,6 +158,17 @@ describe("buildDocument", () => {
     expect(rowFor(withThresholds, "UPLOAD_B")).toContain("Checks column B. Tolerance 100 km².");
   });
 
+  it("records the single-fault gap only for a frontend before subheading and body entries", () => {
+    const gap = "A file with exactly one fault";
+    expect(document).toContain(gap);
+    expect(
+      buildDocument({ ...factsFor(CODES), entryShape: "problems-list" }, WITH_EDITS),
+    ).toContain(gap);
+    expect(
+      buildDocument({ ...factsFor(CODES), entryShape: "body" }, WITH_EDITS),
+    ).not.toContain(gap);
+  });
+
   it("leaves the edit section out when there are no edit rules", () => {
     const codes = {
       UPLOAD_A: CODES.UPLOAD_A,

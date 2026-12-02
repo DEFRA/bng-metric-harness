@@ -41,6 +41,7 @@ import {
   EDIT_GROUP,
   loadDescriptions
 } from './build-document.mjs'
+import { bracketedParts, codeOnly, objectKeys } from './call-arguments.mjs'
 
 const ERRORS_FILE = path.join('src', 'validation', 'geopackage', 'errors.js')
 /**
@@ -150,23 +151,74 @@ export const ALONE = Object.freeze({
   UNRECOGNISED: 'unrecognised'
 })
 
+/** The ways a frontend's upload entries have been shaped, newest first. */
+export const ENTRY_SHAPE = Object.freeze({
+  /**
+   * A subheading and a body, with a bodySeveral for a body that names {ref}
+   * (BMD-1110): every problem shows under its subheading, alone or not.
+   */
+  BODY: 'body',
+  /** singleProblemPage, for the page an error shows alone, and problemsList. */
+  PROBLEMS_LIST: 'problems-list',
+  /** whenAlone and inList, as problemsList's older names. */
+  WHEN_ALONE: 'when-alone'
+})
+
+/** The value a body names the one habitat, layer or table it is about by. */
+export const REF = 'ref'
+const REF_PLACEHOLDER = `{${REF}}`
+
+function hasOwnKey(entry, ...keys) {
+  return (
+    entry !== null &&
+    typeof entry === 'object' &&
+    keys.some((key) => Object.hasOwn(entry, key))
+  )
+}
+
+/** The shape of one upload entry. */
+export function entryShape(entry) {
+  if (hasOwnKey(entry, 'subheading', 'body', 'bodySeveral')) {
+    return ENTRY_SHAPE.BODY
+  }
+  return hasOwnKey(entry, 'singleProblemPage', 'problemsList')
+    ? ENTRY_SHAPE.PROBLEMS_LIST
+    : ENTRY_SHAPE.WHEN_ALONE
+}
+
+/** Whether a body names the one habitat, layer or table it is about. */
+export function namesRef(body) {
+  return typeof body === 'string' && body.includes(REF_PLACEHOLDER)
+}
+
 /**
- * An upload entry's wording, however the frontend names it. The current
- * frontend names the page an error shows alone `singleProblemPage`, and its
- * entry in the problems list `problemsList`, and leaves `singleProblemPage`
- * out for an error shown in the list even alone. An older one names them
- * `whenAlone` and `inList`, and says `whenAlone: list` for the last.
+ * An upload entry's wording, however the frontend shapes it (ENTRY_SHAPE).
+ *
+ * The current frontend gives every entry a subheading and a body. A body
+ * that names {ref} is about one habitat, layer or table, and the page lists
+ * them under its bodySeveral when the error names more: its own wording, as
+ * a list. A body that names none is a message of its own. Before that, a
+ * frontend named the page an error shows alone `singleProblemPage`, and its
+ * entry in the problems list `problemsList`, and left `singleProblemPage`
+ * out for an error shown in the list even alone. An older one named them
+ * `whenAlone` and `inList`, and said `whenAlone: list` for the last.
+ *
+ * `list` is the problems list's wording in either older shape, and the
+ * entry itself in the current one.
  *
  * @param {Record<string, unknown> | null | undefined} entry
- * @returns {{ alone: string, single: unknown, list: unknown }}
+ * @returns {{ shape: string, alone: string, single: unknown, list: unknown }}
  */
 export function uploadEntryCopy(entry) {
-  const current =
-    entry != null &&
-    (Object.hasOwn(entry, 'singleProblemPage') || Object.hasOwn(entry, 'problemsList'))
+  const shape = entryShape(entry)
+  if (shape === ENTRY_SHAPE.BODY) {
+    const alone = namesRef(entry.body) ? ALONE.LIST : ALONE.OWN
+    return { shape, alone, single: entry, list: entry }
+  }
+  const current = shape === ENTRY_SHAPE.PROBLEMS_LIST
   const single = current ? entry.singleProblemPage : entry?.whenAlone
   const list = current ? entry.problemsList : entry?.inList
-  return { alone: aloneKind(single, current), single, list }
+  return { shape, alone: aloneKind(single, current), single, list }
 }
 
 function aloneKind(single, current) {
@@ -182,9 +234,21 @@ function aloneKind(single, current) {
   return !current && single === 'placeholder' ? ALONE.PLACEHOLDER : ALONE.UNRECOGNISED
 }
 
-/** True for a frontend whose upload entries use singleProblemPage and problemsList. */
-export function hasProblemsListKeys(source) {
-  return /^\s+(?:problemsList|singleProblemPage):/m.test(source)
+/**
+ * The shape of the copy file's upload entries (ENTRY_SHAPE), as its first
+ * entry of a known shape has them: when-alone for a file with none.
+ *
+ * @param {string} source - the copy file's YAML text
+ */
+export function uploadEntryShape(source) {
+  const document = loadYaml(source) ?? {}
+  const entries = Object.values((document.upload ?? document).errors ?? {})
+  const shapes = new Set(entries.map(entryShape))
+  return (
+    [ENTRY_SHAPE.BODY, ENTRY_SHAPE.PROBLEMS_LIST].find((shape) =>
+      shapes.has(shape)
+    ) ?? ENTRY_SHAPE.WHEN_ALONE
+  )
 }
 
 const CODE_KEY_PATTERN = /^ {2}([A-Z][A-Z0-9_]*):/gm
@@ -242,6 +306,25 @@ function collapse(value) {
 
 const MAKE_ERROR_CALL = 'makeError('
 
+const NOT_FOUND = -1
+
+/**
+ * Where the `makeError(` call starts whose first argument is the reference
+ * at `referenceIndex`, or null when it is not one's first argument.
+ */
+function makeErrorCallBefore(text, referenceIndex) {
+  const from = Math.max(0, referenceIndex - MAKE_ERROR_LOOKBEHIND_CHARS)
+  const before = text.slice(from, referenceIndex)
+  const callIndex = before.lastIndexOf(MAKE_ERROR_CALL)
+  if (callIndex === NOT_FOUND) {
+    return null
+  }
+  if (before.slice(callIndex + MAKE_ERROR_CALL.length).trim() !== '') {
+    return null
+  }
+  return from + callIndex
+}
+
 /**
  * The message literal a `makeError(ERROR_CODES.X, '…')` call carries, or null.
  *
@@ -257,16 +340,7 @@ const MAKE_ERROR_CALL = 'makeError('
  *    means the message is composed at runtime; null is the honest answer.
  */
 function messageAfter(text, referenceIndex, referenceLength) {
-  const before = text.slice(
-    Math.max(0, referenceIndex - MAKE_ERROR_LOOKBEHIND_CHARS),
-    referenceIndex
-  )
-  const callIndex = before.lastIndexOf(MAKE_ERROR_CALL)
-  const NOT_FOUND = -1
-  if (callIndex === NOT_FOUND) {
-    return null
-  }
-  if (before.slice(callIndex + MAKE_ERROR_CALL.length).trim() !== '') {
+  if (makeErrorCallBefore(text, referenceIndex) === null) {
     return null
   }
 
@@ -324,7 +398,9 @@ export function extractCopyStatus(frontendDir) {
 
 /**
  * From the copy file (error-text.yaml, or an older frontend's
- * dropout-copy.yaml), read through uploadEntryCopy: a code whose
+ * dropout-copy.yaml), read through uploadEntryCopy. In the current file, a
+ * code whose body names {ref} has its own wording as a list of what it
+ * names, and any other its own message. In an older one, a code whose
  * singleProblemPage (whenAlone) is copy has its own message; one with no
  * singleProblemPage (whenAlone: "list") is shown as its list, under its own
  * heading, under the catch-all title for problemsList (inList) "catch-all",
@@ -350,14 +426,14 @@ export function copyStatusFromCopyFile(source) {
   // than counted quietly.
   const unrecognised = []
   for (const [code, entry] of Object.entries(errors)) {
-    const { alone, list } = uploadEntryCopy(entry)
+    const { shape, alone, list } = uploadEntryCopy(entry)
     if (alone === ALONE.OWN) {
       dedicated.add(code)
     } else if (alone === ALONE.PLACEHOLDER) {
       placeholder.add(code)
     } else if (alone === ALONE.LIST && list !== 'catch-all') {
       shownAsList.add(code)
-      if (list?.heading) {
+      if (list?.heading || shape === ENTRY_SHAPE.BODY) {
         listCopy.add(code)
       }
     } else if (alone === ALONE.UNRECOGNISED) {
@@ -371,6 +447,7 @@ export function copyStatusFromCopyFile(source) {
     listCopy,
     unrecognised,
     inCopyFile: new Set(Object.keys(errors)),
+    entryShape: uploadEntryShape(source),
     // Each upload code's entry, for the check of what its wording names.
     uploadEntries: errors,
     // The codes worded for an edit refused on screen; null in a file with no
@@ -748,6 +825,90 @@ export function backendDetails(backendDir) {
   return errors.ERROR_CODE_DETAILS ?? null
 }
 
+/** The keys of an error's details that give the page something to name by {ref}. */
+const REF_SOURCE_KEYS = new Set(['sample', 'layer', 'table'])
+
+/**
+ * What one use of a code gives a body's {ref}: true for a makeError call
+ * whose details have a sample, a layer or a table; false for one that sends
+ * no details, or details with none of them; null for any other use, or
+ * details whose keys cannot be read from the text, such as a variable.
+ *
+ * It assumes an error's details are whole when makeError builds it: that
+ * nothing adds a sample, a layer or a table to them afterwards. On the
+ * backend's main branch when this was written (December 2026), the only
+ * thing added later is a variant (withVariant in errors.js), which names
+ * nothing. If the backend starts adding one of those keys later, for a code
+ * built with no details, this would wrongly call {ref} unfillable for it:
+ * make such a code's use something other than a bare makeError call, or
+ * list the key in its ERROR_CODE_DETAILS entry, which this check reads first.
+ */
+function refSourceAt(text, referenceIndex) {
+  const callStart = makeErrorCallBefore(text, referenceIndex)
+  if (callStart === null) {
+    return null
+  }
+  const args = bracketedParts(text, callStart + MAKE_ERROR_CALL.length - 1)
+  if (!args) {
+    return null
+  }
+  const [, , details] = args
+  if (details === undefined) {
+    return false
+  }
+  const keys = objectKeys(details)
+  return keys === null ? null : keys.some((key) => REF_SOURCE_KEYS.has(key))
+}
+
+function declaresRefSource(declared) {
+  return (declared?.values ?? []).some((name) => REF_SOURCE_KEYS.has(name))
+}
+
+/**
+ * The codes whose errors give the drop-out page nothing to name by {ref}:
+ * no sample of habitats, no layer and no table (the frontend's error-file
+ * controller). The backend declares no list of the codes that send a
+ * sample, so this reads every place src uses a code. A code is here only
+ * when each is a makeError call that sends no details, or details with none
+ * of those keys, and ERROR_CODE_DETAILS lists no layer or table for it. A
+ * code used any other way, such as passed to a helper that builds its error,
+ * may send a sample, so it is left out: the check names only what it can see.
+ *
+ * @param {string} backendDir
+ * @param {Record<string, unknown>} codes the registry
+ * @param {Record<string, { values?: string[] }> | null} [details] ERROR_CODE_DETAILS
+ * @returns {Set<string>}
+ */
+export function codesWithNoRefSource(backendDir, codes, details = null) {
+  const uses = Object.fromEntries(Object.keys(codes).map((code) => [code, []]))
+  const files = walkSourceFiles(path.join(backendDir, BACKEND_SOURCE_DIR), [
+    '.js',
+    '.mjs'
+  ])
+  for (const file of files) {
+    // The registry and its tables name every code, but raise none.
+    if (path.relative(backendDir, file) === ERRORS_FILE) {
+      continue
+    }
+    const text = readTextFile(file)
+    // A code named in a comment or a string is not a use of it.
+    const code = codeOnly(text)
+    for (const match of code.matchAll(/ERROR_CODES\.([A-Z][A-Z0-9_]*)/g)) {
+      uses[match[1]]?.push(refSourceAt(text, match.index))
+    }
+  }
+  return new Set(
+    Object.entries(uses)
+      .filter(
+        ([code, found]) =>
+          found.length > 0 &&
+          found.every((source) => source === false) &&
+          !declaresRefSource(details?.[code])
+      )
+      .map(([code]) => code)
+  )
+}
+
 /**
  * The codes that never reach the drop-out page: those the backend declares
  * are met only on an edit, or, for a backend that predates that, the edit
@@ -834,6 +995,8 @@ function buildFacts() {
         )
       : null,
     unrecognisedWhenAlone: copySets.unrecognised ?? [],
+    // How the copy file shapes an upload entry (ENTRY_SHAPE); null with none.
+    entryShape: copySets.entryShape ?? null,
     tolerances,
     fixturesWithoutCode: Object.keys(fixtures).filter((code) => !codes[code]),
     exampleFilesContradictingReadme: examples.contradicted,
@@ -872,7 +1035,7 @@ function fingerprint(entry) {
  * gaining or losing its entry is drift worth seeing even when the rebuilt
  * document would be the same.
  */
-const DOCUMENT_FACTS = ['copyFile', 'missingFromCopyFile']
+const DOCUMENT_FACTS = ['copyFile', 'missingFromCopyFile', 'entryShape']
 
 export function diffFacts(previous, next) {
   const before = new Set(Object.keys(previous.codes ?? {}))

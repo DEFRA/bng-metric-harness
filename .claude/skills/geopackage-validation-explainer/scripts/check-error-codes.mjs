@@ -36,16 +36,19 @@ import {
 import {
   backendDetails,
   backendSurfaces,
+  codesWithNoRefSource,
+  ENTRY_SHAPE,
   ERROR_TEXT_FILE,
   copyFileIn,
   copyStatusFromCopyFile,
   editCodes,
   extractRaiseSites,
   extractRegistry,
-  hasProblemsListKeys,
   hasWordingField,
   missingFromCopyFile,
-  uploadEntryCopy
+  REF,
+  uploadEntryCopy,
+  uploadEntryShape
 } from './validation-facts.mjs'
 
 /**
@@ -89,61 +92,109 @@ function namedValues(inList) {
 }
 
 /**
+ * What a current entry (a subheading and a body) names that the page cannot
+ * fill. A body names {ref}, the habitat, layer or table the error is about,
+ * and may name a value the backend sends with the error, as ERROR_CODE_DETAILS
+ * lists it for the code (the frontend's schema says which it fills, such as
+ * maxFeatureCount). A body for several, a subheading or a title names
+ * nothing. An entry has no variants: the page words a code one way, however
+ * the backend words it.
+ */
+function compareBodyEntry(code, entry, { details, noRefSource, result }) {
+  const { values = [] } = details[code] ?? {}
+  const inBody = new Set(placeholdersIn(entry.body))
+  if (inBody.has(REF) && noRefSource.has(code)) {
+    result.unfilledRefs.push(code)
+  }
+  const unsent = [...inBody].filter(
+    (name) => name !== REF && !values.includes(name)
+  )
+  const elsewhere = placeholdersIn(
+    ['subheading', 'title', 'bodySeveral'].map((key) => entry[key])
+  )
+  for (const name of new Set([...unsent, ...elsewhere])) {
+    result.unknownValues.push({ code, name })
+  }
+}
+
+/**
+ * What an older entry's problems list (or inList) wording names that the
+ * backend does not send, and the variants only one side has.
+ */
+function compareListEntry(code, copy, details, result) {
+  const { values = [], variants: sent = [] } = details[code] ?? {}
+  for (const name of namedValues(copy)) {
+    if (!values.includes(name)) {
+      result.unknownValues.push({ code, name })
+    }
+  }
+  const worded = Object.keys(copy.variants ?? {})
+  for (const variant of worded.filter((v) => !sent.includes(v))) {
+    result.unknownVariants.push({ code, variant })
+  }
+  for (const variant of sent.filter((v) => !worded.includes(v))) {
+    result.unwordedVariants.push({ code, variant })
+  }
+}
+
+/**
  * What the drop-out page wording names that the backend does not send, and
  * the ways the backend words a problem that the wording does not: the
  * frontend shows only its own wording, filled from each error's details.
  *
  * - serviceMessage: entries that show the service's own message
  *   (inList: service-message), which an older frontend still has.
- * - unknownValues: a {value} a heading or detail names that the backend's
- *   ERROR_CODE_DETAILS does not list for the code. An item names a habitat's
- *   values, which the backend does not list, so it is not checked.
- * - unknownVariants / unwordedVariants: a variant only the wording, or only
- *   the backend, has.
+ * - unknownValues: a {value} the wording names that the page cannot fill.
+ *   In a current entry, a value its body names, other than {ref}, that the
+ *   backend's ERROR_CODE_DETAILS does not list for the code, or any value
+ *   the rest of it names. In an older one, a value a heading or detail names
+ *   that ERROR_CODE_DETAILS does not list for the code; an item names a
+ *   habitat's values, which the backend does not list, so it is not checked.
+ * - unfilledRefs: codes whose body names {ref} although the backend sends no
+ *   sample, layer or table to name (`noRefSource`, from
+ *   codesWithNoRefSource), so the page would leave a gap.
+ * - unknownVariants / unwordedVariants: in an older entry, a variant only
+ *   the wording, or only the backend, has.
  *
  * Null for a backend that predates ERROR_CODE_DETAILS.
  *
  * @param {Record<string, { values?: string[], variants?: string[] }> | null} details
- * @param {Record<string, { problemsList?: unknown, inList?: unknown }>} entries the upload section's
+ * @param {Record<string, object>} entries the upload section's
+ * @param {Set<string>} [noRefSource] codes whose errors send nothing {ref} can name
  */
-export function compareDetails(details, entries) {
+export function compareDetails(details, entries, noRefSource = new Set()) {
   if (!details) {
     return null
   }
   const result = {
     serviceMessage: [],
     unknownValues: [],
+    unfilledRefs: [],
     unknownVariants: [],
     unwordedVariants: []
   }
   for (const [code, entry] of Object.entries(entries)) {
-    const inList = uploadEntryCopy(entry).list
-    if (inList === 'service-message') {
+    const { shape, list } = uploadEntryCopy(entry)
+    if (shape === ENTRY_SHAPE.BODY) {
+      compareBodyEntry(code, entry, { details, noRefSource, result })
+    } else if (list === 'service-message') {
       result.serviceMessage.push(code)
-      continue
-    }
-    // inList: catch-all shows the catch-all title however the service words
-    // the problem: it names no values, and needs no variants.
-    if (inList === null || typeof inList !== 'object') {
-      continue
-    }
-    const copy = inList
-    const { values = [], variants: sent = [] } = details[code] ?? {}
-    for (const name of namedValues(copy)) {
-      if (!values.includes(name)) {
-        result.unknownValues.push({ code, name })
-      }
-    }
-    const worded = Object.keys(copy.variants ?? {})
-    for (const variant of worded.filter((v) => !sent.includes(v))) {
-      result.unknownVariants.push({ code, variant })
-    }
-    for (const variant of sent.filter((v) => !worded.includes(v))) {
-      result.unwordedVariants.push({ code, variant })
+    } else if (list !== null && typeof list === 'object') {
+      // problemsList: catch-all shows the catch-all title however the service
+      // words the problem: it names no values, and needs no variants.
+      compareListEntry(code, list, details, result)
     }
   }
   result.serviceMessage.sort()
+  result.unfilledRefs.sort()
   return result
+}
+
+/** What a user sees for an upload error with no entry. */
+function missingSeen(entryShape) {
+  return entryShape === ENTRY_SHAPE.BODY
+    ? 'only a generic message, under no subheading'
+    : "the catch-all or the service's technical message"
 }
 
 function reportList(heading, lines) {
@@ -161,8 +212,12 @@ function reportDetails(details, copyFile) {
     details.serviceMessage
   )
   reportList(
-    `The wording in ${copyFile} names values the backend does not send with the error (ERROR_CODE_DETAILS in its errors.js), so the page cannot fill them in:`,
+    `The wording in ${copyFile} names values the page cannot fill in: the backend does not send them with the error (ERROR_CODE_DETAILS in its errors.js), or a subheading and body entry names one outside its body, where the page fills none:`,
     details.unknownValues.map(({ code, name }) => `${code}: {${name}}`)
+  )
+  reportList(
+    `The body in ${copyFile} names {ref} for these codes, but the backend sends no habitats (sample), layer or table with the error, so the page has nothing to name. Word the body without {ref}:`,
+    details.unfilledRefs
   )
   reportList(
     `The wording in ${copyFile} has variants the backend never names, so no user sees them:`,
@@ -178,7 +233,7 @@ function report(
   { missing, stale, misplaced, edit, details },
   copyFile,
   rules = {},
-  wordingField = false
+  { wordingField = false, entryShape } = {}
 ) {
   if (details) {
     reportDetails(details, copyFile)
@@ -186,7 +241,7 @@ function report(
   const unclassified = missing.filter((code) => rules[code]?.unclassified)
   if (missing.length > 0) {
     console.error(
-      `\n${missing.length} backend upload error code${missing.length === 1 ? ' has' : 's have'} no entry in the frontend's ${copyFile}, so a user who meets one sees the catch-all or the service's technical message. Add an entry for each to that file:`
+      `\n${missing.length} backend upload error code${missing.length === 1 ? ' has' : 's have'} no entry in the frontend's ${copyFile}, so a user who meets one sees ${missingSeen(entryShape)}. Add an entry for each to that file:`
     )
     for (const code of missing) {
       const isNew = unclassified.includes(code) ? ' (new to the explainer)' : ''
@@ -319,7 +374,8 @@ function main() {
   const context = {
     copyFile: copyFile ?? ERROR_TEXT_FILE,
     wordingField: copySource !== null && hasWordingField(copySource),
-    problemsListKeys: copySource !== null && hasProblemsListKeys(copySource),
+    entryShape:
+      copySource === null ? ENTRY_SHAPE.BODY : uploadEntryShape(copySource),
     backend: gitProvenance(backendDir),
     frontend: gitProvenance(frontendDir)
   }
@@ -346,6 +402,7 @@ function main() {
   const { inCopyFile, inEditSection, uploadEntries } =
     copyStatusFromCopyFile(copySource)
   const edits = editCodes(backendDir)
+  const details = backendDetails(backendDir)
   const result = {
     ...compareCodes(backendCodes, inCopyFile, edits),
     misplaced:
@@ -353,7 +410,11 @@ function main() {
         ? editOnlyUploadEntries(surfaces, inCopyFile)
         : [],
     edit: compareEditCodes(surfaces, inEditSection),
-    details: compareDetails(backendDetails(backendDir), uploadEntries)
+    details: compareDetails(
+      details,
+      uploadEntries,
+      codesWithNoRefSource(backendDir, registry, details)
+    )
   }
   const editCount = backendCodes.filter((code) => edits.has(code)).length
   const counts = {
@@ -379,14 +440,14 @@ function main() {
       ? ` Every one of the backend's edit codes has an entry in its edit section.`
       : ` The ${editCount} edit rule(s), which the frontend words itself, need none.`
     const detailsPart = result.details
-      ? ' The wording names only values the backend sends, words every variant it can name, and shows none of its messages.'
+      ? ' The wording names only values the page can fill from what the backend sends, words every variant it can name, and shows none of its messages.'
       : ''
     console.log(
       `All ${counts.uploadCount} backend upload error codes have an entry in ${copyFile}, and it has none for any code the backend does not define.${editPart}${detailsPart}`
     )
     return
   }
-  report(result, copyFile, rules, context.wordingField)
+  report(result, copyFile, rules, context)
   process.exit(1)
 }
 
