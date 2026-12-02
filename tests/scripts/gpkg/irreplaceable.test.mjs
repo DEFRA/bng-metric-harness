@@ -118,8 +118,10 @@ describe("gen-gpkg --irreplaceable", () => {
   });
 
   it("is refused in the legacy format", () => {
-    const legacy = generate("--irreplaceable", "none");
+    const legacy = generate("--format", "legacy", "--irreplaceable", "none");
     expect(legacy.status).not.toBe(0);
-    expect(legacy.output).toMatch(/--irreplaceable needs --format bng-service/);
+    expect(legacy.output).toMatch(
+      /--irreplaceable is for the BNG Service format; drop --format legacy/,
+    );
   });
 });

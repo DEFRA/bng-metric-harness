@@ -32,7 +32,7 @@ import {
   catalogueFor,
 } from "./scenarios/catalogue.mjs";
 import { isLibreOfficeAvailable } from "#workbook-writer";
-import { FORMAT_BNG_SERVICE, FORMAT_LEGACY, VALID_FORMATS } from "#bng-lib";
+import { FORMAT_BNG_SERVICE, VALID_FORMATS } from "#bng-lib";
 import {
   HARNESS_ROOT,
   error,
@@ -70,15 +70,16 @@ const USAGE = `
 Usage: npm run generate:scenarios -- [options]
 
   --only PURPOSE    Build one purpose only (${PERMUTATION_PURPOSES.join(", ")};
-                    with --format bng-service, also ${BNG_SERVICE_ONLY_PURPOSES.join(", ")}).
+                    and, except with --format legacy, ${BNG_SERVICE_ONLY_PURPOSES.join(", ")}).
   --scenario ID     Build one scenario only (repeatable).
                     A filtered run replaces only those scenarios' files and
                     merges them into the existing manifest, reusing its seed.
   --outdir DIR      Output folder (default: <harness>/test-data/scenarios).
                     Files are organised one folder per purpose.
-  --format F        ${[...VALID_FORMATS].join(" | ")} (default ${FORMAT_LEGACY}). bng-service writes
+  --format F        ${[...VALID_FORMATS].join(" | ")} (default ${FORMAT_BNG_SERVICE}). bng-service writes
                     each scenario as one GeoPackage in the BNG Service
-                    template format, holding both stages; the workbook
+                    template format, holding both stages; legacy writes a
+                    baseline / post-intervention pair. The workbook
                     describes the same site.
   --seed N          Run seed, for byte-reproducible GeoPackages (default:
                     random, recorded in the manifest; a filtered run
@@ -102,7 +103,7 @@ Usage: npm run generate:scenarios -- [options]
   -h, --help        Show this help.
 
 Refresh the committed fixtures in example-files/permutations with:
-  npm run generate:scenarios -- --outdir example-files/permutations --seed 1
+  npm run generate:scenarios -- --format legacy --outdir example-files/permutations --seed 1
 `;
 
 const { values: args } = parseArgs({
@@ -110,7 +111,7 @@ const { values: args } = parseArgs({
     only: { type: "string", default: "" },
     scenario: { type: "string", multiple: true, default: [] },
     outdir: { type: "string", default: "" },
-    format: { type: "string", default: FORMAT_LEGACY },
+    format: { type: "string", default: FORMAT_BNG_SERVICE },
     seed: { type: "string", default: "" },
     centre: { type: "string", default: "" },
     "no-workbooks": { type: "boolean", default: false },

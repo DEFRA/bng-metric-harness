@@ -592,6 +592,8 @@ describe("generate:scenarios — filtered runs", () => {
       process.execPath,
       [
         path.join(HARNESS_ROOT, "scripts", "gen-scenarios.mjs"),
+        "--format",
+        "legacy",
         "--no-workbooks",
         "--outdir",
         outDir,

@@ -29,10 +29,10 @@ template's QGIS project shows as "layers unavailable".
 | A file to show, test or reproduce something                                       | `npm run generate:gpkg -- …` (this skill)                                                                               |
 | A change to the committed BNG Service corpus in `example-files/service-template/` | Edit `scripts/service-template/recipes.mjs`, then `npm run generate:service-template`. Never edit the corpus for a demo |
 | The metric scenario catalogue, with workbooks                                     | `npm run generate:scenarios` (`docs/generate-scenarios.md`)                                                             |
-| A site from a real metric workbook                                                | `npm run generate:gpkg -- --format bng-service --from <xlsx>`                                                           |
+| A site from a real metric workbook                                                | `npm run generate:gpkg -- --from <xlsx>`                                                                                |
 
-**Use `--format bng-service` unless the legacy Natural England template is
-asked for.** The default is still the legacy format.
+**The BNG Service template is the default.** Add `--format legacy` only when
+the legacy Natural England template is asked for.
 
 ## Steps
 

@@ -131,9 +131,9 @@ const { values: args } = parseArgs({
     // deterministic, so a given seed + options yields byte-identical files.
     // Applies to synthetic mode.
     seed: { type: "string", default: "" },
-    // Output format: the legacy Natural England layout (default, one file per
-    // stage) or the BNG Service template (one file holding both stages).
-    format: { type: "string", default: FORMAT_LEGACY },
+    // Output format: the BNG Service template (default, one file holding both
+    // stages) or the legacy Natural England layout (one file per stage).
+    format: { type: "string", default: FORMAT_BNG_SERVICE },
     // BNG Service format only: "baseline" leaves the post-intervention
     // tables empty — the file an ecologist has before mapping them.
     stage: { type: "string" },
@@ -505,19 +505,19 @@ const BNG_SERVICE_ONLY_FLAGS = [
   {
     given: () =>
       args.stage !== undefined || args["template-version"] !== undefined,
-    message: `--stage and --template-version need --format ${FORMAT_BNG_SERVICE}`,
+    message: `--stage and --template-version are for the BNG Service format; drop --format ${FORMAT_LEGACY}`,
   },
   {
     given: () => args.worse.length > 0,
-    message: `--worse needs --format ${FORMAT_BNG_SERVICE}: it counts the BNG Service template's habitats that get worse`,
+    message: `--worse is for the BNG Service format; drop --format ${FORMAT_LEGACY}: it counts the BNG Service template's habitats that get worse`,
   },
   {
     given: () => args.irreplaceable !== undefined,
-    message: `--irreplaceable needs --format ${FORMAT_BNG_SERVICE}: only the BNG Service template records irreplaceable habitats`,
+    message: `--irreplaceable is for the BNG Service format; drop --format ${FORMAT_LEGACY}: only the BNG Service template records irreplaceable habitats`,
   },
   {
     given: () => args["package-template"],
-    message: `--package-template needs --format ${FORMAT_BNG_SERVICE}: it packages the BNG Service template`,
+    message: `--package-template is for the BNG Service format; drop --format ${FORMAT_LEGACY}: it packages the BNG Service template`,
   },
 ];
 
@@ -527,8 +527,9 @@ const BNG_SERVICE_ONLY_FLAGS = [
 function assertFormatFlagsValid() {
   if (bngService && (args.pair || args.mode)) {
     error(
-      `--format ${FORMAT_BNG_SERVICE} writes one file holding both stages; ` +
-        "drop --pair / --mode, and use --stage baseline for the baseline-stage file",
+      "The BNG Service format writes one file holding both stages; " +
+        "drop --pair / --mode, and use --stage baseline for the baseline-stage file, " +
+        `or add --format ${FORMAT_LEGACY} for a legacy pair`,
     );
     process.exit(1);
   }

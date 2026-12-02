@@ -13,7 +13,7 @@ import {
   CATEGORY_DEGRADE,
   CATEGORY_LINEAGE,
   CATEGORY_VERSION,
-  FORMAT_BNG_SERVICE,
+  FORMAT_LEGACY,
   FlawSelectionError,
   LEGACY_ONLY_FLAWS,
   STAGE_BASELINE,
@@ -75,7 +75,7 @@ export function splitFlaws(names, { bngService, stage }) {
 function listOf(name, bngService) {
   if (bngService && LEGACY_ONLY_FLAWS.has(name)) {
     throw new FlawSelectionError(
-      `Flaw "${name}" cannot be written in the BNG Service template (it has no Count column).`,
+      `Flaw "${name}" cannot be written in the BNG Service template (it has no Count column); add --format ${FORMAT_LEGACY}.`,
     );
   }
   const flaw = BNG_SERVICE_FLAWS[name];
@@ -84,7 +84,7 @@ function listOf(name, bngService) {
   }
   if (!bngService) {
     throw new FlawSelectionError(
-      `Flaw "${name}" is a BNG Service template flaw; add --format ${FORMAT_BNG_SERVICE}.`,
+      `Flaw "${name}" is a BNG Service template flaw; drop --format ${FORMAT_LEGACY}.`,
     );
   }
   return flawListFor(flaw.category, name);

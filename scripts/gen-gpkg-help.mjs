@@ -39,19 +39,19 @@ const FLAW_CATEGORY_HEADINGS = [
   ],
   [
     "lineage",
-    "Lineage flaws (--format bng-service only; a post-intervention feature's link to its parent):",
+    "Lineage flaws (BNG Service format only; a post-intervention feature's link to its parent):",
   ],
   [
     "degraded-habitat",
-    "Degraded-habitat flaws (--format bng-service only; a habitat that gets worse, recorded wrongly):",
+    "Degraded-habitat flaws (BNG Service format only; a habitat that gets worse, recorded wrongly):",
   ],
   [
     "site-change",
-    "Site-change flaws (--format bng-service only; a change the default site makes, drawn wrongly):",
+    "Site-change flaws (BNG Service format only; a change the default site makes, drawn wrongly):",
   ],
   [
     "template-version",
-    "Template-version flaws (--format bng-service only; the gpkg_metadata version record):",
+    "Template-version flaws (BNG Service format only; the gpkg_metadata version record):",
   ],
 ];
 
@@ -59,7 +59,7 @@ function renderFlawCatalogue() {
   // Every flaw of either format: the legacy ones, then the BNG Service
   // format's own.
   const flaws = [
-    ...listFlaws(),
+    ...listFlaws({ format: FORMAT_LEGACY }),
     ...listFlaws({ format: FORMAT_BNG_SERVICE }).filter(
       (f) => BNG_SERVICE_FLAWS[f.name],
     ),
@@ -92,19 +92,19 @@ function renderExamples() {
   return String.raw`  node scripts/gen-gpkg.mjs --size 30
   node scripts/gen-gpkg.mjs --bad
   node scripts/gen-gpkg.mjs --flaw parcel-too-small
-  node scripts/gen-gpkg.mjs --from ./metric.xlsm --mode baseline
   node scripts/gen-gpkg.mjs --seed 7
-  node scripts/gen-gpkg.mjs --format ${FORMAT_BNG_SERVICE} --size 20
-  node scripts/gen-gpkg.mjs --format ${FORMAT_BNG_SERVICE} --stage ${STAGE_BASELINE}
-  node scripts/gen-gpkg.mjs --format ${FORMAT_BNG_SERVICE} --flaw lineage-parent-unknown
-  node scripts/gen-gpkg.mjs --format ${FORMAT_BNG_SERVICE} --size 15 --seed 6 \
+  node scripts/gen-gpkg.mjs --stage ${STAGE_BASELINE}
+  node scripts/gen-gpkg.mjs --flaw lineage-parent-unknown
+  node scripts/gen-gpkg.mjs --size 15 --seed 6 \
     --centre 460000,210000 --worse hedge=4 --worse partly-worse-hedge=4 \
     --package-template
-  node scripts/gen-gpkg.mjs --format ${FORMAT_BNG_SERVICE} --size 15 --seed 1 \
+  node scripts/gen-gpkg.mjs --size 15 --seed 1 \
     --centre 460000,210000 --worse partly-worse-parcel=3 --irreplaceable none \
     --package-template
-  node scripts/gen-gpkg.mjs --format ${FORMAT_BNG_SERVICE} --from ./metric.xlsm
-  node scripts/gen-gpkg.mjs --size 3 --pair \
+  node scripts/gen-gpkg.mjs --from ./metric.xlsm
+  node scripts/gen-gpkg.mjs --format ${FORMAT_LEGACY} --size 20
+  node scripts/gen-gpkg.mjs --format ${FORMAT_LEGACY} --from ./metric.xlsm --mode baseline
+  node scripts/gen-gpkg.mjs --format ${FORMAT_LEGACY} --size 3 --pair \
     --habitat "Intertidal hard structures - Artificial hard structures with integrated greening of grey infrastructure (IGGI)"`;
 }
 
@@ -118,15 +118,16 @@ export function printHelp({ defaultSize, defaultCount }) {
   console.log(
     `Usage: node scripts/gen-gpkg.mjs [options]
 
-Generates BNG GeoPackage fixtures matching the Natural England statutory
-biodiversity metric QGIS template schema (all 5 feature layers per file), or,
-with --format ${FORMAT_BNG_SERVICE}, the BNG Service QGIS template (one file
-holding the baseline and post-intervention tables of all 5 habitat types).
+Generates BNG GeoPackage fixtures in the BNG Service QGIS template (one file
+holding the baseline and post-intervention tables of all 5 habitat types),
+or, with --format ${FORMAT_LEGACY}, the Natural England statutory biodiversity
+metric QGIS template schema (all 5 feature layers per file, one file per
+stage).
 
 Modes:
   Synthetic (default)   Randomised geometry + attributes. Use --size / --count.
   Workbook-driven       --from / --from-list reads a real Defra metric workbook
-                        and emits a baseline + post-intervention pair.
+                        and emits the site it describes.
 
 The scenario catalogue (paired fixtures plus metric workbooks) has its own
 command: npm run generate:scenarios.
@@ -135,8 +136,9 @@ Options:
   --size N            Parcels per synthetic fixture (default ${defaultSize}).
   --count N           Number of synthetic files to emit (default ${defaultCount}).
   --outdir DIR        Output directory (default: <harness>/test-data).
-  --pair              Synthetic mode: emit a baseline + post-intervention pair
-                      sharing one redline, instead of a single file.
+  --pair              ${FORMAT_LEGACY} synthetic mode: emit a baseline +
+                      post-intervention pair sharing one redline, instead of a
+                      single file.
   --habitat "B - T"   Synthetic mode: pin the baseline habitat of the next
                       parcel to "<Broad habitat type> - <Habitat type>".
                       Repeatable — the Nth --habitat pins the Nth parcel; the
@@ -146,15 +148,15 @@ Options:
                       Repeatable; see below.
   --from PATH|URL     Generate from a Defra metric workbook (xlsx/xlsm).
   --from-list FILE    Generate from every workbook path/URL listed in FILE.
-  --mode MODE         ${[...VALID_MODES].join(" | ")} (workbook mode; default ${MODE_BOTH}).
+  --mode MODE         ${[...VALID_MODES].join(" | ")} (${FORMAT_LEGACY} workbook mode; default ${MODE_BOTH}).
   --centre E,N        RLB centre, BNG/EPSG:27700 (default ${DEFAULT_CENTRE_E},${DEFAULT_CENTRE_N}).
   --strict-habitats   Fail on unmapped habitat types instead of warning.
   --inspect           Print a workbook summary as JSON (requires --from).
   --seed N            Deterministic output: same seed → byte-identical files
                       (synthetic mode).
-  --format F          ${[...VALID_FORMATS].join(" | ")} (default ${FORMAT_LEGACY}). ${FORMAT_BNG_SERVICE}
+  --format F          ${[...VALID_FORMATS].join(" | ")} (default ${FORMAT_BNG_SERVICE}). ${FORMAT_BNG_SERVICE}
                       writes one file holding both stages, so it takes no
-                      --pair or --mode.
+                      --pair or --mode; ${FORMAT_LEGACY} writes one file per stage.
   --stage S           ${[...VALID_STAGES].join(" | ")} (${FORMAT_BNG_SERVICE} only; default
                       ${STAGE_POST_INTERVENTION}). ${STAGE_BASELINE} leaves the post-intervention
                       tables empty.
