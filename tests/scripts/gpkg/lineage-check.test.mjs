@@ -104,7 +104,9 @@ describe("the single-file lineage check", () => {
   });
 
   it("skips a legacy file", () => {
-    expect(checkFile(generate("legacy")).status).toBe("skip");
+    expect(checkFile(generate("legacy", "--format", "legacy")).status).toBe(
+      "skip",
+    );
   });
 
   it("checks a folder and exits 1 only when a file fails", () => {

@@ -242,7 +242,12 @@ describe("gen-gpkg --format bng-service", () => {
       ["--format", "bng-service", "--pair"],
       /writes one file holding both stages/,
     ],
-    [["--flaw", "lineage-parent-unknown"], /add --format bng-service/],
+    [
+      ["--format", "legacy", "--flaw", "lineage-parent-unknown"],
+      /drop --format legacy/,
+    ],
+    [["--flaw", "tree-count-not-whole"], /add --format legacy/],
+    [["--pair"], /add --format legacy for a legacy pair/],
     [
       ["--format", "bng-service", "--flaw", "tree-count-not-whole"],
       /no Count column/,
@@ -303,8 +308,13 @@ describe("gen-gpkg --format bng-service", () => {
       /Degraded-habitat flaws change post-intervention features/,
     ],
     [
-      ["--flaw", "degrade-watercourse-encroachment-no-advance"],
-      /add --format bng-service/,
+      [
+        "--format",
+        "legacy",
+        "--flaw",
+        "degrade-watercourse-encroachment-no-advance",
+      ],
+      /drop --format legacy/,
     ],
     [
       [
@@ -318,11 +328,20 @@ describe("gen-gpkg --format bng-service", () => {
       /--bad and --flaw are synthetic-mode only/,
     ],
     [["--from", WORKBOOK, "--bad"], /--bad and --flaw are synthetic-mode only/],
-    [["--stage", "baseline"], /need --format bng-service/],
+    [
+      ["--format", "legacy", "--stage", "baseline"],
+      /are for the BNG Service format; drop --format legacy/,
+    ],
     // Refused even when the value is the default: passing the flag at all
-    // without --format bng-service is the mistake.
-    [["--stage", "post-intervention"], /need --format bng-service/],
-    [["--template-version", "1.0"], /need --format bng-service/],
+    // with --format legacy is the mistake.
+    [
+      ["--format", "legacy", "--stage", "post-intervention"],
+      /are for the BNG Service format; drop --format legacy/,
+    ],
+    [
+      ["--format", "legacy", "--template-version", "1.0"],
+      /are for the BNG Service format; drop --format legacy/,
+    ],
     [["--format", "qgis"], /--format must be one of/],
     [
       ["--format", "bng-service", "--template-version", "2"],
@@ -338,5 +357,55 @@ describe("gen-gpkg --format bng-service", () => {
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).toMatch(message);
     expect(readdirSync(dir)).toEqual([]);
+  });
+});
+
+describe("gen-gpkg with no --format", () => {
+  let root;
+  let n = 0;
+  const outDir = () => mkdtempSync(path.join(root, `run-${(n += 1)}-`));
+
+  beforeAll(() => {
+    root = mkdtempSync(path.join(tmpdir(), "bng-gen-gpkg-default-"));
+  });
+
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  function expectBngServiceFile(file) {
+    expect(count(file, "Area Habitats Baseline")).toBeGreaterThan(0);
+    expect(count(file, "Area Habitats Post-Intervention")).toBeGreaterThan(0);
+    expect(checkTemplateValues(file)).toEqual([]);
+    const db = openGeoPackageReadonly(file);
+    try {
+      expect(readVersionRecords(db)).toEqual([
+        { format: "bng-service", version: "1.0" },
+      ]);
+    } finally {
+      db.close();
+    }
+  }
+
+  it("writes a synthetic site in the BNG Service format", () => {
+    const dir = outDir();
+    const result = run(dir, "--size", "6", "--seed", "7");
+    expect(result.status, result.stderr).toBe(0);
+    const file = onlyFile(dir);
+    expect(path.basename(file)).toMatch(
+      /^bng-service-test-data-\d{8}-\d{4}-\d{2}\.gpkg$/,
+    );
+    expectBngServiceFile(file);
+  });
+
+  it("writes a workbook's site in the BNG Service format", () => {
+    const dir = outDir();
+    const result = run(dir, "--from", WORKBOOK);
+    expect(result.status, result.stderr).toBe(0);
+    const file = onlyFile(dir);
+    expect(path.basename(file)).toMatch(
+      /^hedgerow-created-bng-service-\d{8}-\d{4}-\d{2}\.gpkg$/,
+    );
+    expectBngServiceFile(file);
   });
 });

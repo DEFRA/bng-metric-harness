@@ -1,6 +1,6 @@
 ## Test data generation
 
-The harness ships a script for producing realistic BNG GeoPackages — `.gpkg` files matching the Natural England statutory metric template — for testing uploads against the prototype and the production frontend.
+The harness ships a script for producing realistic BNG GeoPackages — `.gpkg` files in the BNG Service QGIS template's format, or with `--format legacy` the Natural England statutory metric template — for testing uploads against the service and the prototype.
 
 On a fresh clone, install dependencies first:
 
@@ -17,16 +17,16 @@ npm run generate:gpkg -- --size 100         # bigger fixture
 npm run generate:gpkg -- --count 10         # ten different files in one run
 ```
 
-Output goes to `test-data/` by default; override with `--outdir <dir>`. All files include the five layers the prototype expects (Red Line Boundary, Habitats, Hedgerows, Rivers, Urban Trees) and are pre-validated against the prototype's `(habitat, condition)` lookup table so they upload cleanly.
+Output goes to `test-data/` by default; override with `--outdir <dir>`. Each file is one GeoPackage in the [BNG Service template format](#the-bng-service-template-format), holding both stages. `--format legacy` writes the legacy Natural England layout instead: the five layers the prototype expects (Red Line Boundary, Habitats, Hedgerows, Rivers, Urban Trees), pre-validated against the prototype's `(habitat, condition)` lookup table so they upload cleanly.
 
-### Synthetic baseline / post-intervention pair (`--pair`)
+### Synthetic legacy baseline / post-intervention pair (`--pair`)
 
-Synthetic mode normally emits a single file carrying both the baseline and the
-proposed state on every row. `--pair` splits that into the two files the service
-actually asks for, the same way workbook mode does:
+In the legacy format, synthetic mode normally emits a single file carrying both
+the baseline and the proposed state on every row. `--pair` splits that into the
+two files the legacy service asks for, the same way legacy workbook mode does:
 
 ```sh
-npm run generate:gpkg -- --size 3 --pair
+npm run generate:gpkg -- --format legacy --size 3 --pair
 # → test-data/bng-test-data-baseline-<YYYYMMDD-HHMM-SS>.gpkg
 # → test-data/bng-test-data-post-intervention-<YYYYMMDD-HHMM-SS>.gpkg
 ```
@@ -45,7 +45,7 @@ exactly as the statutory metric spells it. It is repeatable — the Nth
 `--habitat` pins the Nth parcel, and the remaining parcels stay randomised:
 
 ```sh
-npm run generate:gpkg -- --size 3 --pair \
+npm run generate:gpkg -- --format legacy --size 3 --pair \
   --habitat "Intertidal hard structures - Artificial hard structures with integrated greening of grey infrastructure (IGGI)"
 ```
 
@@ -83,8 +83,7 @@ To run in workbook-driven mode, drop the `.xlsx` / `.xlsm` into `./workbooks/` a
 ```sh
 cp ~/Downloads/MyMetric.xlsx workbooks/
 npm run generate:gpkg:docker -- --from /app/workbooks/MyMetric.xlsx
-# → test-data/MyMetric-baseline-<YYYYMMDD-HHMM-SS>.gpkg
-# → test-data/MyMetric-post-intervention-<YYYYMMDD-HHMM-SS>.gpkg
+# → test-data/MyMetric-bng-service-<YYYYMMDD-HHMM-SS>.gpkg
 ```
 
 **Known limits of the Docker approach.**
@@ -102,16 +101,14 @@ The script reads the workbook's habitat / hedgerow / watercourse / tree data and
 
 ```sh
 npm run generate:gpkg -- --from path/to/MyMetric.xlsx
-# → test-data/MyMetric-baseline-<YYYYMMDD-HHMM-SS>.gpkg
-# → test-data/MyMetric-post-intervention-<YYYYMMDD-HHMM-SS>.gpkg
+# → test-data/MyMetric-bng-service-<YYYYMMDD-HHMM-SS>.gpkg
 ```
 
 **From a GitHub URL** (auto-handles Git LFS — the BNG500 corpus uses LFS):
 
 ```sh
 npm run generate:gpkg -- --from "https://github.com/abitatdotdev/bng-metrics/blob/main/metrics/CAMBRIDGE_24_02948_FUL.xlsx"
-# → test-data/CAMBRIDGE_24_02948_FUL-baseline-<YYYYMMDD-HHMM-SS>.gpkg
-# → test-data/CAMBRIDGE_24_02948_FUL-post-intervention-<YYYYMMDD-HHMM-SS>.gpkg
+# → test-data/CAMBRIDGE_24_02948_FUL-bng-service-<YYYYMMDD-HHMM-SS>.gpkg
 ```
 
 The blob URL is rewritten to the LFS-aware media URL automatically. Downloaded workbooks are cached in `.cache/bng500/` (gitignored) so re-runs are instant and offline-friendly.
@@ -130,11 +127,11 @@ EOF
 npm run generate:gpkg -- --from-list /tmp/wbs.txt
 ```
 
-Each workbook produces a baseline / post-intervention pair (see below) named after the input file. Failures on individual entries are logged but don't stop the batch.
+Each workbook produces one file named after the input file, or with `--format legacy` a baseline / post-intervention pair (see below). Failures on individual entries are logged but don't stop the batch.
 
-### Baseline and post-intervention pair
+### Legacy baseline and post-intervention pair (`--format legacy`)
 
-Each workbook run emits two GeoPackages by default, modelling the two-stage BNG service workflow:
+With `--format legacy`, each workbook run emits two GeoPackages, modelling the two-stage legacy workflow:
 
 - **`<name>-baseline-<timestamp>.gpkg`** — pre-development state. Habitats / hedgerows / rivers / trees use the A-1 / B-1 / C-1 sheets only; no proposed columns.
 - **`<name>-post-intervention-<timestamp>.gpkg`** — proposed end-state. Retained / Enhanced / Created rows are derived from the A-1 / B-1 / C-1 per-fate columns together with the A-2 / A-3 / B-2 / B-3 / C-2 / C-3 sheets.
@@ -142,8 +139,8 @@ Each workbook run emits two GeoPackages by default, modelling the two-stage BNG 
 The two files share an identical Red Line Boundary, so they can be uploaded sequentially against the same site. Use `--mode` to emit only one half of the pair:
 
 ```sh
-npm run generate:gpkg -- --from path/to/MyMetric.xlsx --mode baseline
-npm run generate:gpkg -- --from path/to/MyMetric.xlsx --mode post-intervention
+npm run generate:gpkg -- --format legacy --from path/to/MyMetric.xlsx --mode baseline
+npm run generate:gpkg -- --format legacy --from path/to/MyMetric.xlsx --mode post-intervention
 ```
 
 **Just inspect a workbook** without writing anything:
@@ -191,7 +188,7 @@ To produce a structurally invalid GeoPackage for testing upload validation (curr
 
 ```sh
 npm run generate:gpkg -- --bad
-# → test-data/bng-test-data-bad.gpkg
+# → test-data/bng-service-test-data-bad-<YYYYMMDD-HHMM-SS>.gpkg
 ```
 
 Combines with `--count` for multiple bad files at once.
@@ -201,7 +198,7 @@ the script refuses them and exits 1 (it used to ignore them silently).
 
 ## The scenario library
 
-A whole library of paired baseline / post-intervention fixtures — one per BNG
+A whole library of fixtures — one per BNG
 scenario, organised by purpose, with the Defra metric workbook describing each
 — has its own command, `npm run generate:scenarios`. See
 [Scenario corpus](generate-scenarios.md). For the GeoPackages alone:
@@ -210,18 +207,18 @@ scenario, organised by purpose, with the Defra metric workbook describing each
 npm run generate:scenarios -- --no-workbooks
 ```
 
-## The BNG Service template format (`--format bng-service`)
+## The BNG Service template format
 
-By default every file is in the legacy Natural England layout, one file per
-stage. `--format bng-service` writes the BNG Service QGIS template's format
-instead: the file users of the new service upload (BMD-1080).
+Every file is in the BNG Service QGIS template's format by default: the file
+users of the new service upload (BMD-1080). `--format legacy` writes the legacy
+Natural England layout instead, one file per stage.
 
 ```sh
-npm run generate:gpkg -- --format bng-service --size 20 --seed 7
-npm run generate:gpkg -- --format bng-service --stage baseline
-npm run generate:gpkg -- --format bng-service --from path/to/MyMetric.xlsx
-npm run generate:gpkg -- --format bng-service --flaw lineage-parent-unknown
-npm run generate:gpkg -- --format bng-service --flaw degrade-watercourse-advance-not-encroachment
+npm run generate:gpkg -- --size 20 --seed 7
+npm run generate:gpkg -- --stage baseline
+npm run generate:gpkg -- --from path/to/MyMetric.xlsx
+npm run generate:gpkg -- --flaw lineage-parent-unknown
+npm run generate:gpkg -- --flaw degrade-watercourse-advance-not-encroachment
 ```
 
 A BNG Service file is **one GeoPackage holding both stages**: a Baseline and a
@@ -248,7 +245,7 @@ and converted along the way.
   post-intervention habitats.
 - `--template-version 1.1` names another version in the record (default: the
   current template version, 1.0).
-- `--pair` and `--mode` do not apply: the one file always holds both stages.
+- `--pair` and `--mode` are for `--format legacy`: the one file always holds both stages.
 - Every legacy flaw works, remapped to the new tables, except
   `tree-count-not-whole` (the template has no Count column). The format adds
   lineage flaws (`lineage-parent-missing`, `-unknown`, `-wrong`,
@@ -329,7 +326,7 @@ upload needs `--irreplaceable none`; `--irreplaceable trees` (or `habitats`)
 keeps only that layer's.
 
 ```sh
-npm run generate:gpkg -- --format bng-service --size 15 --seed 1 \
+npm run generate:gpkg -- --size 15 --seed 1 \
   --centre 460000,210000 --worse partly-worse-parcel=3 --irreplaceable none \
   --package-template
 ```
@@ -354,7 +351,7 @@ feature of its own linked to its own baseline parent:
 | `split-parcel`           | An area parcel split with no part worse: a Retained part `a`, an Enhanced part `b` (better condition, same habitat) and a part `c` lost to development (Created as Developed land; sealed surface) |
 
 ```sh
-npm run generate:gpkg -- --format bng-service --size 15 --seed 6 \
+npm run generate:gpkg -- --size 15 --seed 6 \
   --centre 460000,210000 --worse hedge=4 --worse partly-worse-hedge=4 \
   --package-template
 ```
@@ -367,7 +364,7 @@ seeds draw none. `split-parcel` is not a habitat that gets worse, but is
 asked for with `--worse` too.
 
 ```sh
-npm run generate:gpkg -- --format bng-service --size 15 --seed 1 \
+npm run generate:gpkg -- --size 15 --seed 1 \
   --centre 460000,210000 --worse split-parcel=2 --irreplaceable none \
   --package-template
 ```
@@ -387,7 +384,7 @@ the template folder, ready to open, and that folder zipped:
 
 ```sh
 npm run bootstrap   # once: clones bng-metric-template beside the harness
-npm run generate:gpkg -- --format bng-service --size 15 --seed 6 \
+npm run generate:gpkg -- --size 15 --seed 6 \
   --centre 460000,210000 --package-template
 # → test-data/bng-service-test-data-<stamp>.gpkg
 # → test-data/bng-service-test-data-<stamp>-qgis/BNG Service Habitat Mapping.qgz
@@ -439,18 +436,18 @@ supported in workbook mode; `generate:scenarios` takes one too.)
 | `--size <n>`             | 50                  | Synthetic mode only — habitat parcel count; scales other layers                                 |
 | `--count <n>`            | 1                   | Generate n files in one run; each has different randomised layout                               |
 | `--outdir <dir>`         | `test-data/`        | Output directory                                                                                |
-| `--pair`                 | off                 | Synthetic mode only — emit a baseline + post-intervention pair                                  |
+| `--pair`                 | off                 | `legacy` synthetic mode only — emit a baseline + post-intervention pair                         |
 | `--habitat "B - T"`      | —                   | Synthetic mode only — pin the next parcel's habitat; repeatable                                 |
 | `--centre <e,n>`         | 530000,180000       | RLB centre in BNG eastings/northings; must be inside England                                    |
 | `--from <ref>`           | —                   | Local path or HTTPS URL of a Defra metric workbook                                              |
 | `--from-list <f>`        | —                   | Newline-delimited list of paths/URLs (one per line, `#` comments)                               |
 | `--inspect`              | off                 | With `--from`, print parsed workbook summary instead of generating                              |
 | `--strict-habitats`      | off                 | Drop workbook rows the prototype's validator would reject                                       |
-| `--mode <m>`             | `both`              | Workbook mode: `baseline`, `post-intervention`, or `both`                                       |
+| `--mode <m>`             | `both`              | `legacy` workbook mode: `baseline`, `post-intervention`, or `both`                              |
 | `--bad`                  | off                 | Synthetic mode only — emit an intentionally invalid GeoPackage                                  |
 | `--flaw <name>`          | —                   | Synthetic mode only — emit a fixture targeting one flaw; repeatable                             |
 | `--seed <n>`             | —                   | Deterministic output; same seed → byte-identical files                                          |
-| `--format <f>`           | `legacy`            | `legacy` (one file per stage) or `bng-service` (one file, both stages)                          |
+| `--format <f>`           | `bng-service`       | `bng-service` (one file, both stages) or `legacy` (one file per stage)                          |
 | `--stage <s>`            | `post-intervention` | `bng-service` only: `baseline` leaves the post-intervention tables empty                        |
 | `--template-version <v>` | `1.0`               | `bng-service` only: the version the template version record names                               |
 | `--worse <kind>=<n>`     | one of each         | `bng-service` synthetic only: how many habitats that get worse of a kind; repeatable            |

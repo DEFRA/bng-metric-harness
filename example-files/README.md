@@ -33,10 +33,13 @@ does not refuse yet has no file until it does. `bng-500/` and
 `permutations/` are left out. See `docs/example-file-uploads.md`. A file added
 to a folder is tested from then on, so file it where its result belongs.
 
-Regenerate reproducible fixtures with `npm run generate:gpkg` (see
-`docs/generate-test-data.md`). The `--flaw <name>` vocabulary in
-`scripts/gen-gpkg.mjs` is the authoritative scenario list; the "Flaw" column
-below gives the flag that reproduces a file where one exists.
+Regenerate reproducible fixtures with `npm run generate:gpkg -- --format legacy`
+(see `docs/generate-test-data.md`): the fixtures in `valid/`,
+`spatial-problems/`, `empty-layer/` and `attribute-problems/` are legacy files,
+and without `--format legacy` the generator writes the BNG Service format. The
+`--flaw <name>` vocabulary in `scripts/gen-gpkg.mjs` is the authoritative
+scenario list; the "Flaw" column below gives the flag that reproduces a file
+where one exists, with `--format legacy`.
 
 Every fixture here stays within the beta's distinctiveness scope (V.Low, Low,
 Medium) apart from the two deliberate exceptions noted below —
@@ -75,7 +78,7 @@ baseline half from the post-intervention half, so both stages share a redline;
 are inland-only). Rename the two timestamped outputs to the names above:
 
 ```sh
-npm run generate:gpkg -- --size 3 --pair --outdir example-files/valid \
+npm run generate:gpkg -- --format legacy --size 3 --pair --outdir example-files/valid \
   --habitat "Intertidal hard structures - Artificial hard structures with integrated greening of grey infrastructure (IGGI)"
 ```
 
@@ -170,7 +173,7 @@ real submitted metric workbooks, which the generator downloads and caches in
 `.cache/bng500/`. The folder keeps the corpus name because that is what the
 files are: BNG500 output, not hand-built examples.
 
-Generated via `npm run generate:gpkg -- --from <workbook>`. Site names are real.
+Generated via `npm run generate:gpkg -- --format legacy --from <workbook>`. Site names are real.
 Each pair's baseline and post-intervention share byte-identical RLB geometry
 (verified across all five pairs), so they model the two-stage journey — as do
 the two `valid/retained *` pairs. `scripts/check-gpkg-pair.mjs` validates pair

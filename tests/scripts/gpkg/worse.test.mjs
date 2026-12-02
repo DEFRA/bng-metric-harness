@@ -198,7 +198,10 @@ describe("generate:gpkg --worse", () => {
   });
 
   it.each([
-    [["--worse", "hedge=2"], /--worse needs --format bng-service/],
+    [
+      ["--format", "legacy", "--worse", "hedge=2"],
+      /--worse is for the BNG Service format; drop --format legacy/,
+    ],
     [
       [
         "--format",

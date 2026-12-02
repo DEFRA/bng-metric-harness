@@ -2,8 +2,9 @@
 
 /**
  * Generate the BNG scenario corpus: every scenario in the bng-library
- * catalogue as a baseline / post-intervention GeoPackage pair and, by
- * default, the Statutory Biodiversity Metric workbook written from it,
+ * catalogue as a GeoPackage in the BNG Service template format, holding
+ * both stages, with its baseline-stage file, and, by default, the
+ * Statutory Biodiversity Metric workbook written from it,
  * recalculated with LibreOffice so manifest.json records the metric's own
  * results to compare a service run against.
  *
@@ -14,8 +15,10 @@
  * A filtered run (--only / --scenario) replaces only its own scenarios'
  * files and merges them into the manifest already in the output folder.
  *
- * --format bng-service writes each scenario as one GeoPackage in the BNG
- * Service template format, holding both stages, instead of the legacy pair.
+ * --format legacy writes each scenario as a legacy baseline /
+ * post-intervention GeoPackage pair instead. A full run refuses to replace
+ * a corpus of the other format, since the formats' purposes differ and the
+ * old format's files would be left beside the new ones.
  *
  * The template defaults to the calculation tool Defra publishes, downloaded
  * once and cached; --template or METRIC_TEMPLATE names another.
@@ -45,6 +48,8 @@ import { DEFAULT_CENTRE, parseCentre } from "./centre.mjs";
 import { buildScenarioCorpus, removeCorpusFiles } from "./scenarios/runner.mjs";
 import {
   corpusConflicts,
+  corpusFormat,
+  formatConflict,
   mergeScenarioEntries,
   readScenarioManifest,
   writeScenarioManifest,
@@ -70,15 +75,16 @@ const USAGE = `
 Usage: npm run generate:scenarios -- [options]
 
   --only PURPOSE    Build one purpose only (${PERMUTATION_PURPOSES.join(", ")};
-                    with --format bng-service, also ${BNG_SERVICE_ONLY_PURPOSES.join(", ")}).
+                    and, except with --format legacy, ${BNG_SERVICE_ONLY_PURPOSES.join(", ")}).
   --scenario ID     Build one scenario only (repeatable).
                     A filtered run replaces only those scenarios' files and
                     merges them into the existing manifest, reusing its seed.
   --outdir DIR      Output folder (default: <harness>/test-data/scenarios).
                     Files are organised one folder per purpose.
-  --format F        ${[...VALID_FORMATS].join(" | ")} (default ${FORMAT_LEGACY}). bng-service writes
+  --format F        ${[...VALID_FORMATS].join(" | ")} (default ${FORMAT_BNG_SERVICE}). bng-service writes
                     each scenario as one GeoPackage in the BNG Service
-                    template format, holding both stages; the workbook
+                    template format, holding both stages; legacy writes a
+                    baseline / post-intervention pair. The workbook
                     describes the same site.
   --seed N          Run seed, for byte-reproducible GeoPackages (default:
                     random, recorded in the manifest; a filtered run
@@ -102,7 +108,7 @@ Usage: npm run generate:scenarios -- [options]
   -h, --help        Show this help.
 
 Refresh the committed fixtures in example-files/permutations with:
-  npm run generate:scenarios -- --outdir example-files/permutations --seed 1
+  npm run generate:scenarios -- --format legacy --outdir example-files/permutations --seed 1
 `;
 
 const { values: args } = parseArgs({
@@ -110,7 +116,7 @@ const { values: args } = parseArgs({
     only: { type: "string", default: "" },
     scenario: { type: "string", multiple: true, default: [] },
     outdir: { type: "string", default: "" },
-    format: { type: "string", default: FORMAT_LEGACY },
+    format: { type: "string", default: FORMAT_BNG_SERVICE },
     seed: { type: "string", default: "" },
     centre: { type: "string", default: "" },
     "no-workbooks": { type: "boolean", default: false },
@@ -134,13 +140,51 @@ function formatOrExit() {
   return args.format;
 }
 
-function selectScenarios(catalogue) {
-  if (args.only && !catalogue.purposes.includes(args.only)) {
+/**
+ * What to say about a purpose or scenario the run's format does not hold but
+ * the other format does: which format it is in, and the flag that picks it.
+ */
+function otherFormatHint(format) {
+  const other = format === FORMAT_LEGACY ? FORMAT_BNG_SERVICE : FORMAT_LEGACY;
+  const flag =
+    other === FORMAT_LEGACY
+      ? `add --format ${FORMAT_LEGACY}`
+      : `drop --format ${FORMAT_LEGACY}`;
+  return { other: catalogueFor(other), message: `${other} only; ${flag}` };
+}
+
+function assertPurposeInFormat(catalogue, format) {
+  if (!args.only || catalogue.purposes.includes(args.only)) {
+    return;
+  }
+  const hint = otherFormatHint(format);
+  if (hint.other.purposes.includes(args.only)) {
+    error(`Purpose "${args.only}" is ${hint.message}.`);
+  } else {
     error(
       `Unknown purpose "${args.only}". Known: ${catalogue.purposes.join(", ")}`,
     );
-    process.exit(1);
   }
+  process.exit(1);
+}
+
+function assertScenariosInFormat(catalogue, format) {
+  const held = new Set(catalogue.scenarios.map((s) => s.id));
+  const missing = args.scenario.filter((id) => !held.has(id));
+  const hint = otherFormatHint(format);
+  const otherOnly = missing.filter((id) =>
+    hint.other.scenarios.some((s) => s.id === id),
+  );
+  if (otherOnly.length === 0) {
+    return;
+  }
+  error(`Scenario ${otherOnly.join(", ")}: ${hint.message}.`);
+  process.exit(1);
+}
+
+function selectScenarios(catalogue, format) {
+  assertPurposeInFormat(catalogue, format);
+  assertScenariosInFormat(catalogue, format);
   let selected = catalogue.scenarios;
   if (args.only) {
     selected = selected.filter((s) => s.purpose === args.only);
@@ -258,6 +302,34 @@ function previousCorpusOrExit(outDir) {
   return previous;
 }
 
+/**
+ * Refuse a full run over a corpus of the other format. The formats' purposes
+ * differ (import-timing is legacy only, vertical-area BNG Service only), and
+ * a full run clears only its own purposes' folders, so the old format's files
+ * would be left beside the new ones. An unreadable manifest is not checked:
+ * there is no format to keep. A filtered run is checked in assertFitsCorpus.
+ */
+function assertSameFormatOrExit(outDir, format) {
+  if (isFiltered()) {
+    return;
+  }
+  let existing = null;
+  try {
+    existing = readScenarioManifest(outDir);
+  } catch {
+    return;
+  }
+  const conflict = existing && formatConflict(existing, format);
+  if (!conflict) {
+    return;
+  }
+  error(`The corpus in ${outDir} is another format: this run has ${conflict}.`);
+  error(
+    `Add --format ${corpusFormat(existing)} to regenerate it, or use a fresh --outdir.`,
+  );
+  process.exit(1);
+}
+
 /** Refuse a filtered run that would leave a manifest no single run made. */
 function assertFitsCorpus(previous, run, outDir) {
   const conflicts = corpusConflicts(previous, run);
@@ -268,9 +340,17 @@ function assertFitsCorpus(previous, run, outDir) {
   for (const conflict of conflicts) {
     error(`  - this run has ${conflict}`);
   }
-  error(
-    "Run without --only / --scenario to regenerate the corpus, or use a fresh --outdir.",
-  );
+  // A full run of another format is refused too (assertSameFormatOrExit), so
+  // the way out of a format conflict is the corpus's own format.
+  if (formatConflict(previous, run.format)) {
+    error(
+      `Add --format ${corpusFormat(previous)} to match it, or use a fresh --outdir.`,
+    );
+  } else {
+    error(
+      "Run without --only / --scenario to regenerate the corpus, or use a fresh --outdir.",
+    );
+  }
   process.exit(1);
 }
 
@@ -305,7 +385,7 @@ async function main() {
   }
   const format = formatOrExit();
   const catalogue = catalogueFor(format);
-  const scenarios = selectScenarios(catalogue);
+  const scenarios = selectScenarios(catalogue, format);
   if (scenarios.length === 0) {
     error("No scenarios match the --only / --scenario filters.");
     process.exit(1);
@@ -321,6 +401,7 @@ async function main() {
   assertLibreOffice(recalculate);
 
   const outDir = outDirOrExit();
+  assertSameFormatOrExit(outDir, format);
   const previous = previousCorpusOrExit(outDir);
   const seed = resolveSeed(previous);
   if (previous) {

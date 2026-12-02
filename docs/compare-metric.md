@@ -94,7 +94,7 @@ stand out.
 ```mermaid
 flowchart LR
   subgraph harness[bng-metric-harness]
-    gen["npm run generate:scenarios<br>GeoPackage pairs + workbooks,<br>recalculated with LibreOffice"]
+    gen["npm run generate:scenarios<br>GeoPackages + workbooks,<br>recalculated with LibreOffice"]
     corpus["example-files/permutations<br>GeoPackage pairs + workbooks<br>saved with their answers"]
     import["importGeoPackagePair<br>the backend's upload pipeline,<br>in process"]
     cli["npm run compare:metric<br>report.html / .xlsx / .md / .json"]
@@ -475,7 +475,7 @@ template, regenerate it and commit the result here:
 
 ```sh
 npm run lib:link                     # use the local bng-library
-npm run generate:scenarios -- --outdir example-files/permutations --seed 1
+npm run generate:scenarios -- --format legacy --outdir example-files/permutations --seed 1
 npm run compare:metric               # compares the new corpus at once
 
 # The BNG Service template's corpus

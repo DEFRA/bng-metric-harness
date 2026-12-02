@@ -493,11 +493,15 @@ describe("generate:gpkg --package-template", () => {
       { encoding: "utf8", env: { ...process.env, ...env } },
     );
 
-  it("is refused without --format bng-service", () => {
-    const result = run(path.join(dir, "legacy"), ["--package-template"]);
+  it("is refused with --format legacy", () => {
+    const result = run(path.join(dir, "legacy"), [
+      "--format",
+      "legacy",
+      "--package-template",
+    ]);
     expect(result.status).toBe(1);
     expect(result.stderr + result.stdout).toMatch(
-      /--package-template needs --format bng-service/,
+      /--package-template is for the BNG Service format; drop --format legacy/,
     );
   });
 

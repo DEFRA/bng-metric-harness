@@ -7,9 +7,13 @@ purpose:
 
 | File | What it is |
 | --- | --- |
-| `<scenario>-baseline.gpkg` | The baseline GeoPackage to upload |
-| `<scenario>-post-intervention.gpkg` | The post-intervention GeoPackage to upload |
+| `<scenario>.gpkg` | The GeoPackage to upload, in the BNG Service template format, holding both stages |
+| `<scenario>-baseline.gpkg` | Its baseline-stage file: the same tables, with Post-Intervention empty |
 | `<scenario>.xlsx` | The Defra metric workbook describing the same site |
+
+With `--format legacy`, the GeoPackages are a legacy pair instead:
+`<scenario>-baseline.gpkg` and `<scenario>-post-intervention.gpkg` (see
+[Formats](#formats)).
 
 The workbooks are recalculated headlessly and saved with their calculated
 values in, so the metric's own answers can be read straight from each workbook:
@@ -20,8 +24,8 @@ with the service (see [compare-metric.md](compare-metric.md)).
 
 ```sh
 npm run generate:scenarios
+# → test-data/scenarios/<purpose>/<scenario>.gpkg
 # → test-data/scenarios/<purpose>/<scenario>-baseline.gpkg
-# → test-data/scenarios/<purpose>/<scenario>-post-intervention.gpkg
 # → test-data/scenarios/<purpose>/<scenario>.xlsx
 # → test-data/scenarios/manifest.json   (the metric's results, per scenario)
 # → test-data/scenarios/index.md        (human-readable tables)
@@ -52,15 +56,15 @@ checked too (see *Scenario expectations*), and every workbook is linted for
 the faults Excel would "repair" on opening (see *Opening the workbooks in
 Excel*). A failed check is reported and the command exits non-zero.
 
-### The BNG Service template format
+### Formats
 
-`--format bng-service` writes each scenario in the BNG Service QGIS template's
-format (BMD-1080) instead of the legacy pair: **one GeoPackage holding both
-stages**, and its **baseline-stage file** (the same tables, Post-Intervention
-empty), with the metric workbook as before:
+By default each scenario is written in the BNG Service QGIS template's format
+(BMD-1080): **one GeoPackage holding both stages**, and its **baseline-stage
+file** (the same tables, Post-Intervention empty), with the metric workbook.
+`--format legacy` writes a legacy baseline / post-intervention pair instead.
 
 ```sh
-npm run generate:scenarios -- --format bng-service --outdir example-files/service-template/permutations --seed 1
+npm run generate:scenarios -- --outdir example-files/service-template/permutations --seed 1
 # → example-files/service-template/permutations/<purpose>/<scenario>.gpkg
 # → example-files/service-template/permutations/<purpose>/<scenario>-baseline.gpkg
 # → example-files/service-template/permutations/<purpose>/<scenario>.xlsx
@@ -86,7 +90,8 @@ work by editing a legacy file after it is generated.
 
 `example-files/service-template/permutations/` holds a full run at seed 1,
 refreshed with the command above. `manifest.json` records the format, and a
-filtered run is refused in a folder holding the other format.
+run is refused in a folder holding the other format, so the legacy corpus is
+never overwritten by a run that leaves out `--format legacy`.
 `npm run compare:metric` reads the legacy corpus in
 `example-files/permutations/`, and `npm run compare:metric -- --service-template`
 this one, with the service-template flag on.
@@ -99,14 +104,14 @@ needed, and it takes a few seconds. The engine and file checks still run.
 ### The committed fixtures
 
 `example-files/permutations/` holds a full run at seed 1: each scenario's
-GeoPackage pair and its metric workbook, saved with the metric's answers in it,
-with `manifest.json` and `index.md` summarising them. A tester can open the
+legacy GeoPackage pair and its metric workbook, saved with the metric's answers
+in it, with `manifest.json` and `index.md` summarising them. A tester can open the
 workbook beside the files they upload without generating anything, and the
 metric comparison reads its answers from the same workbooks. To
 refresh them:
 
 ```sh
-npm run generate:scenarios -- --outdir example-files/permutations --seed 1
+npm run generate:scenarios -- --format legacy --outdir example-files/permutations --seed 1
 ```
 
 The output is byte-reproducible, so a refresh only changes the files whose
@@ -473,7 +478,7 @@ against it.
 | `--only PURPOSE` | One purpose only, merged into the existing corpus (see below) |
 | `--scenario ID` | One scenario only (repeatable), merged into the existing corpus (see below) |
 | `--outdir DIR` | Output folder (default `test-data/scenarios`); must be inside the harness |
-| `--format F` | `legacy` (default): a baseline / post-intervention pair per scenario; `bng-service`: per scenario, one BNG Service GeoPackage holding both stages and its baseline-stage file, drawn natively (see above) |
+| `--format F` | `bng-service` (default): per scenario, one BNG Service GeoPackage holding both stages and its baseline-stage file, drawn natively (see above); `legacy`: a baseline / post-intervention pair per scenario |
 | `--seed N` | Run seed, for byte-identical GeoPackages. Defaults to a random seed, which is recorded in the manifest so a run can be repeated; a filtered run defaults to the existing corpus's seed. Each scenario derives its own seed from it, so a fixture reproduces however many scenarios you run |
 | `--centre E,N` | Red Line Boundary centre, BNG/EPSG:27700 (default `530000,180000`) |
 | `--no-workbooks` | GeoPackages only: no template, no LibreOffice |
