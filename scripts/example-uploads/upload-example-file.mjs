@@ -92,9 +92,11 @@ const codesOf = (errors) => [...new Set(errors.map((error) => error.code))];
  * @param {string} file the path under example-files/, which names its uploads
  * @param {string} filePath the file on disk
  * @param {string} template LEGACY or SERVICE_TEMPLATE
- * @returns {Promise<{ outcome: string, uploads: string[], refusedAt?: string, codes?: string[], errors?: object[], message?: string }>}
- *   `uploads` are the uploads made; `refusedAt` is the one refused or that
- *   failed, with its error codes, or the error message for a failure
+ * @returns {Promise<{ outcome: string, uploads: string[], project?: object, refusedAt?: string, codes?: string[], errors?: object[], message?: string }>}
+ *   `uploads` are the uploads made; `project` is the project an accepted
+ *   file leaves, as the service would save it; `refusedAt` is the one
+ *   refused or that failed, with its error codes, or the error message for a
+ *   failure
  */
 export async function uploadExampleFile(file, filePath, template) {
   const { habitatDataSchema, makeMetadataError, pipeline } =
@@ -144,5 +146,5 @@ export async function uploadExampleFile(file, filePath, template) {
     }
     project = result.project;
   }
-  return { outcome: ACCEPTED, uploads };
+  return { outcome: ACCEPTED, uploads, project };
 }

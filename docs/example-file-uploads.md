@@ -93,6 +93,20 @@ valid/Baseline - three rlb polygons.gpkg should have been accepted, and was refu
 In CI, the same goes to the run's job summary: for each corpus, a count, then
 a table of every wrong result.
 
+### Files kept for what they save
+
+The test above only checks that a file is accepted or refused. A few files are
+there for what the service saves from them, so a test of their own, in the same
+folder, checks that too:
+
+- `orange-flags.test.mjs`: `service-template/valid/no-flags.gpkg` and
+  `no-flags-baseline.gpkg` save no orange flag on any feature, in either
+  stage, and `watercourse-footprint-baseline.gpkg` saves the flags its README
+  row lists. A change to the flag rules that gave `no-flags.gpkg` a flag fails
+  here, rather than leaving a file whose name is wrong.
+- `irreplaceable-habitat-and-tree.test.mjs`: the file holding an irreplaceable
+  area habitat and tree is refused with one error that names both.
+
 ### Where it runs in CI
 
 In its own workflow, **Example file uploads**
