@@ -39,6 +39,7 @@ import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
 import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
+import { watercourseDistanceRecipes } from "./watercourse-distance-recipes.mjs";
 
 export const KIND_GENERATED = "generated";
 export const KIND_DERIVED = "derived";
@@ -132,8 +133,7 @@ function flawInfo(name) {
 /**
  * What the README says for these flaws in place of bng-library's note: the
  * two Incomplete outcomes, checked against DEFRA/bng-metric-backend#542
- * (BMD-1083), the untyped watercourse's (DEFRA/bng-metric-backend#740,
- * BMD-1109), and why an empty optional layer is accepted, in plain words.
+ * (BMD-1083), and why an empty optional layer is accepted, in plain words.
  * Each wins over the library's code.
  */
 const BACKEND_OUTCOMES = {
@@ -144,8 +144,6 @@ const BACKEND_OUTCOMES = {
     "saved as Incomplete, with its years created in advance cleared",
   "degrade-watercourse-encroachment-no-advance":
     "saved as Incomplete, for want of years created in advance",
-  "untyped-watercourse-outside-at-limit":
-    "saved as Incomplete, for want of a River Type: a watercourse with no type may lie up to 10 m outside the red line (BMD-1109)",
 };
 
 /**
@@ -229,23 +227,6 @@ const RETAINED_WOODLAND = "H002";
 const DEMOLISHED_VERTICAL_HABITAT = "V004";
 const RETAINED_CULVERT = "R001";
 
-// The watercourses the service accepts outside the red line (BMD-1109): each
-// within the distance its type allows, and why.
-const WATERCOURSES_WITHIN_LIMIT = [
-  [
-    "canal-outside-at-limit",
-    "a canal may lie up to 10 m outside the red line",
-  ],
-  [
-    "ditch-outside-at-limit",
-    "a ditch may lie up to 5 m outside the red line",
-  ],
-  [
-    "ditch-wholly-outside-within-limit",
-    "a ditch may lie up to 5 m outside the red line, and need not cross it",
-  ],
-];
-
 const VALID = [
   generated(
     VALID_BASE,
@@ -301,10 +282,6 @@ const VALID = [
     ...flawFixture("valid", "tiny-gap"),
     expected: `${ACCEPTED}: the gap is below the AREA_SUM_MISMATCH tolerance`,
   },
-  ...WATERCOURSES_WITHIN_LIMIT.map(([name, why]) => ({
-    ...flawFixture("valid", name),
-    expected: `${ACCEPTED} since BMD-1109: ${why}`,
-  })),
 ];
 
 const SPATIAL = [
@@ -321,18 +298,6 @@ const SPATIAL = [
   "redline-not-in-england",
   "redline-too-large",
 ].map((name) => flawFixture(SPATIAL_PROBLEMS, name, { stage: STAGE_BASELINE }));
-
-// The spatial files that are not baseline-stage, as each moves a watercourse
-// of the default site, which holds both stages: a re-meandered watercourse
-// whose new channel bends outside the red line, while its baseline line stays
-// inside; and a canal, a ditch and a culvert further outside the red line
-// than the service allows its type (BMD-1109).
-const SPATIAL_POST_INTERVENTION = [
-  "remeandered-watercourse-outside",
-  "canal-outside-over-limit",
-  "ditch-outside-over-limit",
-  "culvert-outside",
-].map((name) => flawFixture(SPATIAL_PROBLEMS, name));
 
 const AREA_BASELINE = "Area Habitats Baseline";
 const HEDGEROWS_BASELINE = "Hedgerows Baseline";
@@ -541,19 +506,6 @@ const INCOMPLETE = [
   "degrade-watercourse-encroachment-no-advance",
 ].map((name) => flawFixture("incomplete", name));
 
-// A baseline watercourse with no River Type, outside the red line (BMD-1109):
-// the service allows it the most any type is, 10 m. Baseline-stage files, as
-// a baseline with an untyped watercourse is Incomplete, which the service
-// accepts on its own and refuses once a post-intervention file follows.
-const UNTYPED_WATERCOURSES = [
-  flawFixture("incomplete", "untyped-watercourse-outside-at-limit", {
-    stage: STAGE_BASELINE,
-  }),
-  flawFixture(SPATIAL_PROBLEMS, "untyped-watercourse-outside-over-limit", {
-    stage: STAGE_BASELINE,
-  }),
-];
-
 const VERSION = [
   "version-record-missing",
   "version-record-duplicated",
@@ -594,7 +546,6 @@ export const RECIPES = [
   ...VALID,
   ...OPTIONAL_LAYER_EMPTY,
   ...SPATIAL,
-  ...SPATIAL_POST_INTERVENTION,
   ...INVALID_SCHEMA,
   ...EMPTY_LAYER,
   ...ATTRIBUTE,
@@ -618,7 +569,11 @@ export const RECIPES = [
   ...edgeCaseRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
   ...LINEAGE,
   ...INCOMPLETE,
-  ...UNTYPED_WATERCOURSES,
+  ...watercourseDistanceRecipes({
+    flawFixture,
+    accepted: ACCEPTED,
+    spatialProblems: SPATIAL_PROBLEMS,
+  }),
   ...VERSION,
   VERSION_INVALID,
   ...bng500Recipes(SEED),
