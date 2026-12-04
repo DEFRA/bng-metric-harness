@@ -46,7 +46,10 @@ if (REQUIRE_BACKEND && !installed) {
   });
 }
 
-/** The project an accepted file leaves, failing where it is not accepted. */
+/**
+ * The project an accepted file leaves, and the stages it was uploaded as,
+ * failing where it is not accepted.
+ */
 async function upload(file) {
   const result = await uploadExampleFile(
     file,
@@ -56,7 +59,7 @@ async function upload(file) {
   expect(result.outcome, JSON.stringify(result.codes ?? result.message)).toBe(
     ACCEPTED,
   );
-  return result.project;
+  return { project: result.project, stages: result.uploads };
 }
 
 /**
@@ -87,8 +90,16 @@ describe.skipIf(!installed)("the orange flag example files", () => {
   it.each(NO_FLAGS)(
     "%s saves no orange flag on any feature",
     async (file) => {
-      const flags = flagsByFeature(await upload(file));
-      expect(flags.length).toBeGreaterThan(0);
+      const { project, stages } = await upload(file);
+      const flags = flagsByFeature(project);
+      // Each stage on its own: the baseline's features alone would pass a
+      // post-intervention stage that saved none.
+      for (const stage of stages) {
+        const saved = flags.filter(([feature]) =>
+          feature.startsWith(`${stage} `),
+        );
+        expect(saved.length, `${stage} features`).toBeGreaterThan(0);
+      }
       for (const [feature, codes] of flags) {
         expect(codes, feature).toEqual([]);
       }
@@ -99,7 +110,7 @@ describe.skipIf(!installed)("the orange flag example files", () => {
   it(
     `${FOOTPRINT} raises no flag on H001, FLAG7 on H002 and FLAG10 on H003`,
     async () => {
-      const flags = flagsByFeature(await upload(FOOTPRINT));
+      const flags = flagsByFeature((await upload(FOOTPRINT)).project);
       expect({
         H001: flagsOf(flags, "baseline habitats H001"),
         H002: flagsOf(flags, "baseline habitats H002"),
