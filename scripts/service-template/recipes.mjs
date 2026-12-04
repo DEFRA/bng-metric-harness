@@ -36,6 +36,7 @@ import { bng500Recipes } from "./bng-500-recipes.mjs";
 import { createdAreaRecipes } from "./created-area-recipes.mjs";
 import { edgeCaseRecipes } from "./edge-case-recipes.mjs";
 import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
+import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
 
@@ -54,6 +55,7 @@ const SPATIAL_PROBLEMS = "spatial-problems";
 // The seed every fixture uses unless it needs another site.
 const SEED = 1;
 const SMALL_SITE = 3;
+const SMALL_SITE_BASELINE = "valid/small-site-baseline.gpkg";
 const LARGE_SITE = 150;
 // The legacy duplicate-habitat-ref fixture's size, kept.
 const DUPLICATE_REF_SITE = 5;
@@ -250,7 +252,7 @@ const VALID = [
     { seed: 2, numParcels: SMALL_SITE },
   ),
   generated(
-    "valid/small-site-baseline.gpkg",
+    SMALL_SITE_BASELINE,
     "The small site's baseline-stage file",
     ACCEPTED,
     { seed: 2, numParcels: SMALL_SITE, stage: STAGE_BASELINE },
@@ -412,7 +414,7 @@ const BASELINE_SIGNIFICANCE_HIGH = derived(
   `\`valid/default-site.gpkg\` with the Retained woodland ${RETAINED_WOODLAND}'s Baseline Strategic Significance \`${HIGH}\` in both stages: a value the template's drop-down does not offer, as the Metric guide puts every baseline habitat at Low`,
   [
     setValues(
-      "Area Habitats Baseline",
+      AREA_BASELINE,
       { [BASELINE_SIGNIFICANCE]: HIGH },
       { [HABITAT_REF]: RETAINED_WOODLAND },
     ),
@@ -555,6 +557,11 @@ export const RECIPES = [
   ...EMPTY_LAYER,
   ...ATTRIBUTE,
   BASELINE_SIGNIFICANCE_HIGH,
+  ...orangeFlagRecipes({
+    derivedFrom,
+    accepted: ACCEPTED,
+    smallSiteBaseline: SMALL_SITE_BASELINE,
+  }),
   VERTICAL_AREA_MISSING,
   ...createdAreaRecipes({ derived, accepted: ACCEPTED }),
   ...DEGRADE_REFUSALS,
