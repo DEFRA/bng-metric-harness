@@ -60,20 +60,27 @@ async function upload(file) {
 }
 
 /**
- * Each feature's flags, as "<stage> <layer> <ref>" to its codes. A feature
- * with no `orangeFlags` field has not had its flags worked out, which is not
- * the same as raising none, so it maps to undefined.
+ * Each feature's flags, as ["<stage> <layer> <ref>", codes] entries: a list,
+ * not a map, as two features of a layer may share a ref. A feature with no
+ * `orangeFlags` field has not had its flags worked out, which is not the same
+ * as raising none, so its codes are undefined.
  */
 function flagsByFeature(project) {
-  const flags = {};
-  for (const [stage, document] of Object.entries(project)) {
-    for (const layer of LAYERS) {
-      for (const feature of document[layer] ?? []) {
-        flags[`${stage} ${layer} ${feature.ref}`] = feature.orangeFlags;
-      }
-    }
-  }
-  return flags;
+  return Object.entries(project).flatMap(([stage, document]) =>
+    LAYERS.flatMap((layer) =>
+      (document[layer] ?? []).map((feature) => [
+        `${stage} ${layer} ${feature.ref}`,
+        feature.orangeFlags,
+      ]),
+    ),
+  );
+}
+
+/** The flags of the one feature `name` names, failing on none or several. */
+function flagsOf(entries, name) {
+  const matches = entries.filter(([feature]) => feature === name);
+  expect(matches, name).toHaveLength(1);
+  return matches[0][1];
 }
 
 describe.skipIf(!installed)("the orange flag example files", () => {
@@ -81,8 +88,8 @@ describe.skipIf(!installed)("the orange flag example files", () => {
     "%s saves no orange flag on any feature",
     async (file) => {
       const flags = flagsByFeature(await upload(file));
-      expect(Object.keys(flags).length).toBeGreaterThan(0);
-      for (const [feature, codes] of Object.entries(flags)) {
+      expect(flags.length).toBeGreaterThan(0);
+      for (const [feature, codes] of flags) {
         expect(codes, feature).toEqual([]);
       }
     },
@@ -94,9 +101,9 @@ describe.skipIf(!installed)("the orange flag example files", () => {
     async () => {
       const flags = flagsByFeature(await upload(FOOTPRINT));
       expect({
-        H001: flags["baseline habitats H001"],
-        H002: flags["baseline habitats H002"],
-        H003: flags["baseline habitats H003"],
+        H001: flagsOf(flags, "baseline habitats H001"),
+        H002: flagsOf(flags, "baseline habitats H002"),
+        H003: flagsOf(flags, "baseline habitats H003"),
       }).toEqual({ H001: [], H002: ["FLAG7"], H003: ["FLAG10"] });
     },
     UPLOAD_TIMEOUT,

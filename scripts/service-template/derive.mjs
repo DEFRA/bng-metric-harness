@@ -248,7 +248,8 @@ export const retainEveryRow = (table) => (db) => {
     const baseline = `${BASELINE_PREFIX}${column.slice(PROPOSED_PREFIX.length)}`;
     if (column.startsWith(PROPOSED_PREFIX) && has.has(baseline)) {
       assignments.push(`${quote(column)} = ${quote(baseline)}`);
-    } else if (TIMING_COLUMN.test(column)) {
+    }
+    if (TIMING_COLUMN.test(column)) {
       assignments.push(`${quote(column)} = '0'`);
     }
   }
