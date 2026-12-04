@@ -317,7 +317,7 @@ function seenBullet(s) {
         : ''
     return `- **What you see on screen identifies the rule.** Of ${s.total} rules, ${s.dedicatedCopy} have a message of their own and ${s.listCopy} show a message of their own as a list of what it names${backend}. None shows a placeholder or falls back to a generic message shared with other rules. Each row records which applies.`
   }
-  return `- **What you see on screen often does not identify the rule.** Of ${s.total} rules, ${s.dedicatedCopy} have a message of their own, ${s.listCopy} show a message of their own as a list of what it names, ${s.backendMessageCopy} show the service's own message as a list of what it names, ${s.placeholderCopy} show a placeholder, and ${s.catchAllCopy} fall back to a generic message shared with other rules when they are the only fault: about layer and column names, about the file, or about the service. Each row records which applies.`
+  return `- **What you see on screen may not identify the rule.** Of ${s.total} rules, ${s.dedicatedCopy} have a message of their own, ${s.listCopy} show a message of their own as a list of what it names, ${s.backendMessageCopy} show the service's own message as a list of what it names, ${s.placeholderCopy} show a placeholder, and ${s.catchAllCopy} fall back to a generic message shared with other rules when they are the only fault: about layer and column names, about the file, or about the service. Each row records which applies.`
 }
 
 const SHORT_COMMIT_LENGTH = 7

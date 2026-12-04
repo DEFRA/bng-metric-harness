@@ -159,7 +159,19 @@ describe("buildDocument", () => {
   });
 
   it("says the screen may not identify the rule while any rule shows a generic message", () => {
-    expect(document).toContain("**What you see on screen often does not identify the rule.**");
+    expect(document).toContain("**What you see on screen may not identify the rule.**");
+  });
+
+  it("says the screen may not identify the rule while one shows a placeholder, with none generic", () => {
+    const codes = {
+      UPLOAD_A: CODES.UPLOAD_A,
+      UPLOAD_B: entry("placeholder"),
+      UPLOAD_C: entry("list-copy"),
+    };
+    const pending = buildDocument(factsFor(codes), UPLOAD_ONLY);
+    expect(pending).toContain("**What you see on screen may not identify the rule.**");
+    expect(pending).toContain("1 show a placeholder, and 0 fall back to a generic message");
+    expect(pending).not.toContain("What you see on screen identifies the rule");
   });
 
   it("says the screen identifies the rule once none shows a placeholder or a generic message", () => {
@@ -169,7 +181,7 @@ describe("buildDocument", () => {
       UPLOAD_C: entry("dedicated"),
     };
     const settled = buildDocument(factsFor(codes), UPLOAD_ONLY);
-    expect(settled).not.toContain("often does not identify");
+    expect(settled).not.toContain("may not identify");
     expect(settled).toContain(
       "- **What you see on screen identifies the rule.** Of 3 rules, 2 have a message of their own and 1 show a message of their own as a list of what it names. None shows a placeholder or falls back to a generic message shared with other rules. Each row records which applies.",
     );
