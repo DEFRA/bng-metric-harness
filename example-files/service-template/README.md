@@ -68,6 +68,9 @@ Valid files, combined and baseline-stage: each should upload cleanly.
 | `retained-enhanced-lost-parcels.gpkg` | A 15-parcel site where 2 baseline area habitats are split with no part getting worse: each into a Retained part a, a part b Enhanced to a better condition in its own type, and a part c lost to development, Created as Developed land; sealed surface, all linked to the baseline habitat. Nothing else on the site gets worse | accepted | seed 1, 15 parcels, 0 `parcel`, 0 `vertical`, 0 `hedge`, 0 `partly-worse-hedge`, 0 `encroached-watercourse`, 0 `worse-watercourse`, 0 `partly-worse-parcel`, 2 `split-parcel` |
 | `duplicate-habitat-ref.gpkg` | Two habitat parcels share one Habitat Ref | accepted since BMD-1058, which lets habitats share a reference | seed 1, 5 parcels, flaw `duplicate-habitat-ref` |
 | `tiny-gap.gpkg` | parcels tile the redline except a sub-tolerance gap — file is accepted | accepted: the gap is below the AREA_SUM_MISMATCH tolerance | seed 1, flaw `tiny-gap` |
+| `canal-outside-at-limit.gpkg` | a canal runs on across the red line to end 10 m outside it, on the limit for a canal, at both stages | accepted since BMD-1109: a canal may lie up to 10 m outside the red line | seed 1, flaw `canal-outside-at-limit` |
+| `ditch-outside-at-limit.gpkg` | a baseline ditch runs on across the red line to end 5 m outside it, on the limit for a ditch | accepted since BMD-1109: a ditch may lie up to 5 m outside the red line | seed 1, flaw `ditch-outside-at-limit` |
+| `ditch-wholly-outside-within-limit.gpkg` | a ditch lies wholly outside the red line, along it and 2.5 m out, within the limit for a ditch | accepted since BMD-1109: a ditch may lie up to 5 m outside the red line, and need not cross it | seed 1, flaw `ditch-wholly-outside-within-limit` |
 | `no-hedgerows.gpkg` | Hedgerows layer present with zero rows | accepted: a site need not have hedgerows | seed 1, flaw `no-hedgerows` |
 | `no-rivers.gpkg` | Rivers layer present with zero rows | accepted: a site need not have watercourses | seed 1, flaw `no-rivers` |
 | `no-trees.gpkg` | Urban Trees layer present with zero rows | accepted: a site need not have individual trees | seed 1, flaw `no-trees` |
@@ -83,7 +86,7 @@ Valid files, combined and baseline-stage: each should upload cleanly.
 
 ## spatial-problems/
 
-Valid schema, invalid geometry: each trips one geometry validator. Baseline-stage files, as the legacy family's are, so a broken parcel does not also break its post-intervention lineage. `remeandered-watercourse-outside.gpkg` holds both stages, as its flaw is in the re-meandered channel.
+Valid schema, invalid geometry: each trips one geometry validator. Baseline-stage files, as the legacy family's are, so a broken parcel does not also break its post-intervention lineage. The files that move one of the default site's watercourses hold both stages: `remeandered-watercourse-outside.gpkg`, whose flaw is in the re-meandered channel, and the three that put a canal, a ditch or a culvert further outside the red line than its type allows (their accepted counterparts are in `valid/`). `untyped-watercourse-outside-over-limit-baseline.gpkg` does the same for a watercourse with no River Type (its accepted counterpart is in `incomplete/`).
 
 | File | Covers | Expected | Built from |
 | ---- | ------ | -------- | ---------- |
@@ -100,9 +103,13 @@ Valid schema, invalid geometry: each trips one geometry validator. Baseline-stag
 | `redline-not-in-england-baseline.gpkg` | redline placed outside England (Snowdonia, Wales) | REDLINE_OUTSIDE_ENGLAND | seed 1, baseline stage, flaw `redline-not-in-england` |
 | `redline-too-large-baseline.gpkg` | redline area exceeds the 100 sq km limit | REDLINE_AREA_TOO_LARGE | seed 1, baseline stage, flaw `redline-too-large` |
 | `remeandered-watercourse-outside.gpkg` | the re-meandered watercourse's new route goes 15 m outside the red line: its bend is moved out across the boundary, while its baseline line stays inside | WATERCOURSES_OUTSIDE_REDLINE | seed 1, flaw `remeandered-watercourse-outside` |
+| `canal-outside-over-limit.gpkg` | a canal runs on across the red line to end 10.1 m outside it, 0.1 m over the limit for a canal, at both stages | WATERCOURSES_OUTSIDE_REDLINE | seed 1, flaw `canal-outside-over-limit` |
+| `ditch-outside-over-limit.gpkg` | a baseline ditch runs on across the red line to end 5.1 m outside it, 0.1 m over the limit for a ditch, where a canal would be within its own | WATERCOURSES_OUTSIDE_REDLINE | seed 1, flaw `ditch-outside-over-limit` |
+| `culvert-outside.gpkg` | a culvert runs on across the red line to end 1 m outside it, at both stages: a culvert has no allowance, though a ditch or a canal would be within its own | WATERCOURSES_OUTSIDE_REDLINE | seed 1, flaw `culvert-outside` |
 | `redline-missing-baseline.gpkg` | `valid/default-site-baseline.gpkg` with its `Red Line Boundary` row deleted: the layer is present and empty | NO_REDLINE | `valid/default-site-baseline.gpkg`, edited by SQL |
 | `redline-multiple-baseline.gpkg` | `valid/default-site-baseline.gpkg` with its `Red Line Boundary` row copied: the layer holds two boundaries, where the template has one | GPKG_RLB_TOO_MANY_POLYGONS | `valid/default-site-baseline.gpkg`, edited by SQL |
 | `crossed-parcel-alone-baseline.gpkg` | `valid/default-site-baseline.gpkg` with H002's outline crossing itself in a 1 m bowtie cut into its first edge: an invalid parcel whose area, and so the site's total, is unchanged, and which overlaps nothing | AREA_PARCELS_INVALID_GEOMETRY | `valid/default-site-baseline.gpkg`, edited by SQL |
+| `untyped-watercourse-outside-over-limit-baseline.gpkg` | a baseline watercourse with no River Type runs on across the red line to end 10.1 m outside it, 0.1 m over the limit for a watercourse with no type | WATERCOURSES_OUTSIDE_REDLINE | seed 1, baseline stage, flaw `untyped-watercourse-outside-over-limit` |
 
 ## invalid-schema/
 
@@ -192,7 +199,7 @@ A post-intervention feature names its baseline parent wrongly. `npm run check:li
 
 ## incomplete/
 
-A watercourse that gets worse, a tree Enhanced to a condition no better than its baseline one, or a created habitat with both advance and delay years, is recorded in a way the service saves as Incomplete rather than refuses.
+A watercourse that gets worse, a tree Enhanced to a condition no better than its baseline one, or a created habitat with both advance and delay years, is recorded in a way the service saves as Incomplete rather than refuses. So is a baseline watercourse with no River Type, which may lie up to 10 m outside the red line.
 
 | File | Covers | Expected | Built from |
 | ---- | ------ | -------- | ---------- |
@@ -210,6 +217,7 @@ A watercourse that gets worse, a tree Enhanced to a condition no better than its
 | `advance-delay-both-set.gpkg` | a created habitat carries both advance and delayed creation years | (accepted; saved Incomplete with both advance and delay cleared) | seed 1, flaw `advance-delay-both-set` |
 | `degrade-watercourse-advance-not-encroachment.gpkg` | a watercourse whose condition gets worse, with no change of encroachment, is created 10 years in advance, which the Metric allows only where encroachment increases with no other impact | saved as Incomplete, with its years created in advance cleared | seed 1, flaw `degrade-watercourse-advance-not-encroachment` |
 | `degrade-watercourse-encroachment-no-advance.gpkg` | a watercourse whose only change is more encroachment has no years created in advance, though the Metric allows 10 or more for it | saved as Incomplete, for want of years created in advance | seed 1, flaw `degrade-watercourse-encroachment-no-advance` |
+| `untyped-watercourse-outside-at-limit-baseline.gpkg` | a baseline watercourse with no River Type runs on across the red line to end 10 m outside it, on the limit for a watercourse with no type | saved as Incomplete, for want of a River Type: a watercourse with no type may lie up to 10 m outside the red line (BMD-1109) | seed 1, baseline stage, flaw `untyped-watercourse-outside-at-limit` |
 
 ## version-problems/
 
