@@ -96,6 +96,12 @@ const SQ_M_PER_SQ_KM = 1000000
  * fails the lookup loudly rather than being rendered with the wrong unit.
  */
 function formatTolerance(name, value) {
+  if (typeof value === 'object') {
+    // One value to each key, as for the distance allowed each watercourse type.
+    return Object.entries(value)
+      .map(([key, each]) => `${key} ${formatTolerance(name, each)}`)
+      .join(', ')
+  }
   if (name.endsWith('_SQ_M')) {
     return value >= SQ_M_PER_SQ_KM
       ? `${value / SQ_M_PER_SQ_KM} km²`

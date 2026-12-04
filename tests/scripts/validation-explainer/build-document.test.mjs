@@ -158,6 +158,24 @@ describe("buildDocument", () => {
     expect(rowFor(withThresholds, "UPLOAD_B")).toContain("Checks column B. Tolerance 100 km².");
   });
 
+  it("renders a threshold held to each key as a list of them", () => {
+    const descriptions = {
+      ...WITH_EDITS,
+      UPLOAD_A: {
+        ...WITH_EDITS.UPLOAD_A,
+        tolerance: "OUTSIDE_BY_TYPE_M",
+        toleranceIs: "The distance allowed each type is:",
+      },
+    };
+    const facts = {
+      ...factsFor(CODES),
+      tolerances: { OUTSIDE_BY_TYPE_M: { canals: 10, ditches: 5, culvert: 0 } },
+    };
+    expect(rowFor(buildDocument(facts, descriptions), "UPLOAD_A")).toContain(
+      "Checks layer A. The distance allowed each type is: canals 10 m, ditches 5 m, culvert 0 m.",
+    );
+  });
+
   it("records the single-fault gap only for a frontend before subheading and body entries", () => {
     const gap = "A file with exactly one fault";
     expect(document).toContain(gap);

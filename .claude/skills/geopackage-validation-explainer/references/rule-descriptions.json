@@ -158,9 +158,9 @@
   },
   "WATERCOURSES_OUTSIDE_REDLINE": {
     "group": "How the shapes fit together",
-    "checks": "Watercourse length falling outside the boundary, on the same terms as hedgerows.",
-    "tolerance": "OUTSIDE_BOUNDARY_TOLERANCE_M",
-    "toleranceIs": "Tolerance"
+    "checks": "A watercourse lies further outside the boundary than its type allows. Every part of it has to be inside the boundary or within that distance of it, so one lying exactly on the distance passes, as does one wholly outside the boundary but within it. A watercourse with no type is allowed the most any type is. Any other type is allowed none. A watercourse allowed no distance is judged on the same terms as hedgerows.",
+    "tolerance": "WATERCOURSE_OUTSIDE_TOLERANCE_M",
+    "toleranceIs": "The distance allowed each type is:"
   },
   "IGGIS_OUTSIDE_REDLINE": {
     "group": "How the shapes fit together",
