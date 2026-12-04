@@ -47,7 +47,7 @@ const FLAW_CATEGORY_HEADINGS = [
   ],
   [
     "site-change",
-    "Site-change flaws (BNG Service format only; a change the default site makes, drawn wrongly):",
+    "Site-change flaws (BNG Service format only; a change the default site makes, drawn wrongly, or one of its watercourses moved outside the red line. The untyped ones need --stage baseline):",
   ],
   [
     "template-version",

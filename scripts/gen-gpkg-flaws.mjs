@@ -138,6 +138,25 @@ function assertPostInterventionStage(names, kinds, stage) {
   }
 }
 
+/** Whether bng-library writes the flaw to a baseline-stage file only. */
+const isBaselineOnly = (name) => BNG_SERVICE_FLAWS[name]?.baselineOnly === true;
+
+/**
+ * Refuse a flaw that bng-library writes to a baseline-stage file only on a
+ * file holding both stages: the outcome it records holds only for a baseline
+ * upload. An untyped watercourse leaves the baseline Incomplete, which the
+ * service accepts on its own and refuses once a post-intervention file
+ * follows. bng-library refuses it too, but with a plain error, after the
+ * output folder is cleared.
+ */
+function assertBaselineStage(names, stage) {
+  if (stage !== STAGE_BASELINE && names.length > 0) {
+    throw new FlawSelectionError(
+      `Flaw ${names.join(", ")} changes a baseline watercourse alone, and the outcome it records holds only for a baseline upload; add --stage ${STAGE_BASELINE}`,
+    );
+  }
+}
+
 /**
  * Refuse a BNG Service flaw selection the file could not hold, so a file is
  * never named for a flaw it does not carry.
@@ -164,5 +183,12 @@ function assertBngServiceFlawsWritable(
   assertOneAtATime(changeFlawNames, "site-change");
   assertPostInterventionStage(lineageFlawNames, "Lineage", stage);
   assertPostInterventionStage(degradeFlawNames, "Degraded-habitat", stage);
-  assertPostInterventionStage(changeFlawNames, "Site-change", stage);
+  // A site-change flaw breaks a post-intervention change, bar the ones
+  // bng-library marks baselineOnly, which are the reverse.
+  assertPostInterventionStage(
+    changeFlawNames.filter((name) => !isBaselineOnly(name)),
+    "Site-change",
+    stage,
+  );
+  assertBaselineStage(changeFlawNames.filter(isBaselineOnly), stage);
 }

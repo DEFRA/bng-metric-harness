@@ -39,6 +39,7 @@ import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
 import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
+import { watercourseDistanceRecipes } from "./watercourse-distance-recipes.mjs";
 
 export const KIND_GENERATED = "generated";
 export const KIND_DERIVED = "derived";
@@ -73,7 +74,7 @@ export const FAMILIES = [
   {
     dir: SPATIAL_PROBLEMS,
     covers:
-      "Valid schema, invalid geometry: each trips one geometry validator. Baseline-stage files, as the legacy family's are, so a broken parcel does not also break its post-intervention lineage. `remeandered-watercourse-outside.gpkg` holds both stages, as its flaw is in the re-meandered channel",
+      "Valid schema, invalid geometry: each trips one geometry validator. Baseline-stage files, as the legacy family's are, so a broken parcel does not also break its post-intervention lineage. The files that move one of the default site's watercourses hold both stages: `remeandered-watercourse-outside.gpkg`, whose flaw is in the re-meandered channel, and the three that put a canal, a ditch or a culvert further outside the red line than its type allows (their accepted counterparts are in `valid/`). `untyped-watercourse-outside-over-limit-baseline.gpkg` does the same for a watercourse with no River Type (its accepted counterpart is in `incomplete/`)",
   },
   {
     dir: "invalid-schema",
@@ -98,7 +99,7 @@ export const FAMILIES = [
   {
     dir: "incomplete",
     covers:
-      "A watercourse that gets worse, a tree Enhanced to a condition no better than its baseline one, or a created habitat with both advance and delay years, is recorded in a way the service saves as Incomplete rather than refuses",
+      "A watercourse that gets worse, a tree Enhanced to a condition no better than its baseline one, or a created habitat with both advance and delay years, is recorded in a way the service saves as Incomplete rather than refuses. So is a baseline watercourse with no River Type, which may lie up to 10 m outside the red line",
   },
   {
     dir: "version-problems",
@@ -131,8 +132,9 @@ function flawInfo(name) {
 
 /**
  * What the README says for these flaws in place of bng-library's note: the
- * two Incomplete outcomes, checked against DEFRA/bng-metric-backend#542
- * (BMD-1083), and why an empty optional layer is accepted, in plain words.
+ * Incomplete outcomes, checked against DEFRA/bng-metric-backend#542
+ * (BMD-1083) and #740 (BMD-1109), and why an empty optional layer is
+ * accepted, in plain words.
  * Each wins over the library's code.
  */
 const BACKEND_OUTCOMES = {
@@ -143,6 +145,8 @@ const BACKEND_OUTCOMES = {
     "saved as Incomplete, with its years created in advance cleared",
   "degrade-watercourse-encroachment-no-advance":
     "saved as Incomplete, for want of years created in advance",
+  "untyped-watercourse-outside-at-limit":
+    "saved as Incomplete, for want of a River Type: a watercourse with no type may lie up to 10 m outside the red line (BMD-1109)",
 };
 
 /**
@@ -297,13 +301,6 @@ const SPATIAL = [
   "redline-not-in-england",
   "redline-too-large",
 ].map((name) => flawFixture(SPATIAL_PROBLEMS, name, { stage: STAGE_BASELINE }));
-
-// A re-meandered watercourse whose new channel bends outside the red line,
-// while its baseline line stays inside: it needs the post-intervention
-// tables, so it is the one spatial file that is not baseline-stage.
-const SPATIAL_POST_INTERVENTION = [
-  flawFixture(SPATIAL_PROBLEMS, "remeandered-watercourse-outside"),
-];
 
 const AREA_BASELINE = "Area Habitats Baseline";
 const HEDGEROWS_BASELINE = "Hedgerows Baseline";
@@ -552,7 +549,6 @@ export const RECIPES = [
   ...VALID,
   ...OPTIONAL_LAYER_EMPTY,
   ...SPATIAL,
-  ...SPATIAL_POST_INTERVENTION,
   ...INVALID_SCHEMA,
   ...EMPTY_LAYER,
   ...ATTRIBUTE,
@@ -576,6 +572,11 @@ export const RECIPES = [
   ...edgeCaseRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
   ...LINEAGE,
   ...INCOMPLETE,
+  ...watercourseDistanceRecipes({
+    flawFixture,
+    accepted: ACCEPTED,
+    spatialProblems: SPATIAL_PROBLEMS,
+  }),
   ...VERSION,
   VERSION_INVALID,
   ...bng500Recipes(SEED),

@@ -337,6 +337,14 @@ export const REDLINE_MAX_AREA_SQ_M = 100 * 1000 * 1000
 const OVERLAP_TOLERANCE_M = 0.01
 export const SNAP_FACTOR = SOMETHING_ELSE * 2
 export const LABEL = 'not a number'
+export const OUTSIDE_BY_TYPE_M = Object.freeze({
+  canals: 10,
+  ditches: 5,
+  culvert: 0
+})
+const PLAIN_BY_TYPE_M = { 'other rivers': 2.5 }
+export const MIXED_BY_TYPE_M = Object.freeze({ canals: 10, ditches: WIDE })
+export const NONE_BY_TYPE_M = Object.freeze({})
 `;
 
 const LEGACY_TOLERANCES = `const MIN_PARCEL_AREA_SQ_M = 1
@@ -364,7 +372,20 @@ describe("extractTolerances", () => {
       MIN_PARCEL_AREA_SQ_M: 0.5,
       REDLINE_MAX_AREA_SQ_M: 100_000_000,
       OVERLAP_TOLERANCE_M: 0.01,
+      OUTSIDE_BY_TYPE_M: { canals: 10, ditches: 5, culvert: 0 },
+      PLAIN_BY_TYPE_M: { "other rivers": 2.5 },
     });
+  });
+
+  it("keeps a flat object of numbers whole, and skips one holding anything else", () => {
+    const tolerances = extractTolerances(path.join(dir.root, "both"));
+    expect(Object.keys(tolerances.OUTSIDE_BY_TYPE_M)).toEqual([
+      "canals",
+      "ditches",
+      "culvert",
+    ]);
+    expect(tolerances).not.toHaveProperty("MIXED_BY_TYPE_M");
+    expect(tolerances).not.toHaveProperty("NONE_BY_TYPE_M");
   });
 
   it("prefers the current constants file to the legacy one", () => {

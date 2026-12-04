@@ -70,6 +70,55 @@ describe("splitFlaws", () => {
   });
 });
 
+// BMD-1109: bng-library writes a flaw that leaves a baseline watercourse with
+// no type to a baseline-stage file only (`baselineOnly`). The outcome it
+// records, accepted and saved Incomplete, holds only for a baseline upload.
+describe("splitFlaws, for a site-change flaw written to a baseline-stage file only", () => {
+  const UNTYPED = [
+    "untyped-watercourse-outside-at-limit",
+    "untyped-watercourse-outside-over-limit",
+  ];
+
+  it.each(UNTYPED)(
+    "files %s as a site-change flaw at --stage baseline",
+    (name) => {
+      expect(
+        splitFlaws([name], { bngService: true, stage: "baseline" })
+          .changeFlawNames,
+      ).toEqual([name]);
+    },
+  );
+
+  it.each(UNTYPED)(
+    "refuses %s on a file holding both stages, and says to add --stage baseline",
+    (name) => {
+      const refused = () =>
+        splitFlaws([name], { bngService: true, stage: "post-intervention" });
+      expect(refused).toThrow(FlawSelectionError);
+      expect(refused).toThrow(/add --stage baseline/);
+    },
+  );
+
+  it("refuses one when no stage is given", () => {
+    expect(() =>
+      splitFlaws([UNTYPED[0]], { bngService: true, stage: undefined }),
+    ).toThrow(/add --stage baseline/);
+  });
+
+  it("knows every flaw the pinned library marks baselineOnly", () => {
+    const baselineOnly = Object.entries(BNG_SERVICE_FLAWS)
+      .filter(([, flaw]) => flaw.baselineOnly)
+      .map(([name]) => name);
+
+    expect(baselineOnly.sort()).toEqual([...UNTYPED].sort());
+    for (const name of baselineOnly) {
+      expect(() =>
+        splitFlaws([name], { bngService: true, stage: "baseline" }),
+      ).not.toThrow();
+    }
+  });
+});
+
 describe("assertChangeFlawsDrawable", () => {
   const CHANGE = ["remeandered-watercourse-outside"];
 

@@ -599,7 +599,10 @@ const TOLERANCE_FILES = [
  * document renders these, so no sentence has to assert a number.
  *
  * Only plain numeric declarations are read, including simple products such as
- * `100 * 1000 * 1000`. Anything else is left out rather than guessed at.
+ * `100 * 1000 * 1000`, and a flat object of them, frozen or not, such as the
+ * distance each watercourse type may lie outside the boundary: that one is
+ * kept as an object, a value to each key. Anything else is left out rather
+ * than guessed at.
  */
 export function extractTolerances(backendDir) {
   const file = TOLERANCE_FILES.map((name) => path.join(backendDir, name)).find(
@@ -618,7 +621,35 @@ export function extractTolerances(backendDir) {
     }
     tolerances[name] = factors.reduce((a, b) => a * b, 1)
   }
+  for (const [, name, body] of readTextFile(file).matchAll(KEYED_TOLERANCES)) {
+    const keyed = keyedNumbers(body)
+    if (keyed) {
+      tolerances[name] = keyed
+    }
+  }
   return tolerances
+}
+
+const KEYED_TOLERANCES =
+  /^(?:export )?const ([A-Z][A-Z0-9_]*)\s*=\s*(?:Object\.freeze\()?\{([^{}]*)\}\)?\s*$/gm
+const KEYED_ENTRY = /^['"]?([A-Za-z][\w -]*?)['"]?\s*:\s*(\d+(?:\.\d+)?)$/
+
+/**
+ * The `key: number` entries of an object literal's body, or null when it is
+ * empty or holds anything else.
+ */
+function keyedNumbers(body) {
+  const entries = body
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => KEYED_ENTRY.exec(entry))
+  if (entries.length === 0 || entries.includes(null)) {
+    return null
+  }
+  return Object.fromEntries(
+    entries.map(([, key, value]) => [key, Number(value)])
+  )
 }
 
 // ------------------------------------------------------- example-file fixtures
