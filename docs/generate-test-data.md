@@ -256,10 +256,16 @@ and converted along the way.
   flaws (`version-record-missing`, `-duplicated`, `version-unsupported`),
   which combine with any other flaw, one of each kind at a time. Lineage and
   degraded-habitat flaws need the post-intervention tables, so not
-  `--stage baseline`. A site-change flaw (`remeandered-watercourse-outside`)
-  breaks a change the default site makes, so it needs that change drawn: not
-  `--stage baseline`, not with a geometric flaw or `--bad`, and not with the
-  rivers layer empty. `--help` lists them all.
+  `--stage baseline`. A site-change flaw (`remeandered-watercourse-outside`,
+  and those that move a canal, a ditch or a culvert a set distance outside the
+  red line) breaks a change the default site makes, or moves one of its
+  watercourses, so it needs that site drawn: not `--stage baseline`, not with
+  a geometric flaw or `--bad`, and not with the rivers layer empty. The two
+  that leave a watercourse with no type (`untyped-watercourse-outside-at-limit`,
+  `-over-limit`) are the reverse: they need `--stage baseline`, as a baseline
+  with an untyped watercourse is Incomplete, which the service accepts on its
+  own and refuses once a post-intervention file follows. `--help` lists them
+  all.
 
 **Checking lineage.** A BNG Service file holds both stages, so it has no pair
 to check. `npm run check:lineage -- <file.gpkg>` (or `-- --dir DIR`) checks the
