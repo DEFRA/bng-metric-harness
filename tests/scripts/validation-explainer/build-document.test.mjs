@@ -158,6 +158,34 @@ describe("buildDocument", () => {
     expect(rowFor(withThresholds, "UPLOAD_B")).toContain("Checks column B. Tolerance 100 km².");
   });
 
+  it("says the screen may not identify the rule while any rule shows a generic message", () => {
+    expect(document).toContain("**What you see on screen often does not identify the rule.**");
+  });
+
+  it("says the screen identifies the rule once none shows a placeholder or a generic message", () => {
+    const codes = {
+      UPLOAD_A: CODES.UPLOAD_A,
+      UPLOAD_B: entry("list-copy"),
+      UPLOAD_C: entry("dedicated"),
+    };
+    const settled = buildDocument(factsFor(codes), UPLOAD_ONLY);
+    expect(settled).not.toContain("often does not identify");
+    expect(settled).toContain(
+      "- **What you see on screen identifies the rule.** Of 3 rules, 2 have a message of their own and 1 show a message of their own as a list of what it names. None shows a placeholder or falls back to a generic message shared with other rules. Each row records which applies.",
+    );
+  });
+
+  it("still counts a rule shown as the service's own message once none is generic", () => {
+    const codes = {
+      UPLOAD_A: CODES.UPLOAD_A,
+      UPLOAD_B: entry("list-copy"),
+      UPLOAD_C: CODES.UPLOAD_C,
+    };
+    expect(buildDocument(factsFor(codes), UPLOAD_ONLY)).toContain(
+      "1 show a message of their own as a list of what it names, and 1 show the service's own message as a list of what it names. None shows",
+    );
+  });
+
   it("renders a threshold held to each key as a list of them", () => {
     const descriptions = {
       ...WITH_EDITS,

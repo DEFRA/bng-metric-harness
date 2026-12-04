@@ -15,7 +15,7 @@ Every rule under [The rules](#the-rules) **rejects the upload**: nothing is save
 Two things worth knowing before using the table:
 
 - **The structural rules run first and stop the upload.** Nothing in the geometry or habitat-data groups is reached until the file format, layer, column and coordinate-system rules all pass. Expect to fix a file in two rounds rather than one.
-- **What you see on screen often does not identify the rule.** Of 89 rules, 59 have a message of their own, 30 show a message of their own as a list of what it names, 0 show the service's own message as a list of what it names, 0 show a placeholder, and 0 fall back to a generic message shared with other rules when they are the only fault: about layer and column names, about the file, or about the service. Each row records which applies.
+- **What you see on screen identifies the rule.** Of 89 rules, 59 have a message of their own and 30 show a message of their own as a list of what it names. None shows a placeholder or falls back to a generic message shared with other rules. Each row records which applies.
 
 Example files are paths under `example-files/` in this repository, worked out by running the real validation gate over every fixture and recording which rule it reports. That directory is a reference corpus for people, not something the service reads, and `journey-tests` and `backend` keep their own separate copies — so a rule with an example file here is not necessarily covered by an automated test.
 

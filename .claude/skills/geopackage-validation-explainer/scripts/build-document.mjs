@@ -304,6 +304,22 @@ function copyFileSentence(facts) {
   return `\n\nThe wording the user is shown for each rule, on its own and in a list, is kept in one file in the frontend: [\`${file}\`](${FRONTEND_REPO_URL}/blob/${copyFileBranch(facts)}/${file}). Review or change the copy there.`
 }
 
+/**
+ * The "How to read this" bullet on what the user is shown. Its claim follows
+ * the counts: while any rule shows a placeholder or a generic message the
+ * screen may not identify the rule, and once none does, it always does.
+ */
+function seenBullet(s) {
+  if (s.placeholderCopy + s.catchAllCopy === 0) {
+    const backend =
+      s.backendMessageCopy > 0
+        ? `, and ${s.backendMessageCopy} show the service's own message as a list of what it names`
+        : ''
+    return `- **What you see on screen identifies the rule.** Of ${s.total} rules, ${s.dedicatedCopy} have a message of their own and ${s.listCopy} show a message of their own as a list of what it names${backend}. None shows a placeholder or falls back to a generic message shared with other rules. Each row records which applies.`
+  }
+  return `- **What you see on screen often does not identify the rule.** Of ${s.total} rules, ${s.dedicatedCopy} have a message of their own, ${s.listCopy} show a message of their own as a list of what it names, ${s.backendMessageCopy} show the service's own message as a list of what it names, ${s.placeholderCopy} show a placeholder, and ${s.catchAllCopy} fall back to a generic message shared with other rules when they are the only fault: about layer and column names, about the file, or about the service. Each row records which applies.`
+}
+
 const SHORT_COMMIT_LENGTH = 7
 const ISO_DATE_LENGTH = 10
 
@@ -329,7 +345,7 @@ Every rule under [The rules](#the-rules) **rejects the upload**: nothing is save
 Two things worth knowing before using the table:
 
 - **The structural rules run first and stop the upload.** Nothing in the geometry or habitat-data groups is reached until the file format, layer, column and coordinate-system rules all pass. Expect to fix a file in two rounds rather than one.
-- **What you see on screen often does not identify the rule.** Of ${s.total} rules, ${s.dedicatedCopy} have a message of their own, ${s.listCopy} show a message of their own as a list of what it names, ${s.backendMessageCopy} show the service's own message as a list of what it names, ${s.placeholderCopy} show a placeholder, and ${s.catchAllCopy} fall back to a generic message shared with other rules when they are the only fault: about layer and column names, about the file, or about the service. Each row records which applies.
+${seenBullet(s)}
 
 Example files are paths under \`example-files/\` in this repository, worked out by running the real validation gate over every fixture and recording which rule it reports. That directory is a reference corpus for people, not something the service reads, and \`journey-tests\` and \`backend\` keep their own separate copies — so a rule with an example file here is not necessarily covered by an automated test.
 
