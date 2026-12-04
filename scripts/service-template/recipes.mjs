@@ -36,6 +36,7 @@ import { bng500Recipes } from "./bng-500-recipes.mjs";
 import { createdAreaRecipes } from "./created-area-recipes.mjs";
 import { edgeCaseRecipes } from "./edge-case-recipes.mjs";
 import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
+import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
 
@@ -54,6 +55,7 @@ const SPATIAL_PROBLEMS = "spatial-problems";
 // The seed every fixture uses unless it needs another site.
 const SEED = 1;
 const SMALL_SITE = 3;
+const SMALL_SITE_BASELINE = "valid/small-site-baseline.gpkg";
 const LARGE_SITE = 150;
 // The legacy duplicate-habitat-ref fixture's size, kept.
 const DUPLICATE_REF_SITE = 5;
@@ -250,7 +252,7 @@ const VALID = [
     { seed: 2, numParcels: SMALL_SITE },
   ),
   generated(
-    "valid/small-site-baseline.gpkg",
+    SMALL_SITE_BASELINE,
     "The small site's baseline-stage file",
     ACCEPTED,
     { seed: 2, numParcels: SMALL_SITE, stage: STAGE_BASELINE },
@@ -412,7 +414,7 @@ const BASELINE_SIGNIFICANCE_HIGH = derived(
   `\`valid/default-site.gpkg\` with the Retained woodland ${RETAINED_WOODLAND}'s Baseline Strategic Significance \`${HIGH}\` in both stages: a value the template's drop-down does not offer, as the Metric guide puts every baseline habitat at Low`,
   [
     setValues(
-      "Area Habitats Baseline",
+      AREA_BASELINE,
       { [BASELINE_SIGNIFICANCE]: HIGH },
       { [HABITAT_REF]: RETAINED_WOODLAND },
     ),
@@ -423,33 +425,6 @@ const BASELINE_SIGNIFICANCE_HIGH = derived(
     ),
   ],
   `${ACCEPTED}, its baseline strategic significance stored and priced as Low`,
-);
-
-// The small site's baseline area habitats: H001 raises no orange flag, H002
-// (Fairly Poor) raises FLAG7, and H003 becomes a watercourse footprint, which
-// raises FLAG10. A watercourse footprint takes only N/A - Other, so no
-// baseline habitat can raise both.
-const SMALL_SITE_BASELINE = "valid/small-site-baseline.gpkg";
-const FOOTPRINT_PARCEL = "H003";
-const WATERCOURSE_FOOTPRINT = "Watercourse footprint";
-
-const WATERCOURSE_FOOTPRINT_BASELINE = derivedFrom(
-  SMALL_SITE_BASELINE,
-  "valid/watercourse-footprint-baseline.gpkg",
-  `\`${SMALL_SITE_BASELINE}\` with the woodland ${FOOTPRINT_PARCEL} made a ${WATERCOURSE_FOOTPRINT} (V.Low, N/A - Other), a type no generator writes. Its area habitats show each case of a baseline habitat's orange flags: H001 none, H002 FLAG7 (Fairly Poor) and ${FOOTPRINT_PARCEL} FLAG10`,
-  [
-    setValues(
-      "Area Habitats Baseline",
-      {
-        "Baseline Broad Habitat Type": WATERCOURSE_FOOTPRINT,
-        "Baseline Habitat Type": WATERCOURSE_FOOTPRINT,
-        "Baseline Distinctiveness": "V.Low",
-        "Baseline Condition": "N/A - Other",
-      },
-      { [HABITAT_REF]: FOOTPRINT_PARCEL },
-    ),
-  ],
-  `${ACCEPTED}, ${FOOTPRINT_PARCEL} saved with orange flag FLAG10`,
 );
 
 const VERTICAL_AREA_MISSING = derived(
@@ -582,7 +557,11 @@ export const RECIPES = [
   ...EMPTY_LAYER,
   ...ATTRIBUTE,
   BASELINE_SIGNIFICANCE_HIGH,
-  WATERCOURSE_FOOTPRINT_BASELINE,
+  ...orangeFlagRecipes({
+    derivedFrom,
+    accepted: ACCEPTED,
+    smallSiteBaseline: SMALL_SITE_BASELINE,
+  }),
   VERTICAL_AREA_MISSING,
   ...createdAreaRecipes({ derived, accepted: ACCEPTED }),
   ...DEGRADE_REFUSALS,
