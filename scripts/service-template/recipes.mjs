@@ -56,6 +56,7 @@ const SPATIAL_PROBLEMS = "spatial-problems";
 // The seed every fixture uses unless it needs another site.
 const SEED = 1;
 const SMALL_SITE = 3;
+const SMALL_SITE_PATH = "valid/small-site.gpkg";
 const SMALL_SITE_BASELINE = "valid/small-site-baseline.gpkg";
 const LARGE_SITE = 150;
 // The legacy duplicate-habitat-ref fixture's size, kept.
@@ -250,7 +251,7 @@ const VALID = [
     { seed: SEED, templateFeatures: false },
   ),
   generated(
-    "valid/small-site.gpkg",
+    SMALL_SITE_PATH,
     `A ${SMALL_SITE}-parcel site, holding both stages`,
     ACCEPTED,
     { seed: 2, numParcels: SMALL_SITE },
@@ -556,6 +557,7 @@ export const RECIPES = [
   ...orangeFlagRecipes({
     derivedFrom,
     accepted: ACCEPTED,
+    smallSite: SMALL_SITE_PATH,
     smallSiteBaseline: SMALL_SITE_BASELINE,
   }),
   VERTICAL_AREA_MISSING,

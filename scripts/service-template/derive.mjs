@@ -224,6 +224,53 @@ export const deleteRows = (table, where) => (db) => {
   );
 };
 
+// The columns a post-intervention row records its timing in: the area and
+// linear layers name them one way, the trees layer another.
+const TIMING_COLUMN = /( in advance\/years$|^Delay in starting )/;
+const BASELINE_PREFIX = "Baseline ";
+const PROPOSED_PREFIX = "Proposed ";
+
+/**
+ * Keep every row of a post-intervention table as its baseline row was:
+ * Retained, each Proposed column given its Baseline column's value, no years
+ * in advance or delay, no enhancement, and no comment, which would describe
+ * the change undone. A tree stays an Existing one. Its geometry, Length and
+ * lineage are left as they are.
+ */
+export const retainEveryRow = (table) => (db) => {
+  const columns = db
+    .prepare(`SELECT name FROM pragma_table_info(?)`)
+    .all(table)
+    .map((column) => column.name);
+  const has = new Set(columns);
+  const assignments = [`${quote("Retention Category")} = 'Retained'`];
+  for (const column of columns) {
+    const baseline = `${BASELINE_PREFIX}${column.slice(PROPOSED_PREFIX.length)}`;
+    if (column.startsWith(PROPOSED_PREFIX) && has.has(baseline)) {
+      assignments.push(`${quote(column)} = ${quote(baseline)}`);
+    }
+    if (TIMING_COLUMN.test(column)) {
+      assignments.push(`${quote(column)} = '0'`);
+    }
+  }
+  const fixed = {
+    "Enhancement Type": "'N/A'",
+    Category: "'Existing'",
+    Comment: "NULL",
+  };
+  for (const [column, value] of Object.entries(fixed)) {
+    if (has.has(column)) {
+      assignments.push(`${quote(column)} = ${value}`);
+    }
+  }
+  runOnRows(
+    db,
+    table,
+    `UPDATE ${quote(table)} SET ${assignments.join(", ")}`,
+    [],
+  );
+};
+
 /** The one row of `table` that `where` matches; fails on none or several. */
 function oneRow(db, table, where) {
   const match = matching(where);

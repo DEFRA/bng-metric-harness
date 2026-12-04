@@ -7,6 +7,7 @@ import {
   crossPolygon,
   deleteRows,
   linkToParent,
+  retainEveryRow,
   setValues,
   setVersionRecord,
 } from "../../../scripts/service-template/derive.mjs";
@@ -81,6 +82,57 @@ describe("the row edits", () => {
     expect(() => setVersionRecord("{}")(db)).toThrow(
       /no row of "gpkg_metadata"/,
     );
+  });
+});
+
+describe("the edit that retains every row", () => {
+  const POST = "Trees Post-Intervention";
+  const TREE_ADVANCE = "Habitat Created/Enhanced in advance/years";
+  const TREE_DELAY = "Delay in starting habitat creation/enhancement in years";
+
+  beforeEach(() => {
+    db.exec(
+      `CREATE TABLE "${POST}" ("Habitat Ref" TEXT, "Retention Category" TEXT, "Baseline Condition" TEXT, "Proposed Condition" TEXT, "Proposed Tree Size" TEXT, "Category" TEXT, "${TREE_ADVANCE}" TEXT, "${TREE_DELAY}" TEXT, "Comment" TEXT)`,
+    );
+    db.exec(
+      `INSERT INTO "${POST}" VALUES ('T002', 'Enhanced', 'Poor', 'Good', 'Large', 'Existing', NULL, '30+', 'Crown works'), ('T003', 'Created', 'Good', 'Poor', 'Small', 'Newly Planted', '5', NULL, NULL)`,
+    );
+  });
+
+  it("makes each row Retained in its baseline state, with no timing or comment", () => {
+    retainEveryRow(POST)(db);
+    expect(
+      db.prepare(`SELECT * FROM "${POST}" ORDER BY "Habitat Ref"`).all(),
+    ).toEqual([
+      {
+        "Habitat Ref": "T002",
+        "Retention Category": "Retained",
+        "Baseline Condition": "Poor",
+        "Proposed Condition": "Poor",
+        // No Baseline column to take it from: left as it is.
+        "Proposed Tree Size": "Large",
+        Category: "Existing",
+        [TREE_ADVANCE]: "0",
+        [TREE_DELAY]: "0",
+        Comment: null,
+      },
+      {
+        "Habitat Ref": "T003",
+        "Retention Category": "Retained",
+        "Baseline Condition": "Good",
+        "Proposed Condition": "Good",
+        "Proposed Tree Size": "Small",
+        Category: "Existing",
+        [TREE_ADVANCE]: "0",
+        [TREE_DELAY]: "0",
+        Comment: null,
+      },
+    ]);
+  });
+
+  it("fails on an empty table, so a stale recipe shows", () => {
+    db.exec(`DELETE FROM "${POST}"`);
+    expect(() => retainEveryRow(POST)(db)).toThrow(/no row/);
   });
 });
 
