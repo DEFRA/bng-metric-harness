@@ -425,6 +425,33 @@ const BASELINE_SIGNIFICANCE_HIGH = derived(
   `${ACCEPTED}, its baseline strategic significance stored and priced as Low`,
 );
 
+// The small site's baseline area habitats: H001 raises no orange flag, H002
+// (Fairly Poor) raises FLAG7, and H003 becomes a watercourse footprint, which
+// raises FLAG10. A watercourse footprint takes only N/A - Other, so no
+// baseline habitat can raise both.
+const SMALL_SITE_BASELINE = "valid/small-site-baseline.gpkg";
+const FOOTPRINT_PARCEL = "H003";
+const WATERCOURSE_FOOTPRINT = "Watercourse footprint";
+
+const WATERCOURSE_FOOTPRINT_BASELINE = derivedFrom(
+  SMALL_SITE_BASELINE,
+  "valid/watercourse-footprint-baseline.gpkg",
+  `\`${SMALL_SITE_BASELINE}\` with the woodland ${FOOTPRINT_PARCEL} made a ${WATERCOURSE_FOOTPRINT} (V.Low, N/A - Other), a type no generator writes. Its area habitats show each case of a baseline habitat's orange flags: H001 none, H002 FLAG7 (Fairly Poor) and ${FOOTPRINT_PARCEL} FLAG10`,
+  [
+    setValues(
+      "Area Habitats Baseline",
+      {
+        "Baseline Broad Habitat Type": WATERCOURSE_FOOTPRINT,
+        "Baseline Habitat Type": WATERCOURSE_FOOTPRINT,
+        "Baseline Distinctiveness": "V.Low",
+        "Baseline Condition": "N/A - Other",
+      },
+      { [HABITAT_REF]: FOOTPRINT_PARCEL },
+    ),
+  ],
+  `${ACCEPTED}, ${FOOTPRINT_PARCEL} saved with orange flag FLAG10`,
+);
+
 const VERTICAL_AREA_MISSING = derived(
   "attribute-problems/vertical-area-missing.gpkg",
   `\`valid/default-site.gpkg\` with the Area left blank on ${DEMOLISHED_VERTICAL_HABITAT}, a vertical area habitat (the demolished structure, so it has no post-intervention row). The surveyor types this Area in hectares, as a line cannot give it`,
@@ -555,6 +582,7 @@ export const RECIPES = [
   ...EMPTY_LAYER,
   ...ATTRIBUTE,
   BASELINE_SIGNIFICANCE_HIGH,
+  WATERCOURSE_FOOTPRINT_BASELINE,
   VERTICAL_AREA_MISSING,
   ...createdAreaRecipes({ derived, accepted: ACCEPTED }),
   ...DEGRADE_REFUSALS,
