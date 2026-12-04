@@ -33,11 +33,6 @@ const OVER_LIMIT = [
   "culvert-outside",
 ];
 
-// What the README says of the untyped watercourse on its limit, in place of
-// bng-library's note, checked against DEFRA/bng-metric-backend#740.
-const UNTYPED_AT_LIMIT_OUTCOME =
-  "saved as Incomplete, for want of a River Type: a watercourse with no type may lie up to 10 m outside the red line (BMD-1109)";
-
 /**
  * The watercourse-distance recipes, each built with recipes.mjs's
  * `flawFixture`; `accepted` is the outcome of an accepted file, and
@@ -47,7 +42,8 @@ const UNTYPED_AT_LIMIT_OUTCOME =
  * The two untyped files are baseline-stage, the one stage bng-library writes
  * those flaws at: a baseline with an untyped watercourse is Incomplete, which
  * the service accepts on its own and refuses once a post-intervention file
- * follows.
+ * follows. The outcome the README gives the one on its limit is in
+ * recipes.mjs's `BACKEND_OUTCOMES`, with the other Incomplete outcomes.
  */
 export function watercourseDistanceRecipes({
   flawFixture,
@@ -61,14 +57,11 @@ export function watercourseDistanceRecipes({
       expected: `${accepted} since BMD-1109: ${why}`,
     })),
     ...OVER_LIMIT.map((name) => flawFixture(spatialProblems, name)),
-    {
-      ...flawFixture(
-        "incomplete",
-        "untyped-watercourse-outside-at-limit",
-        baselineStage,
-      ),
-      expected: UNTYPED_AT_LIMIT_OUTCOME,
-    },
+    flawFixture(
+      "incomplete",
+      "untyped-watercourse-outside-at-limit",
+      baselineStage,
+    ),
     flawFixture(
       spatialProblems,
       "untyped-watercourse-outside-over-limit",

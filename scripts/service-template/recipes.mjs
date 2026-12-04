@@ -132,8 +132,9 @@ function flawInfo(name) {
 
 /**
  * What the README says for these flaws in place of bng-library's note: the
- * two Incomplete outcomes, checked against DEFRA/bng-metric-backend#542
- * (BMD-1083), and why an empty optional layer is accepted, in plain words.
+ * Incomplete outcomes, checked against DEFRA/bng-metric-backend#542
+ * (BMD-1083) and #740 (BMD-1109), and why an empty optional layer is
+ * accepted, in plain words.
  * Each wins over the library's code.
  */
 const BACKEND_OUTCOMES = {
@@ -144,6 +145,8 @@ const BACKEND_OUTCOMES = {
     "saved as Incomplete, with its years created in advance cleared",
   "degrade-watercourse-encroachment-no-advance":
     "saved as Incomplete, for want of years created in advance",
+  "untyped-watercourse-outside-at-limit":
+    "saved as Incomplete, for want of a River Type: a watercourse with no type may lie up to 10 m outside the red line (BMD-1109)",
 };
 
 /**
