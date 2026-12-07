@@ -25,6 +25,40 @@ const NO_FLAGS = [
   "service-template/valid/no-flags-baseline.gpkg",
 ];
 const FOOTPRINT = "service-template/valid/watercourse-footprint-baseline.gpkg";
+const EVERY_FLAG = "service-template/valid/every-orange-flag.gpkg";
+// Every post-intervention feature of the every-flag file and the flags it
+// saves: each flag, FLAG1 to FLAG10, on a Created or Enhanced habitat, and
+// none on a Retained one.
+const EVERY_FLAG_POST_INTERVENTION = {
+  "habitats H001": ["FLAG10"],
+  "habitats H002": [],
+  "habitats H003": ["FLAG8"],
+  "hedgerows HG001": ["FLAG5", "FLAG9"],
+  "hedgerows HG002": [],
+  "hedgerows HG004": ["FLAG1", "FLAG6"],
+  "hedgerows HG005a": [],
+  "hedgerows HG005b": ["FLAG1", "FLAG6"],
+  "watercourses R001": [],
+  "watercourses R002": ["FLAG5", "FLAG9"],
+  "watercourses R003": ["FLAG1", "FLAG6"],
+  "watercourses R004": [],
+  "watercourses R005": ["FLAG7"],
+  "watercourses R006": [],
+  "trees T002": ["FLAG7"],
+  "trees T003": ["FLAG4"],
+  "trees T004": [],
+  "trees T005": ["FLAG3", "FLAG9"],
+  "verticalHabitats V001": ["FLAG2"],
+  "verticalHabitats V002": ["FLAG5", "FLAG7", "FLAG9"],
+  "verticalHabitats V003": ["FLAG1", "FLAG6", "FLAG7"],
+};
+// The Retained habitats whose baseline habitat has a flag, which their own
+// page must not show.
+const RETAINED_OVER_FLAGGED_BASELINE = [
+  "habitats H002",
+  "watercourses R006",
+  "trees T004",
+];
 // The project document's layers, each a list of features.
 const LAYERS = [
   "habitats",
@@ -116,6 +150,34 @@ describe.skipIf(!installed)("the orange flag example files", () => {
         H002: flagsOf(flags, "baseline habitats H002"),
         H003: flagsOf(flags, "baseline habitats H003"),
       }).toEqual({ H001: [], H002: ["FLAG7"], H003: ["FLAG10"] });
+    },
+    UPLOAD_TIMEOUT,
+  );
+
+  it(
+    `${EVERY_FLAG} raises every flag on its post-intervention habitats, each where its README row says`,
+    async () => {
+      const flags = flagsByFeature((await upload(EVERY_FLAG)).project);
+      const postIntervention = flags.filter(([feature]) =>
+        feature.startsWith("postIntervention "),
+      );
+
+      expect(
+        Object.fromEntries(
+          postIntervention.map(([feature, codes]) => [
+            feature.replace("postIntervention ", ""),
+            codes,
+          ]),
+        ),
+      ).toEqual(EVERY_FLAG_POST_INTERVENTION);
+      expect(postIntervention).toHaveLength(
+        Object.keys(EVERY_FLAG_POST_INTERVENTION).length,
+      );
+      for (const feature of RETAINED_OVER_FLAGGED_BASELINE) {
+        expect(flagsOf(flags, `baseline ${feature}`), feature).toEqual([
+          "FLAG7",
+        ]);
+      }
     },
     UPLOAD_TIMEOUT,
   );
