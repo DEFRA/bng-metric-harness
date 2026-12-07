@@ -102,8 +102,11 @@ folder, checks that too:
 - `orange-flags.test.mjs`: `service-template/valid/no-flags.gpkg` and
   `no-flags-baseline.gpkg` save no orange flag on any feature, in either
   stage, and `watercourse-footprint-baseline.gpkg` saves the flags its README
-  row lists. A change to the flag rules that gave `no-flags.gpkg` a flag fails
-  here, rather than leaving a file whose name is wrong.
+  row lists. `every-orange-flag.gpkg` saves exactly the flags its README row
+  lists on each post-intervention habitat, FLAG1 to FLAG10 between them, and
+  none on a Retained one. A change to the flag rules that gave `no-flags.gpkg`
+  a flag, or moved one in `every-orange-flag.gpkg`, fails here, rather than
+  leaving a file whose name or README row is wrong.
 - `irreplaceable-habitat-and-tree.test.mjs`: the file holding an irreplaceable
   area habitat and tree is refused with one error that names both.
 
