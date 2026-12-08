@@ -136,6 +136,15 @@ or the service against it. The service assumes every LPA has published its
 LNRS (strategic significance Low or High only). Crown copyright, Open
 Government Licence v3.0.
 
+## Exploratory questions: the `bng-explore` skill
+
+**Load the `bng-explore` skill (`.claude/skills/bng-explore/`) before answering
+an exploratory question** about the service, a BMD ticket, the QGIS template or
+the metric: how something behaves, why it happens, what else an edit or a change
+affects, or which approach to take. It keeps the answer short, gives the side
+effects, and sets out the options, including the ones a ticket does not mention.
+It does not apply to a request to write code, a story or a paper.
+
 ## Not in scope for this repo
 
 - ❌ Docker/compose files (siblings own theirs)
