@@ -77,6 +77,13 @@ const REPLANTED_EDITS = [
     { geom: "geom" },
   ),
 ];
+const NO_HABITAT_TYPE_EDITS = [
+  setValues(
+    TREES_POST,
+    { "Proposed Rural or Urban Tree": null },
+    { [HABITAT_REF]: PLANTED_TREE },
+  ),
+];
 const IRREPLACEABLE_BLANK_EDITS = [TREES_BASELINE, TREES_POST].map((table) =>
   setValues(
     table,
@@ -226,6 +233,12 @@ function degradedTreeRecipes({ derived, accepted }) {
  */
 export function treeRecipes({ derived, accepted }) {
   return [
+    derived(
+      "incomplete/tree-created-no-habitat-type.gpkg",
+      `\`valid/default-site.gpkg\` with ${PLANTED_TREE}, a newly planted tree with no parent, given no Proposed Rural or Urban Tree: a Created tree with no habitat type`,
+      NO_HABITAT_TYPE_EDITS,
+      `${accepted}, ${PLANTED_TREE} saved Incomplete with no habitat type, its broad habitat still Individual trees`,
+    ),
     derived(
       "incomplete/tree-enhanced-not-better.gpkg",
       `\`valid/default-site.gpkg\` with ${ENHANCED_TREE}, a tree Enhanced from Moderate to Good, given a Proposed Condition of Moderate: an enhancement that does not improve its condition. The template's drop-down does not offer it, so it stands for a file edited outside QGIS`,
