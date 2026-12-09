@@ -105,6 +105,15 @@ const ENCROACHMENT_REDUCED = {
     "No Encroachment/ No Encroachment",
 };
 
+// No encroachment on R006's baseline, in both stages, so the proposed Major
+// and Moderate/ Minor it keeps are a worsening that outweighs its
+// re-meandering and its better condition: an enhancement with fewer units
+// than its baseline.
+const BASELINE_UNENCROACHED = {
+  "Baseline Encroachment into Watercourse": "No Encroachment",
+  [BASELINE_RIPARIAN]: "No Encroachment/ No Encroachment",
+};
+
 const NO_CONDITION_OR_TIMING = {
   "Proposed Condition": null,
   [ADVANCE_YEARS]: null,
@@ -242,6 +251,14 @@ function validRecipes({ derived, derivedFrom, accepted }) {
         ),
       ],
       accepted,
+    ),
+    derived(
+      "valid/watercourse-enhancement-unit-loss.gpkg",
+      `\`valid/default-site.gpkg\` with the Enhanced ${ENHANCED_CANAL}'s baseline given no encroachment, in both stages. Its re-meandering (128.6 m to 143.9 m) and better condition (Fairly Poor to Good) are outweighed by the Major and Moderate/ Minor encroachment it keeps, so its units are less than its baseline's: an enhancement with a unit loss`,
+      [WATERCOURSES_BASELINE, WATERCOURSES_POST].map((table) =>
+        setValues(table, BASELINE_UNENCROACHED, byRef(ENHANCED_CANAL)),
+      ),
+      `${accepted}, ${ENHANCED_CANAL} saved Complete with its units (0.69, against 0.77 on its baseline) and a watercourse enhancement unit loss error`,
     ),
   ];
 }
