@@ -15,6 +15,9 @@ const WORKBOOK = path.resolve(
   import.meta.dirname,
   "../../../example-files/permutations/intervention/hedgerow-created.xlsx",
 );
+// Reading a workbook can take five seconds on a CI runner, which is vitest's
+// default timeout, so the tests that read one are given longer.
+const WORKBOOK_TIMEOUT = 30_000;
 
 function run(outDir, ...args) {
   return spawnSync(process.execPath, [GEN_GPKG, "--outdir", outDir, ...args], {
@@ -167,43 +170,51 @@ describe("gen-gpkg --format bng-service", () => {
     expect(tenYears(flawed.advance)).toBe(tenYears(plain.advance) + 1);
   });
 
-  it("writes one file holding both stages from a workbook", () => {
-    const dir = outDir();
-    const result = run(dir, "--from", WORKBOOK, "--format", "bng-service");
-    expect(result.status).toBe(0);
-    const file = onlyFile(dir);
-    expect(path.basename(file)).toMatch(
-      /^hedgerow-created-bng-service-\d{8}-\d{4}-\d{2}\.gpkg$/,
-    );
-    expect(checkTemplateValues(file)).toEqual([]);
-    expect(count(file, "Area Habitats Baseline")).toBeGreaterThan(0);
-    expect(count(file, "Hedgerows Post-Intervention")).toBeGreaterThan(0);
-    const db = openGeoPackageReadonly(file);
-    expect(readVersionRecords(db)).toEqual([
-      { format: "bng-service", version: "1.0" },
-    ]);
-    db.close();
-  });
+  it(
+    "writes one file holding both stages from a workbook",
+    () => {
+      const dir = outDir();
+      const result = run(dir, "--from", WORKBOOK, "--format", "bng-service");
+      expect(result.status).toBe(0);
+      const file = onlyFile(dir);
+      expect(path.basename(file)).toMatch(
+        /^hedgerow-created-bng-service-\d{8}-\d{4}-\d{2}\.gpkg$/,
+      );
+      expect(checkTemplateValues(file)).toEqual([]);
+      expect(count(file, "Area Habitats Baseline")).toBeGreaterThan(0);
+      expect(count(file, "Hedgerows Post-Intervention")).toBeGreaterThan(0);
+      const db = openGeoPackageReadonly(file);
+      expect(readVersionRecords(db)).toEqual([
+        { format: "bng-service", version: "1.0" },
+      ]);
+      db.close();
+    },
+    WORKBOOK_TIMEOUT,
+  );
 
-  it("writes the baseline-stage file from a workbook", () => {
-    const dir = outDir();
-    const result = run(
-      dir,
-      "--from",
-      WORKBOOK,
-      "--format",
-      "bng-service",
-      "--stage",
-      "baseline",
-    );
-    expect(result.status).toBe(0);
-    const file = onlyFile(dir);
-    expect(path.basename(file)).toMatch(
-      /^hedgerow-created-bng-service-baseline-\d{8}-\d{4}-\d{2}\.gpkg$/,
-    );
-    expect(count(file, "Area Habitats Baseline")).toBeGreaterThan(0);
-    expect(count(file, "Hedgerows Post-Intervention")).toBe(0);
-  });
+  it(
+    "writes the baseline-stage file from a workbook",
+    () => {
+      const dir = outDir();
+      const result = run(
+        dir,
+        "--from",
+        WORKBOOK,
+        "--format",
+        "bng-service",
+        "--stage",
+        "baseline",
+      );
+      expect(result.status).toBe(0);
+      const file = onlyFile(dir);
+      expect(path.basename(file)).toMatch(
+        /^hedgerow-created-bng-service-baseline-\d{8}-\d{4}-\d{2}\.gpkg$/,
+      );
+      expect(count(file, "Area Habitats Baseline")).toBeGreaterThan(0);
+      expect(count(file, "Hedgerows Post-Intervention")).toBe(0);
+    },
+    WORKBOOK_TIMEOUT,
+  );
 
   it("writes one numbered file per run in a --count batch", () => {
     const dir = outDir();
@@ -398,14 +409,18 @@ describe("gen-gpkg with no --format", () => {
     expectBngServiceFile(file);
   });
 
-  it("writes a workbook's site in the BNG Service format", () => {
-    const dir = outDir();
-    const result = run(dir, "--from", WORKBOOK);
-    expect(result.status, result.stderr).toBe(0);
-    const file = onlyFile(dir);
-    expect(path.basename(file)).toMatch(
-      /^hedgerow-created-bng-service-\d{8}-\d{4}-\d{2}\.gpkg$/,
-    );
-    expectBngServiceFile(file);
-  });
+  it(
+    "writes a workbook's site in the BNG Service format",
+    () => {
+      const dir = outDir();
+      const result = run(dir, "--from", WORKBOOK);
+      expect(result.status, result.stderr).toBe(0);
+      const file = onlyFile(dir);
+      expect(path.basename(file)).toMatch(
+        /^hedgerow-created-bng-service-\d{8}-\d{4}-\d{2}\.gpkg$/,
+      );
+      expectBngServiceFile(file);
+    },
+    WORKBOOK_TIMEOUT,
+  );
 });
