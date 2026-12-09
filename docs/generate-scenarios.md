@@ -516,8 +516,9 @@ workbooks for download.
 
 The import timing scenarios retain their raw GeoPackage values. Their manifest
 contracts assert the saved timing and require null units with Incomplete status
-when required timing is missing or conflicting on Created/Enhanced habitats,
-including original Lost area replacements. Valid Lost area timing is retained
+when timing is conflicting or not a number on Created/Enhanced habitats,
+including original Lost area replacements. A blank advance or delay is 0 years
+(BMD-1207), so the habitat is Complete and priced. Valid Lost area timing is retained
 and priced. Retained habitats save redundant timing as null and calculate
 without timing credit. Lost linear features and trees remain absent from PI.
 
