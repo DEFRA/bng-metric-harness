@@ -37,6 +37,10 @@ function count(file, table) {
   }
 }
 
+// Building from a workbook takes close to vitest's default 5 seconds on a busy
+// machine or CI runner, so the tests that do it get longer.
+const SLOW = { timeout: 30_000 };
+
 describe("gen-gpkg --format bng-service", () => {
   let root;
   let n = 0;
@@ -167,7 +171,7 @@ describe("gen-gpkg --format bng-service", () => {
     expect(tenYears(flawed.advance)).toBe(tenYears(plain.advance) + 1);
   });
 
-  it("writes one file holding both stages from a workbook", () => {
+  it("writes one file holding both stages from a workbook", SLOW, () => {
     const dir = outDir();
     const result = run(dir, "--from", WORKBOOK, "--format", "bng-service");
     expect(result.status).toBe(0);
@@ -185,7 +189,7 @@ describe("gen-gpkg --format bng-service", () => {
     db.close();
   });
 
-  it("writes the baseline-stage file from a workbook", () => {
+  it("writes the baseline-stage file from a workbook", SLOW, () => {
     const dir = outDir();
     const result = run(
       dir,
@@ -398,7 +402,7 @@ describe("gen-gpkg with no --format", () => {
     expectBngServiceFile(file);
   });
 
-  it("writes a workbook's site in the BNG Service format", () => {
+  it("writes a workbook's site in the BNG Service format", SLOW, () => {
     const dir = outDir();
     const result = run(dir, "--from", WORKBOOK);
     expect(result.status, result.stderr).toBe(0);
