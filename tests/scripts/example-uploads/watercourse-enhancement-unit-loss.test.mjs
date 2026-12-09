@@ -87,20 +87,13 @@ describe.skipIf(!installed)(
       UPLOAD_TIMEOUT,
     );
 
-    // A backend that predates the rule saves no `enhancementUnitLoss` on any
-    // watercourse, which is not the same as finding no loss, so this skips
-    // on it. One that saves the field must set it on R006 alone.
+    // The backend saves `enhancementUnitLoss` on every post-intervention
+    // watercourse, so one with no field fails here as surely as a wrong value.
     it(
       `marks an enhancement unit loss on ${ENHANCED} and on no other watercourse`,
-      async (context) => {
+      async () => {
         const { postIntervention } = await project();
         const watercourses = postIntervention.watercourses ?? [];
-        context.skip(
-          watercourses.every(
-            (feature) => feature.enhancementUnitLoss === undefined,
-          ),
-          "the backend predates the watercourse enhancement unit loss rule",
-        );
 
         expect(
           Object.fromEntries(
