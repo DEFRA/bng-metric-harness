@@ -63,7 +63,7 @@
     "generate:service-template": "node scripts/gen-service-template.mjs"
   },
   "dependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.1.0"
   },
   "devDependencies": {
     "better-sqlite3": "^13.2.0",
