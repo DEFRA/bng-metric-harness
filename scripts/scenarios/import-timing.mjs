@@ -100,6 +100,12 @@ const BLANK_TIMING_YEARS = 0;
  * Independent input policy from BMD-1060, BMD-1070 and BMD-1207; no service
  * results. A blank advance or delay on a Created or Enhanced habitat is 0
  * years (BMD-1207), as the metric reads an empty cell.
+ *
+ * Not modelled: the service keeps a blank null on a Created or Enhanced row
+ * with no saved habitat type (none given, no broad habitat, or a type its
+ * broad habitat does not have; BMD-1207 AC4). No scenario has such a row. One
+ * that does needs that rule here first, or it will expect 0 where the service
+ * saves null.
  */
 export function metricTiming(
   retention,
