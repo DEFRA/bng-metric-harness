@@ -59,9 +59,11 @@ describe("Lost area saved-value contracts", () => {
     ["0", "4", 0, 4, "Complete"],
     ["30+", "0", 30, 0, "Complete"],
     ["2", "3", null, null, "Incomplete"],
-    [null, "0", null, 0, "Incomplete"],
-    ["0", null, 0, null, "Incomplete"],
-    [null, null, null, null, "Incomplete"],
+    // BMD-1207: a blank advance or delay is saved as 0.
+    [null, "0", 0, 0, "Complete"],
+    ["0", null, 0, 0, "Complete"],
+    [null, "4", 0, 4, "Complete"],
+    [null, null, 0, 0, "Complete"],
   ])(
     "asserts Lost area timing %j/%j and completeness",
     (advance, delay, advanceYears, delayYears, status) => {
@@ -109,13 +111,17 @@ describe("independent AC3-AC5 workbook timing inputs", () => {
     ["Enhanced", 0, 3, 0, 3],
     ["Created", 0, 0, 0, 0],
     ["Created", "30+", "0", 30, 0],
-    ["Created", null, 0, null, 0],
-    ["Enhanced", 0, null, 0, null],
-    ["Created", " ", "0", null, 0],
+    // BMD-1207: a blank advance or delay is 0 years; text is not.
+    ["Created", null, 0, 0, 0],
+    ["Enhanced", 0, null, 0, 0],
+    ["Created", " ", "0", 0, 0],
+    ["Created", null, 3, 0, 3],
+    ["Enhanced", 2, " ", 2, 0],
+    ["Created", "soon", 0, null, 0],
     ["Retained", 4, 0, 0, 0],
     ["Lost", 0, 4, 0, 4],
     ["Lost", 2, 3, null, null],
-    ["Lost", null, null, null, null],
+    ["Lost", null, null, 0, 0],
   ])(
     "%s timing %s/%s becomes %s/%s only in workbook inputs",
     (retention, advance, delay, a, d) => {

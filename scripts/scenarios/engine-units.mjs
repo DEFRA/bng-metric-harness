@@ -105,24 +105,12 @@ const DELAY = "Delay in starting habitat creation/years";
 const BNG_SERVICE_BASELINE = "Area Habitats Baseline";
 const BNG_SERVICE_POST = "Area Habitats Post-Intervention";
 
-const blank = (value) => value === null || value === undefined || value === "";
-
 /**
- * A BNG Service row's advance and delay years. The template blanks one of the
- * two while the other is above 0, so a blank beside a set value is 0; two
- * blanks stay blank, as incomplete.
+ * A row's advance and delay years as its file holds them, in either layout.
+ * metricTiming reads a blank as 0 (BMD-1207), which covers the BNG Service
+ * template blanking one of the two while the other is above 0.
  */
-function bngServiceTiming(row) {
-  const advance = row[ADVANCE];
-  const delay = row[DELAY];
-  if (blank(advance) && !blank(delay)) {
-    return ["0", delay];
-  }
-  if (blank(delay) && !blank(advance)) {
-    return [advance, "0"];
-  }
-  return [advance, delay];
-}
+const rowTiming = (row) => [row[ADVANCE], row[DELAY]];
 
 function tableExists(db, table) {
   return Boolean(
@@ -154,7 +142,7 @@ function readHabitats(file) {
           .map((row) => ({
             ...row,
             sizeHa: row.Area,
-            timing: bngServiceTiming(row),
+            timing: rowTiming(row),
           })),
       };
     }
@@ -164,7 +152,7 @@ function readHabitats(file) {
       .map((row) => ({
         ...row,
         sizeHa: row.Area / SQ_METRES_PER_HECTARE,
-        timing: [row[ADVANCE], row[DELAY]],
+        timing: rowTiming(row),
       }));
     return { baseline: rows, postIntervention: rows };
   } finally {

@@ -145,7 +145,7 @@ const BACKEND_OUTCOMES = {
   "degrade-watercourse-advance-not-encroachment":
     "saved as Incomplete, with its years created in advance cleared",
   "degrade-watercourse-encroachment-no-advance":
-    "saved as Incomplete, for want of years created in advance",
+    "accepted: its blank years created in advance are read as 0 (BMD-1207)",
   "untyped-watercourse-outside-at-limit":
     "saved as Incomplete, for want of a River Type: a watercourse with no type may lie up to 10 m outside the red line (BMD-1109)",
 };
@@ -286,6 +286,8 @@ const VALID = [
     ...flawFixture("valid", "tiny-gap"),
     expected: `${ACCEPTED}: the gap is below the AREA_SUM_MISMATCH tolerance`,
   },
+  // Saved Incomplete until BMD-1207 read a blank advance or delay as 0.
+  flawFixture("valid", "degrade-watercourse-encroachment-no-advance"),
 ];
 
 const SPATIAL = [
@@ -507,7 +509,6 @@ const LINEAGE = [
 const INCOMPLETE = [
   "advance-delay-both-set",
   "degrade-watercourse-advance-not-encroachment",
-  "degrade-watercourse-encroachment-no-advance",
 ].map((name) => flawFixture("incomplete", name));
 
 const VERSION = [

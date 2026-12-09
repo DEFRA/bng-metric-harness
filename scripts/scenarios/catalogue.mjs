@@ -103,8 +103,8 @@ const additions = [
   ),
   timingScenario(
     "null-timing-created-enhanced",
-    "Created and Enhanced: null timing stays null",
-    "AC4: both timing values are null on Created/Enhanced features in all four layers, the created area habitat recorded Lost as a replacement, as a legacy file records it. Import succeeds and preserves nulls.",
+    "Created and Enhanced: null timing is saved as 0",
+    "BMD-1207, which supersedes BMD-1060 AC4: both timing values are null on Created/Enhanced features in all four layers, the created area habitat recorded Lost as a replacement, as a legacy file records it. Import succeeds and saves both as 0, so each habitat is Complete and priced.",
     ["Created", "Enhanced"],
     null,
     null,
