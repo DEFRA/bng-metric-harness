@@ -109,6 +109,12 @@ folder, checks that too:
   leaving a file whose name or README row is wrong.
 - `irreplaceable-habitat-and-tree.test.mjs`: the file holding an irreplaceable
   area habitat and tree is refused with one error that names both.
+- `watercourse-enhancement-unit-loss.test.mjs`:
+  `service-template/valid/watercourse-enhancement-unit-loss.gpkg` saves its
+  Enhanced R006 Complete, with fewer units than its baseline (0.69 against
+  0.77, as its README row says), and marks an enhancement unit loss on R006
+  and on no other watercourse. A watercourse saved with no
+  `enhancementUnitLoss` fails it.
 
 ### Where it runs in CI
 
