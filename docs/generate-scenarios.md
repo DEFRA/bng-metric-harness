@@ -151,8 +151,9 @@ For every generated PI row, expected
 calculation inputs follow AC3/AC5 independently of the backend. Lost area
 replacements follow the Created rules: valid advance/delay values are retained
 and used for pricing. For Created/Enhanced rows, including Lost area replacements,
-conflicting positive values are both nulled; missing required timing also leaves
-the row unpriced under BMD-1070. Retained timing is redundant: it is saved null
+conflicting positive values are both nulled, which leaves the row unpriced under
+BMD-1070; a blank advance or delay is 0 years (BMD-1207), so the row is priced.
+Retained timing is redundant: it is saved null
 and pricing uses no advance/delay credit. Lost hedgerows, watercourses and trees
 remain absent from PI; their baseline loss remains. The GeoPackage keeps its raw
 values. Changes to the workbook inputs are recorded in `workbookTimingChanges`;

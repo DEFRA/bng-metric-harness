@@ -93,7 +93,14 @@ export function prepareImportTiming(file, cases = []) {
   }
 }
 
-/** Independent input policy from BMD-1060 and BMD-1070; no service results. */
+/** The years a blank advance or delay stands for on a Created or Enhanced habitat. */
+const BLANK_TIMING_YEARS = 0;
+
+/**
+ * Independent input policy from BMD-1060, BMD-1070 and BMD-1207; no service
+ * results. A blank advance or delay on a Created or Enhanced habitat is 0
+ * years (BMD-1207), as the metric reads an empty cell.
+ */
 export function metricTiming(
   retention,
   rawAdvance,
@@ -116,7 +123,7 @@ export function metricTiming(
 
 function timingValue(value) {
   if (value == null || String(value).trim() === "") {
-    return null;
+    return BLANK_TIMING_YEARS;
   }
   const numeric = Number.parseFloat(value);
   return Number.isFinite(numeric) ? numeric : null;

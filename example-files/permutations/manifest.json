@@ -14991,8 +14991,8 @@
     {
       "id": "null-timing-created-enhanced",
       "purpose": "import-timing",
-      "title": "Created and Enhanced: null timing stays null",
-      "description": "AC4: both timing values are null on Created/Enhanced features in all four layers, the created area habitat recorded Lost as a replacement, as a legacy file records it. Import succeeds and preserves nulls.",
+      "title": "Created and Enhanced: null timing is saved as 0",
+      "description": "BMD-1207, which supersedes BMD-1060 AC4: both timing values are null on Created/Enhanced features in all four layers, the created area habitat recorded Lost as a replacement, as a legacy file records it. Import succeeds and saves both as 0, so each habitat is Complete and priced.",
       "size": 2,
       "subject": {
         "layer": "Habitats",
@@ -15011,81 +15011,73 @@
             "layer": "habitats",
             "ref": "H001",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           },
           {
             "layer": "habitats",
             "ref": "H002",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           },
           {
             "layer": "hedgerows",
             "ref": "HG001",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           },
           {
             "layer": "hedgerows",
             "ref": "HG002",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           },
           {
             "layer": "watercourses",
             "ref": "R001",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           },
           {
             "layer": "watercourses",
             "ref": "R002",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           },
           {
             "layer": "trees",
             "ref": "T001",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           },
           {
             "layer": "trees",
             "ref": "T002",
             "proposed": {
-              "advanceYears": null,
-              "delayYears": null
+              "advanceYears": 0,
+              "delayYears": 0
             },
-            "status": "Incomplete",
-            "units": null
+            "status": "Complete"
           }
         ]
       },
@@ -15104,129 +15096,7 @@
           "passed": true
         }
       ],
-      "workbookTimingChanges": [
-        {
-          "sheet": "habitatCreation",
-          "reference": "H001",
-          "retention": "Lost",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "reference": "H002",
-          "retention": "Enhanced",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        },
-        {
-          "sheet": "hedgerowCreation",
-          "reference": "HG001",
-          "retention": "Created",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        },
-        {
-          "sheet": "hedgerowEnhancement",
-          "reference": "HG002",
-          "retention": "Enhanced",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        },
-        {
-          "sheet": "watercourseCreation",
-          "reference": "R001",
-          "retention": "Created",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        },
-        {
-          "sheet": "watercourseEnhancement",
-          "reference": "R002",
-          "retention": "Enhanced",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        },
-        {
-          "sheet": "habitatCreation",
-          "reference": "T001",
-          "retention": "Created",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "reference": "T002",
-          "retention": "Enhanced",
-          "raw": {
-            "advanceYears": null,
-            "delayYears": null
-          },
-          "metric": {
-            "advanceYears": null,
-            "delayYears": null,
-            "condition": null
-          },
-          "excludedFromCalculation": true
-        }
-      ],
-      "workbookSource": "9c7ca9ed05e77fcc78e48e02e02e474b2d167b976d8bb6adf34062d520538955",
+      "workbookSource": "11c817aaad164562a5f6c58229e0cb05b7b1b332f61287c67018402070269d2d",
       "inputRows": {
         "habitatBaseline": 3,
         "habitatCreation": 2,
@@ -15239,200 +15109,6 @@
         "watercourseEnhancement": 1
       },
       "rejectedInputs": [],
-      "projectedInputs": [
-        {
-          "sheet": "habitatCreation",
-          "index": 0,
-          "reference": "H001",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatCreation",
-          "index": 0,
-          "reference": "H001",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatCreation",
-          "index": 0,
-          "reference": "H001",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatCreation",
-          "index": 1,
-          "reference": "T001",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatCreation",
-          "index": 1,
-          "reference": "T001",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatCreation",
-          "index": 1,
-          "reference": "T001",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "index": 0,
-          "reference": "H002",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "index": 0,
-          "reference": "H002",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "index": 0,
-          "reference": "H002",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "index": 1,
-          "reference": "T002",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "index": 1,
-          "reference": "T002",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "habitatEnhancement",
-          "index": 1,
-          "reference": "T002",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "hedgerowCreation",
-          "index": 0,
-          "reference": "HG001",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "hedgerowCreation",
-          "index": 0,
-          "reference": "HG001",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "hedgerowCreation",
-          "index": 0,
-          "reference": "HG001",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "hedgerowEnhancement",
-          "index": 0,
-          "reference": "HG002",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "hedgerowEnhancement",
-          "index": 0,
-          "reference": "HG002",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "hedgerowEnhancement",
-          "index": 0,
-          "reference": "HG002",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "watercourseCreation",
-          "index": 0,
-          "reference": "R001",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "watercourseCreation",
-          "index": 0,
-          "reference": "R001",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "watercourseCreation",
-          "index": 0,
-          "reference": "R001",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "watercourseEnhancement",
-          "index": 0,
-          "reference": "R002",
-          "field": "condition",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "watercourseEnhancement",
-          "index": 0,
-          "reference": "R002",
-          "field": "advanceYears",
-          "value": null,
-          "problem": "missing"
-        },
-        {
-          "sheet": "watercourseEnhancement",
-          "index": 0,
-          "reference": "R002",
-          "field": "delayYears",
-          "value": null,
-          "problem": "missing"
-        }
-      ],
       "notes": [],
       "metric": {
         "headline": {
@@ -15442,24 +15118,24 @@
             "watercourse": 2.58282517673223
           },
           "postInterventionUnits": {
-            "area": 0,
-            "hedgerow": 1.22653517550813,
-            "watercourse": 0
+            "area": 289.996667677445,
+            "hedgerow": 4.58074653346522,
+            "watercourse": 5.07020537835653
           },
           "netUnitChange": {
-            "area": -237.303801308369,
-            "hedgerow": -0.449311022727499,
-            "watercourse": -2.58282517673223
+            "area": 52.692866369076,
+            "hedgerow": 2.9049003352296,
+            "watercourse": 2.4873802016243
           },
           "netPercentChange": {
-            "area": -1,
-            "hedgerow": -0.268109939444649,
-            "watercourse": -1
+            "area": 0.222048134410638,
+            "hedgerow": 1.73339315880416,
+            "watercourse": 0.963046289014157
           },
           "netGainMessage": {
-            "area": "On-site net gain is less than target set ⚠",
-            "hedgerow": "On-site net gain is less than target set ⚠",
-            "watercourse": "On-site net gain is less than target set ⚠"
+            "area": null,
+            "hedgerow": null,
+            "watercourse": null
           },
           "unitsRequired": {
             "area": 261.034181439206,
@@ -15467,12 +15143,12 @@
             "watercourse": 2.84110769440545
           },
           "unitDeficit": {
-            "area": 261.034181439206,
-            "hedgerow": 0.616895642551062,
-            "watercourse": 2.84110769440545
+            "area": 0,
+            "hedgerow": 0,
+            "watercourse": 0
           },
           "target": 0.1,
-          "tradingRulesSatisfied": "No - Check Trading Summaries ▲",
+          "tradingRulesSatisfied": "Yes ✓",
           "messages": [
             "Input errors/rule breaks present in metric ▲"
           ]
@@ -15489,11 +15165,11 @@
             },
             {
               "distinctiveness": "Medium",
-              "satisfied": "No ▲"
+              "satisfied": "Yes ✓"
             },
             {
               "distinctiveness": "Low",
-              "satisfied": "No ▲"
+              "satisfied": "Yes ✓"
             }
           ],
           "hedgerow": [
@@ -15511,7 +15187,7 @@
             },
             {
               "distinctiveness": "Low",
-              "satisfied": "No ▲"
+              "satisfied": "Yes ✓"
             },
             {
               "distinctiveness": "Very Low",
@@ -15529,7 +15205,7 @@
             },
             {
               "distinctiveness": "Medium",
-              "satisfied": "No ▲"
+              "satisfied": "Yes ✓"
             },
             {
               "distinctiveness": "Low",
@@ -15538,97 +15214,10 @@
           ]
         },
         "corrected": {
-          "areaCumulativeSurplus": -237.271001308369
+          "areaCumulativeSurplus": 52.6928663690761
         },
-        "sheetWarnings": [
-          {
-            "sheet": "habitatBaseline",
-            "cell": "L5",
-            "message": "No - check trading summaries ▲"
-          },
-          {
-            "sheet": "habitatCreation",
-            "cell": "K5",
-            "message": "No - check trading summaries ▲"
-          },
-          {
-            "sheet": "habitatEnhancement",
-            "cell": "T5",
-            "message": "No - check trading summaries ▲"
-          },
-          {
-            "sheet": "hedgerowBaseline",
-            "cell": "J5",
-            "message": "No - check trading summary ▲"
-          },
-          {
-            "sheet": "hedgerowCreation",
-            "cell": "I5",
-            "message": "No - check trading summary ▲"
-          },
-          {
-            "sheet": "hedgerowEnhancement",
-            "cell": "O5",
-            "message": "No - check trading summary ▲"
-          },
-          {
-            "sheet": "watercourseBaseline",
-            "cell": "I5",
-            "message": "No - check trading summary ▲"
-          },
-          {
-            "sheet": "watercourseCreation",
-            "cell": "M6",
-            "message": "No - check trading summary ▲"
-          },
-          {
-            "sheet": "watercourseEnhancement",
-            "cell": "P5",
-            "message": "No - check trading summary ▲"
-          }
-        ],
-        "rowWarnings": [
-          {
-            "sheet": "habitatCreation",
-            "reference": "H001",
-            "message": "Check details - Is there evidence that habitat has reached target condition? ⚠",
-            "cells": [
-              "R11"
-            ]
-          },
-          {
-            "sheet": "habitatCreation",
-            "reference": "H001",
-            "message": "Low Difficulty - only applicable if all habitat created before losses ⚠",
-            "cells": [
-              "V11"
-            ]
-          },
-          {
-            "sheet": "habitatCreation",
-            "reference": "T001",
-            "message": "Check details - Is there evidence that habitat has reached target condition? ⚠",
-            "cells": [
-              "R12"
-            ]
-          },
-          {
-            "sheet": "habitatCreation",
-            "reference": "T001",
-            "message": "Low Difficulty - only applicable if all habitat created before losses ⚠",
-            "cells": [
-              "V12"
-            ]
-          },
-          {
-            "sheet": "hedgerowEnhancement",
-            "reference": "HG002",
-            "message": "Check details - Is there evidence that habitat has reached target condition? ⚠",
-            "cells": [
-              "AA12"
-            ]
-          }
-        ]
+        "sheetWarnings": [],
+        "rowWarnings": []
       }
     },
     {

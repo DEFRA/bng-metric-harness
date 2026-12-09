@@ -110,7 +110,7 @@ const blank = (value) => value === null || value === undefined || value === "";
 /**
  * A BNG Service row's advance and delay years. The template blanks one of the
  * two while the other is above 0, so a blank beside a set value is 0; two
- * blanks stay blank, as incomplete.
+ * blanks stay blank here, and metricTiming reads each as 0 (BMD-1207).
  */
 function bngServiceTiming(row) {
   const advance = row[ADVANCE];
