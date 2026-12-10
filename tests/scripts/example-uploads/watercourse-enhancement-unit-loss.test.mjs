@@ -3,7 +3,9 @@
 // less than its baseline's, so this uploads it through the backend's code and
 // checks what R006 saves: a change to the encroachment multipliers that made
 // R006 gain units, or to the rule that marks the loss, would otherwise leave a
-// file whose name is wrong.
+// file whose name is wrong. Beside it, R004 is an Enhanced watercourse that
+// gains units, so the file also shows the error left off an enhancement with
+// no loss.
 //
 // Like the upload test, it needs an installed backend beside the harness (or
 // BNG_BACKEND_DIR), and skips without one, unless REQUIRE_BACKEND is "true".
@@ -23,10 +25,15 @@ import { uploadExampleFile } from "../../../scripts/example-uploads/upload-examp
 
 const FILE = "service-template/valid/watercourse-enhancement-unit-loss.gpkg";
 const ENHANCED = "R006";
+const ENHANCED_WITHOUT_LOSS = "R004";
+const ENHANCED_CATEGORY = "Enhanced";
+const STANDARD_ENHANCEMENT = "Standard Enhancement";
 const COMPLETE = "Complete";
-// R006's units, as its README row gives them, to two decimal places.
+// R006's and R004's units, as the README row gives them, to two decimal places.
 const BASELINE_UNITS = 0.77;
 const POST_INTERVENTION_UNITS = 0.69;
+const WITHOUT_LOSS_BASELINE_UNITS = 0.66;
+const WITHOUT_LOSS_POST_INTERVENTION_UNITS = 0.87;
 const DECIMAL_PLACES = 2;
 const UPLOAD_TIMEOUT = 60_000;
 const REQUIRE_BACKEND = process.env.REQUIRE_BACKEND === "true";
@@ -83,6 +90,53 @@ describe.skipIf(!installed)(
           POST_INTERVENTION_UNITS,
           DECIMAL_PLACES,
         );
+      },
+      UPLOAD_TIMEOUT,
+    );
+
+    it(
+      `saves ${ENHANCED_WITHOUT_LOSS} Enhanced and Complete, with more units than its baseline`,
+      async () => {
+        const { baseline, postIntervention } = await project();
+        const before = watercourse(baseline, ENHANCED_WITHOUT_LOSS);
+        const after = watercourse(postIntervention, ENHANCED_WITHOUT_LOSS);
+
+        expect(after.retentionCategory).toBe(ENHANCED_CATEGORY);
+        expect(after.properties["Enhancement Type"]).toBe(STANDARD_ENHANCEMENT);
+        expect(after.status).toBe(COMPLETE);
+        expect(after.units).toBeGreaterThan(before.units);
+        expect(before.units).toBeCloseTo(
+          WITHOUT_LOSS_BASELINE_UNITS,
+          DECIMAL_PLACES,
+        );
+        expect(after.units).toBeCloseTo(
+          WITHOUT_LOSS_POST_INTERVENTION_UNITS,
+          DECIMAL_PLACES,
+        );
+      },
+      UPLOAD_TIMEOUT,
+    );
+
+    // The recipe sets R004's proposed encroachment to its baseline's in
+    // valid/default-site.gpkg by value, so a change to that baseline fails
+    // here rather than leaving the README's "at its baseline's encroachment"
+    // wrong.
+    it(
+      `saves ${ENHANCED_WITHOUT_LOSS} with its baseline's encroachment`,
+      async () => {
+        const { postIntervention } = await project();
+        const { baseline, proposed } = watercourse(
+          postIntervention,
+          ENHANCED_WITHOUT_LOSS,
+        );
+
+        expect({
+          watercourse: proposed.watercourseEncroachment,
+          riparian: proposed.riparianEncroachment,
+        }).toEqual({
+          watercourse: baseline.watercourseEncroachment,
+          riparian: baseline.riparianEncroachment,
+        });
       },
       UPLOAD_TIMEOUT,
     );
