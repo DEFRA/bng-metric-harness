@@ -114,6 +114,21 @@ const BASELINE_UNENCROACHED = {
   [BASELINE_RIPARIAN]: "No Encroachment/ No Encroachment",
 };
 
+// The Created ditch R004 made a second Enhanced watercourse, beside the one
+// that loses units: enhanced in place from Fairly Poor to Moderate, at the
+// length and encroachment of its baseline, so it gains units and saves no
+// unit loss error.
+const ENHANCED_WITHOUT_LOSS = {
+  [RETENTION]: "Enhanced",
+  "Proposed Condition": "Moderate",
+  "Proposed Encroachment into Watercourse": "No Encroachment",
+  "Proposed Encroachment into riparian zone": "Moderate/ Moderate",
+  "Enhancement Type": "Standard Enhancement",
+  [ADVANCE_YEARS]: "0",
+  [DELAY_YEARS]: "0",
+  [COMMENT]: "Enhanced in place: better condition, encroachment unchanged",
+};
+
 const NO_CONDITION_OR_TIMING = {
   "Proposed Condition": null,
   [ADVANCE_YEARS]: null,
@@ -254,11 +269,18 @@ function validRecipes({ derived, derivedFrom, accepted }) {
     ),
     derived(
       "valid/watercourse-enhancement-unit-loss.gpkg",
-      `\`valid/default-site.gpkg\` with the Enhanced ${ENHANCED_CANAL}'s baseline given no encroachment, in both stages. Its re-meandering (128.6 m to 143.9 m) and better condition (Fairly Poor to Good) are outweighed by the Major and Moderate/ Minor encroachment it keeps, so its units are less than its baseline's: an enhancement with a unit loss`,
-      [WATERCOURSES_BASELINE, WATERCOURSES_POST].map((table) =>
-        setValues(table, BASELINE_UNENCROACHED, byRef(ENHANCED_CANAL)),
-      ),
-      `${accepted}, ${ENHANCED_CANAL} saved Complete with its units (0.69, against 0.77 on its baseline) and a watercourse enhancement unit loss error`,
+      `\`valid/default-site.gpkg\` with the Enhanced ${ENHANCED_CANAL}'s baseline given no encroachment, in both stages. Its re-meandering (128.6 m to 143.9 m) and better condition (Fairly Poor to Good) are outweighed by the Major and Moderate/ Minor encroachment it keeps, so its units are less than its baseline's: an enhancement with a unit loss. Beside it, the ditch ${CREATED_DITCH} is Enhanced with no loss: from Fairly Poor to Moderate, at its baseline's length and encroachment`,
+      [
+        ...[WATERCOURSES_BASELINE, WATERCOURSES_POST].map((table) =>
+          setValues(table, BASELINE_UNENCROACHED, byRef(ENHANCED_CANAL)),
+        ),
+        setValues(
+          WATERCOURSES_POST,
+          ENHANCED_WITHOUT_LOSS,
+          byRef(CREATED_DITCH),
+        ),
+      ],
+      `${accepted}, ${ENHANCED_CANAL} saved Complete with its units (0.69, against 0.77 on its baseline) and a watercourse enhancement unit loss error; ${CREATED_DITCH} saved Complete with more units than its baseline and no error`,
     ),
   ];
 }

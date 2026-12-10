@@ -113,8 +113,8 @@ folder, checks that too:
   `service-template/valid/watercourse-enhancement-unit-loss.gpkg` saves its
   Enhanced R006 Complete, with fewer units than its baseline (0.69 against
   0.77, as its README row says), and marks an enhancement unit loss on R006
-  and on no other watercourse. A watercourse saved with no
-  `enhancementUnitLoss` fails it.
+  and on no other watercourse, the Enhanced R004 included, which gains units.
+  A watercourse saved with no `enhancementUnitLoss` fails it.
 
 ### Where it runs in CI
 

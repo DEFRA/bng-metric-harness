@@ -3,7 +3,9 @@
 // less than its baseline's, so this uploads it through the backend's code and
 // checks what R006 saves: a change to the encroachment multipliers that made
 // R006 gain units, or to the rule that marks the loss, would otherwise leave a
-// file whose name is wrong.
+// file whose name is wrong. Beside it, R004 is an Enhanced watercourse that
+// gains units, so the file also shows the error left off an enhancement with
+// no loss.
 //
 // Like the upload test, it needs an installed backend beside the harness (or
 // BNG_BACKEND_DIR), and skips without one, unless REQUIRE_BACKEND is "true".
@@ -23,6 +25,8 @@ import { uploadExampleFile } from "../../../scripts/example-uploads/upload-examp
 
 const FILE = "service-template/valid/watercourse-enhancement-unit-loss.gpkg";
 const ENHANCED = "R006";
+const ENHANCED_WITHOUT_LOSS = "R004";
+const ENHANCED_CATEGORY = "Enhanced";
 const COMPLETE = "Complete";
 // R006's units, as its README row gives them, to two decimal places.
 const BASELINE_UNITS = 0.77;
@@ -83,6 +87,20 @@ describe.skipIf(!installed)(
           POST_INTERVENTION_UNITS,
           DECIMAL_PLACES,
         );
+      },
+      UPLOAD_TIMEOUT,
+    );
+
+    it(
+      `saves ${ENHANCED_WITHOUT_LOSS} Enhanced and Complete, with more units than its baseline`,
+      async () => {
+        const { baseline, postIntervention } = await project();
+        const before = watercourse(baseline, ENHANCED_WITHOUT_LOSS);
+        const after = watercourse(postIntervention, ENHANCED_WITHOUT_LOSS);
+
+        expect(after.retentionCategory).toBe(ENHANCED_CATEGORY);
+        expect(after.status).toBe(COMPLETE);
+        expect(after.units).toBeGreaterThan(before.units);
       },
       UPLOAD_TIMEOUT,
     );
