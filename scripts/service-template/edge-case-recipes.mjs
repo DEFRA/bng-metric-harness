@@ -359,22 +359,45 @@ const SIGNIFICANCE_BLANK = [
   ["tree", TREES_POST, ENHANCED_TREE, "tree"],
 ];
 
+// The split-parcel site's H008: a Retained part a, a part b Enhanced in its
+// own type, and a part c lost to development. Its Enhanced part is the one
+// an incomplete enhancement leaves beside a loss, as the default site's
+// Enhanced area habitats are each enhanced whole.
+const SPLIT_PARCEL_SITE = "valid/retained-enhanced-lost-parcels.gpkg";
+const SPLIT_PARCEL = "H008";
+const SPLIT_ENHANCED_PART = `${SPLIT_PARCEL}b`;
+
 /** Files the service saves Incomplete for want of a proposed significance. */
-function significanceBlankRecipes({ derived }) {
-  return SIGNIFICANCE_BLANK.map(([name, table, ref, feature]) =>
-    derived(
-      `incomplete/${name}-enhanced-significance-blank.gpkg`,
-      `\`valid/default-site.gpkg\` with the Enhanced ${ref}'s Proposed Strategic Significance left blank`,
+function significanceBlankRecipes({ derived, derivedFrom }) {
+  return [
+    ...SIGNIFICANCE_BLANK.map(([name, table, ref, feature]) =>
+      derived(
+        `incomplete/${name}-enhanced-significance-blank.gpkg`,
+        `\`valid/default-site.gpkg\` with the Enhanced ${ref}'s Proposed Strategic Significance left blank`,
+        [
+          setValues(
+            table,
+            { "Proposed Strategic Significance": null },
+            byRef(ref),
+          ),
+        ],
+        `saved as Incomplete: the ${feature}`,
+      ),
+    ),
+    derivedFrom(
+      SPLIT_PARCEL_SITE,
+      "incomplete/split-parcel-enhanced-significance-blank.gpkg",
+      `\`${SPLIT_PARCEL_SITE}\` with ${SPLIT_PARCEL}'s Enhanced part ${SPLIT_ENHANCED_PART} given no Proposed Strategic Significance, beside its Retained part ${SPLIT_PARCEL}a and its part ${SPLIT_PARCEL}c lost to development: a baseline habitat partly lost whose enhancement cannot be priced`,
       [
         setValues(
-          table,
+          AREA_POST,
           { "Proposed Strategic Significance": null },
-          byRef(ref),
+          byRef(SPLIT_ENHANCED_PART),
         ),
       ],
-      `saved as Incomplete: the ${feature}`,
+      `saved as Incomplete: ${SPLIT_ENHANCED_PART}`,
     ),
-  );
+  ];
 }
 
 /** Files the service refuses for a Habitat Ref or a Comment. */
