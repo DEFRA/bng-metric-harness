@@ -69,7 +69,7 @@
     "better-sqlite3": "^13.2.0",
     "bng-library": "github:DEFRA/bng-library#f292646628e255e3630aa7d77e5f75b7361d2726",
     "husky": "9.1.7",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.5.1",
     "likec4": "^1.61.1",
     "remark-parse": "^11.0.0",
     "remark-stringify": "^11.0.0",
