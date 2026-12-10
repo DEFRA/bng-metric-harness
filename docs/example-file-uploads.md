@@ -116,6 +116,13 @@ folder, checks that too:
   and on no other watercourse, the Enhanced R004 included, which gains units
   (0.87 against 0.66) at its baseline's encroachment. A watercourse saved with
   no `enhancementUnitLoss` fails it.
+- `watercourse-encroachment-no-advance.test.mjs`:
+  `service-template/valid/degrade-watercourse-encroachment-no-advance.gpkg`
+  saves its Created R004, a watercourse whose only change is more encroachment,
+  with years in advance and delay of 0 where the file leaves both blank, and
+  saves it Complete, with units (BMD-1207). The file was in `incomplete/` until
+  then; both folders expect "accepted", so only this test fails if the blank
+  is saved as null again.
 
 ### Where it runs in CI
 
