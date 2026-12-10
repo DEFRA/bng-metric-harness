@@ -48,6 +48,8 @@ const LOST_DITCH = "R002";
 const CREATED_CULVERT = "R003";
 const CREATED_DITCH = "R004";
 const ENHANCED_CANAL = "R006";
+// The same ditch, in the unit loss file, where it is Enhanced and not Created.
+const ENHANCED_DITCH = CREATED_DITCH;
 const RETAINED_DITCH = "R007";
 const ENHANCED_TREE = "T013";
 const ENHANCED_GREEN_WALL = "V002";
@@ -117,7 +119,8 @@ const BASELINE_UNENCROACHED = {
 // The Created ditch R004 made a second Enhanced watercourse, beside the one
 // that loses units: enhanced in place from Fairly Poor to Moderate, at the
 // length and encroachment of its baseline, so it gains units and saves no
-// unit loss error.
+// unit loss error. The encroachment repeats R004's baseline in
+// valid/default-site.gpkg; the file's test fails if the two part.
 const ENHANCED_WITHOUT_LOSS = {
   [RETENTION]: "Enhanced",
   "Proposed Condition": "Moderate",
@@ -269,7 +272,7 @@ function validRecipes({ derived, derivedFrom, accepted }) {
     ),
     derived(
       "valid/watercourse-enhancement-unit-loss.gpkg",
-      `\`valid/default-site.gpkg\` with the Enhanced ${ENHANCED_CANAL}'s baseline given no encroachment, in both stages. Its re-meandering (128.6 m to 143.9 m) and better condition (Fairly Poor to Good) are outweighed by the Major and Moderate/ Minor encroachment it keeps, so its units are less than its baseline's: an enhancement with a unit loss. Beside it, the ditch ${CREATED_DITCH} is Enhanced with no loss: from Fairly Poor to Moderate, at its baseline's length and encroachment`,
+      `\`valid/default-site.gpkg\` with the Enhanced ${ENHANCED_CANAL}'s baseline given no encroachment, in both stages. Its re-meandering (128.6 m to 143.9 m) and better condition (Fairly Poor to Good) are outweighed by the Major and Moderate/ Minor encroachment it keeps, so its units are less than its baseline's: an enhancement with a unit loss. Beside it, the ditch ${ENHANCED_DITCH} is Enhanced with no loss: from Fairly Poor to Moderate, at its baseline's length and encroachment`,
       [
         ...[WATERCOURSES_BASELINE, WATERCOURSES_POST].map((table) =>
           setValues(table, BASELINE_UNENCROACHED, byRef(ENHANCED_CANAL)),
@@ -277,10 +280,10 @@ function validRecipes({ derived, derivedFrom, accepted }) {
         setValues(
           WATERCOURSES_POST,
           ENHANCED_WITHOUT_LOSS,
-          byRef(CREATED_DITCH),
+          byRef(ENHANCED_DITCH),
         ),
       ],
-      `${accepted}, ${ENHANCED_CANAL} saved Complete with its units (0.69, against 0.77 on its baseline) and a watercourse enhancement unit loss error; ${CREATED_DITCH} saved Complete with more units than its baseline and no error`,
+      `${accepted}, ${ENHANCED_CANAL} saved Complete with its units (0.69, against 0.77 on its baseline) and a watercourse enhancement unit loss error; ${ENHANCED_DITCH} saved Complete with more units than its baseline (0.87, against 0.66) and no error`,
     ),
   ];
 }
