@@ -1,0 +1,141 @@
+{
+  "version": 2,
+  "workspace": {
+    "name": "BNG",
+    "repos": [
+      "defra/bng-library",
+      "defra/bng-metric-backend",
+      "defra/bng-metric-digital-prototype",
+      "defra/bng-metric-docs",
+      "defra/bng-metric-frontend",
+      "defra/bng-metric-harness",
+      "defra/bng-metric-journey-tests",
+      "defra/bng-metric-template",
+      "defra/bng-perf-tests",
+      {
+        "repo": "defra/cdp-app-config",
+        "external": true
+      }
+    ]
+  },
+  "auto_review": {
+    "enabled": true,
+    "auto_fix": false,
+    "diagrams": false,
+    "story_checks_all_repos": true
+  },
+  "auto_post": {
+    "enabled": true,
+    "scope": "all",
+    "kinds": {
+      "blockers": true,
+      "warnings": true,
+      "nits": true,
+      "questions": true,
+      "ci_failures": true,
+      "story_gaps": true,
+      "sonar": true,
+      "not_asked_for": false
+    },
+    "auto_verdict": true,
+    "resolve_own_threads": true,
+    "approve_impact": {
+      "high": true,
+      "medium": true,
+      "low": true
+    },
+    "approve_leftovers": "nits"
+  },
+  "auto_fix": {
+    "include": {
+      "conflicts": true,
+      "findings": true,
+      "earlier_findings": true,
+      "judged_threads": true,
+      "untouched_threads": true,
+      "ci_failures": true,
+      "sonar": true,
+      "style_bots": true
+    },
+    "auto_push": true
+  },
+  "dependencies": {
+    "auto_merge": true,
+    "auto_approve": true,
+    "resolve_conflicts": true,
+    "ai_fix": true,
+    "max_level": "minor",
+    "security_only": false,
+    "ecosystems": null,
+    "trusted_bots": [
+      "dependabot[bot]"
+    ]
+  },
+  "tracker": {
+    "kind": "jira",
+    "site": "https://eaflood.atlassian.net",
+    "project_keys": [
+      "BMD"
+    ],
+    "match_scope": "title_branch"
+  },
+  "related_repos": {
+    "defra/bng-library": [
+      "defra/bng-metric-backend",
+      "defra/bng-metric-harness",
+      "defra/bng-metric-journey-tests",
+      "defra/bng-metric-template"
+    ],
+    "defra/bng-metric-backend": [
+      "defra/bng-metric-frontend",
+      "defra/bng-metric-harness",
+      "defra/bng-metric-journey-tests",
+      "defra/bng-metric-template",
+      "defra/bng-perf-tests"
+    ],
+    "defra/bng-metric-frontend": [
+      "defra/bng-metric-harness",
+      "defra/bng-metric-journey-tests",
+      "defra/bng-metric-template",
+      "defra/bng-perf-tests"
+    ]
+  },
+  "reporting": {
+    "working_hours": {
+      "time_zone": "Europe/London"
+    },
+    "chronology": "people_bots",
+    "sprint": {
+      "cadence_days": 14,
+      "start_date": "2026-09-02T00:00:00.000Z"
+    },
+    "comparison": "rolling_14"
+  },
+  "reference_docs": {
+    "in_review": false
+  },
+  "bots": [
+    {
+      "login": "copilot-pull-request-reviewer",
+      "monthly_usd": 45.5,
+      "cost_model": "flat"
+    },
+    {
+      "login": "github-actions[bot]",
+      "automated": true,
+      "role": "housekeeping",
+      "kind": "in_house",
+      "label": "Version Checker"
+    },
+    {
+      "login": "github-advanced-security",
+      "kind": "in_house",
+      "label": "github-advanced-security"
+    },
+    {
+      "login": "gopherbot",
+      "kind": "in_house",
+      "label": "GopherBot"
+    }
+  ]
+}
