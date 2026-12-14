@@ -206,6 +206,10 @@ the service's figure (bng-library `calculateAreaHabitatTradingRules`,
 `low.cumulativeAvailability`). `manifest.json` reports the corrected figure as
 `corrected.areaCumulativeSurplus`.
 
+The spreadsheet a customer downloads from their project isn't corrected, so
+there the metric's answer shows. What a user sees as a result, and when, is in
+[Differences from the metric](differences-from-the-metric.md).
+
 `trading-low-deficit-covered-beside-medium-deficit` is the scenario the bug
 decides. With the correction the metric reports its area Low rule met, as the
 service does. The published formula reports it breached. That was checked
