@@ -413,7 +413,10 @@ against the BNG Service file, in `unexplained.mjs`:
   BMD-1073 is to refuse it.
 
 `scripts/metric-comparison/unexplained.mjs` decides which differences have a
-known explanation. A difference is explained when:
+known explanation. What a user sees as a result of each kind of known
+difference, and why, is in
+[Differences from the metric](differences-from-the-metric.md). A difference is
+explained when:
 
 | Difference | Explained when |
 | --- | --- |
