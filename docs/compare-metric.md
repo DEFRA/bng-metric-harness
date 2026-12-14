@@ -509,7 +509,8 @@ today reports different counts (one change is described after the list):
 - `invalid-area-advance-and-delay` and `invalid-tree-advance-and-delay` are
   refused by the service, as expected.
 - The other 17 scenarios built on invalid data are accepted by the service. They
-  are reported as "Accepted, though its data is invalid". One is listed in
+  were reported as "Accepted, though its data is invalid"; the reports now give
+  each one's reason instead, as described above. One is listed in
   `VALIDATION_GAPS`, because the service does not make the check:
   `invalid-watercourse-encroachment-worsened`. Sixteen are listed in
   `INCOMPLETE_FEATURES`, because the service accepts them by design:

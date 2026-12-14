@@ -28,6 +28,11 @@
  * Anything else fails: a figure that differs for no known reason, a figure
  * one side has and the other does not, a valid scenario the service refuses,
  * an import that crashes, and a workbook that cannot be read.
+ *
+ * The same two tables say how the reports show an invalid scenario the
+ * service accepts: withAcceptedInvalidReasons gives one VALIDATION_GAPS or
+ * INCOMPLETE_FEATURES names its reason, unless something in it is
+ * unexplained, so only the rest keep the reports' red cross.
  */
 
 import {
