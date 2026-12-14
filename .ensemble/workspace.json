@@ -57,13 +57,13 @@
       "sonar": true,
       "style_bots": true
     },
-    "auto_push": true
+    "auto_push": false
   },
   "dependencies": {
     "auto_merge": true,
     "auto_approve": true,
     "resolve_conflicts": true,
-    "ai_fix": true,
+    "ai_fix": false,
     "max_level": "minor",
     "security_only": false,
     "ecosystems": null,
