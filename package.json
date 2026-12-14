@@ -67,7 +67,7 @@
   },
   "devDependencies": {
     "better-sqlite3": "^13.2.0",
-    "bng-library": "github:DEFRA/bng-library#17e6a394345a448dcc2053dddaae5dbf6f2679e9",
+    "bng-library": "github:DEFRA/bng-library#adb32d77f78d3ce2c5a483e96e3dc6c376acd99e",
     "husky": "9.1.7",
     "js-yaml": "^5.5.1",
     "likec4": "^1.61.1",
