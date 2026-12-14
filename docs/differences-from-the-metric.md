@@ -11,8 +11,10 @@ spreadsheet a customer downloads from their project, which is the metric as
 Defra publishes it, with the site's data filled in.
 
 The comparison that finds these differences is `npm run compare:metric` (see
-[Comparing the service with the metric](compare-metric.md)). A difference it
-finds that isn't explained fails it.
+[Comparing the service with the metric](compare-metric.md)). It reports every
+difference it finds and leads with any that isn't explained. With
+`-- --fail-on-unexplained`, which CI passes, an unexplained difference also
+fails it.
 
 ### Kinds of difference
 
@@ -69,9 +71,11 @@ Low verdict in `G8`.
 must be replaced by a Medium habitat of the same broad habitat type, or by a
 higher-distinctiveness habitat of any type. Spare grassland can't make up for
 lost woodland. `K91` (`K90+K88`) takes all the Medium gains, subtracts all the
-Medium losses and offers only what's left to the Low row. In effect it uses
-the spare grassland to cover the lost woodland, which is the swap the rules
-forbid.
+Medium losses (after any High or Very High surplus has covered them) and
+offers only what's left to the Low row. `K88` is the Medium surplus; `K90` is
+the higher-distinctiveness surplus less the Medium deficit, which is negative
+when the higher surplus doesn't cover it. In effect it uses the spare
+grassland to cover the lost woodland, which is the swap the rules forbid.
 
 The metric already marks the Medium row Not met because the woodland wasn't
 replaced. It then also shrinks the spare units offered to the Low row because
@@ -79,7 +83,9 @@ of the same loss, so **the one loss counts against the site twice**.
 
 **What the service does.** It counts the loss once. The Medium row fails
 because the woodland wasn't replaced. The spare grassland units are offered
-to the Low row in full, because the rules do let them make up for Low losses.
+to the Low row in full, because the rules do let them make up for Low losses,
+together with any High or Very High surplus left once the Medium losses have
+been covered. As a formula, that's `IF(K90>0,K90,0)+K88`.
 
 **Why.** We judged the metric's formula to be a mistake and fixed it on
 purpose (BMD-993, AC7). The trading rules are in table 3 of the
@@ -98,7 +104,9 @@ other way round.
 2. At least one Medium broad habitat type loses units overall.
 3. The site loses some Low habitat units.
 4. The Medium gains are big enough to cover the Low losses on their own, but
-   not once the Medium losses have been taken off first.
+   not once the Medium losses have been taken off first. Any High or Very
+   High surplus counts towards covering the Medium losses before they are
+   taken off.
 
 It's common. 17 of the 24 valid post-intervention BNG Service example files
 (`example-files/service-template/valid/`) show it.
