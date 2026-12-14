@@ -440,6 +440,12 @@ When the service starts refusing an invalid scenario, its `VALIDATION_GAPS` or
 `INCOMPLETE_FEATURES` entry is reported as stale (a warning, not a failure), so
 it can be removed.
 
+The reports show the same thing for each invalid scenario the service accepts.
+One in `INCOMPLETE_FEATURES` is ✅ *Accepted, saved Incomplete (by design)*,
+one in `VALIDATION_GAPS` is ⚠️ *Accepted, validation not built yet*, each with
+its entry's explanation. Only one that neither explains, or that has a
+difference nothing explains, is ❌ *Accepted, though its data is invalid*.
+
 Those two tables are for the legacy corpus. The BNG Service corpus reuses its
 scenario ids, but its files differ, so `--service-template` uses its own
 tables instead, `SERVICE_TEMPLATE_VALIDATION_GAPS` and

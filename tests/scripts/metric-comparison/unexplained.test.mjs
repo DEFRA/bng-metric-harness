@@ -3,7 +3,7 @@
 // results, so these need no backend.
 
 import { describe, expect, it } from "vitest";
-import { CAUSES, OUTCOME } from "#metric-compare";
+import { ACCEPTED_INVALID_REASON, CAUSES, OUTCOME } from "#metric-compare";
 import {
   INCOMPLETE_FEATURES,
   SERVICE_TEMPLATE_INCOMPLETE_FEATURES,
@@ -15,6 +15,7 @@ import {
   hasUnexplained,
   metricTotalsOf,
   renderUnexplained,
+  withAcceptedInvalidReasons,
 } from "../../../scripts/metric-comparison/unexplained.mjs";
 
 const featureUnits = (module, ref, causes = [], stage = "baseline") => ({
@@ -531,5 +532,53 @@ describe("comparisonVerdict", () => {
         findUnexplained(results, validationGaps, incompleteFeatures).stale,
       ).toEqual([SHARED_GAP]);
     });
+  });
+});
+
+describe("withAcceptedInvalidReasons", () => {
+  const GAPS = { "purpose/gap": "The service does not check this yet." };
+  const INCOMPLETE = { "purpose/incomplete": "H1 is saved Incomplete." };
+  const accepted = (id, discrepancies = []) =>
+    result(discrepancies, { id, outcome: OUTCOME.acceptedInvalid });
+  const reasonsFor = (results) =>
+    withAcceptedInvalidReasons(
+      results,
+      findUnexplained(results, GAPS, INCOMPLETE),
+      GAPS,
+      INCOMPLETE,
+    ).map((r) => r.acceptedInvalidReason);
+
+  it("gives a scenario a validation gap names that gap as its reason", () => {
+    expect(reasonsFor([accepted("purpose/gap")])).toEqual([
+      {
+        kind: ACCEPTED_INVALID_REASON.validationGap,
+        explanation: "The service does not check this yet.",
+      },
+    ]);
+  });
+
+  it("gives a scenario whose features are saved Incomplete that as its reason", () => {
+    expect(reasonsFor([accepted("purpose/incomplete")])).toEqual([
+      {
+        kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+        explanation: "H1 is saved Incomplete.",
+      },
+    ]);
+  });
+
+  it("gives none to a scenario nothing explains, or one with a difference nothing explains", () => {
+    expect(
+      reasonsFor([
+        accepted("purpose/unknown"),
+        accepted("purpose/incomplete", [total("area")]),
+      ]),
+    ).toEqual([undefined, undefined]);
+  });
+
+  it("leaves every other scenario as it is", () => {
+    const matched = result([], { id: "purpose/gap" });
+    expect(
+      withAcceptedInvalidReasons([matched], findUnexplained([matched]), GAPS),
+    ).toEqual([matched]);
   });
 });

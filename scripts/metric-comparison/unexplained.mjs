@@ -31,6 +31,7 @@
  */
 
 import {
+  ACCEPTED_INVALID_REASON,
   CATEGORY,
   CAUSES_BY_ID,
   KEY_SEPARATOR,
@@ -470,6 +471,58 @@ export function findUnexplained(
     });
   }
   return found;
+}
+
+/**
+ * The results, with each scenario the service accepted though its data is
+ * invalid given the reason this harness knows for it, so the reports show it
+ * as explained rather than failed: features saved Incomplete by design, or a
+ * check the service does not make yet. A scenario with anything unexplained
+ * is given none, so it keeps the reports' red cross.
+ *
+ * @param {object[]} results compareScenario results
+ * @param {ReturnType<typeof findUnexplained>} unexplained
+ * @param {Record<string, string>} [validationGaps]
+ * @param {Record<string, string>} [incompleteFeatures]
+ * @returns {object[]}
+ */
+export function withAcceptedInvalidReasons(
+  results,
+  unexplained,
+  validationGaps = VALIDATION_GAPS,
+  incompleteFeatures = INCOMPLETE_FEATURES,
+) {
+  const failing = new Set(
+    [...unexplained.scenarios, ...unexplained.discrepancies].map((u) => u.id),
+  );
+  return results.map((result) => {
+    if (result.outcome !== OUTCOME.acceptedInvalid || failing.has(result.id)) {
+      return result;
+    }
+    const reason = acceptedInvalidReason(
+      result.id,
+      validationGaps,
+      incompleteFeatures,
+    );
+    return reason ? { ...result, acceptedInvalidReason: reason } : result;
+  });
+}
+
+// A validation gap first, as findUnexplained reads them.
+function acceptedInvalidReason(id, validationGaps, incompleteFeatures) {
+  if (validationGaps[id]) {
+    return {
+      kind: ACCEPTED_INVALID_REASON.validationGap,
+      explanation: validationGaps[id],
+    };
+  }
+  if (incompleteFeatures[id]) {
+    return {
+      kind: ACCEPTED_INVALID_REASON.savedIncomplete,
+      explanation: incompleteFeatures[id],
+    };
+  }
+  return null;
 }
 
 export function hasUnexplained({ scenarios, discrepancies }) {
