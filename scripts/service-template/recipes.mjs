@@ -38,6 +38,7 @@ import { bng500Recipes } from "./bng-500-recipes.mjs";
 import { createdAreaRecipes } from "./created-area-recipes.mjs";
 import { edgeCaseRecipes } from "./edge-case-recipes.mjs";
 import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
+import { malformedRecipes } from "./malformed-recipes.mjs";
 import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
@@ -46,7 +47,7 @@ import { watercourseDistanceRecipes } from "./watercourse-distance-recipes.mjs";
 export const KIND_GENERATED = "generated";
 export const KIND_DERIVED = "derived";
 export const KIND_COPIED = "copied";
-export const KIND_WRITTEN = "written";
+export { KIND_WRITTEN } from "./malformed-recipes.mjs";
 export { KIND_COMMITTED } from "./bng-500-recipes.mjs";
 
 export const ACCEPTED = "accepted";
@@ -528,16 +529,6 @@ const VERSION_INVALID = derived(
   "TEMPLATE_VERSION_INVALID",
 );
 
-const MALFORMED = [
-  {
-    path: "malformed/not-a-geopackage.gpkg",
-    kind: KIND_WRITTEN,
-    covers: "A text file with a `.gpkg` extension: not a GeoPackage at all",
-    expected: "refused: the file cannot be read as a GeoPackage",
-    text: "This is not a geopackage!\n",
-  },
-];
-
 const FILENAME = [
   {
     path: "filename-problems/default site [invalid chars].gpkg",
@@ -587,7 +578,7 @@ export const RECIPES = [
   ...VERSION,
   VERSION_INVALID,
   ...bng500Recipes(),
-  ...MALFORMED,
+  ...malformedRecipes(),
   ...FILENAME,
 ];
 
