@@ -5,13 +5,12 @@
 Fixtures in the **BNG Service template** format (BMD-1081): one GeoPackage
 holding both stages, with the lineage that links each post-intervention
 feature to its baseline parent, and the template version record. They
-mirror the legacy corpus's families in `example-files/`, kept apart from it.
+are the service's example files: it takes no other template.
 
 A file named `…-baseline.gpkg` is a **baseline-stage** file: its
 post-intervention tables are present and empty. Every other file holds both
-stages. **Expected** is the outcome the service should give the file with the
-service-template flag on (`SERVICE_TEMPLATE_ENABLED=true`); an error code is
-the one the legacy upload gives the same fault.
+stages. **Expected** is the outcome the service should give the file; an
+error code is the one the service gives.
 
 No generated file marks a habitat irreplaceable unless its **Built from**
 names the layer (bng-library's `irreplaceableLayers`): the service refuses an
@@ -35,21 +34,16 @@ files are laid out, fails it until the corpus is regenerated and committed.
 give it yet, the cell says what it does today, so a tester can tell a gap
 in the service from a failure.
 
-`npm run check:lineage -- --dir example-files/service-template` passes every file but `malformed/not-a-geopackage.gpkg`, which it reports as unreadable, as it should; `bng-500/BarkingandDagenham2400625FULL.gpkg`, which reports `lineage-parent-missing` (see its row). It skips the legacy-layout file. Each `lineage-problems/` file reports exactly the flaw its name gives.
+`npm run check:lineage -- --dir example-files/service-template` passes every file but `malformed/not-a-geopackage.gpkg`, which it reports as unreadable, as it should; `bng-500/BarkingandDagenham2400625FULL.gpkg`, which reports `lineage-parent-missing` (see its row). It skips the legacy file. Each `lineage-problems/` file reports exactly the flaw its name gives.
 
-The `bng-500/` files need the template's converter: the bng-metric-template
-sibling (or the checkout `BNG_TEMPLATE_DIR` names) and python3; without them
-the generator skips those files and says why. They come from the converter
-at commit `3c59490`. CI rebuilds them there and requires them to match
-byte for byte; the test skips them elsewhere, as a local checkout may be at
-another commit.
+The `bng-500/` files are kept as committed: the legacy files they were
+converted from are gone, so the generator leaves them as they are.
 
 ## permutations/
 
 The scenario corpus, one file per scenario with its baseline-stage file and
-its metric workbook, built by `npm run generate:scenarios -- --format
-bng-service` rather than from these recipes. See `permutations/index.md`
-and `docs/generate-scenarios.md`.
+its metric workbook, built by `npm run generate:scenarios` rather than from
+these recipes. See `permutations/index.md` and `docs/generate-scenarios.md`.
 
 ## valid/
 
@@ -135,7 +129,7 @@ Wrong table or column shape, derived from `valid/default-site.gpkg` by SQL: trip
 | `wrong-geometry-column-name-in-red-line-boundary.gpkg` | `Red Line Boundary`'s geometry column is named `geometry`; the template's is `geom` | refused: the file does not match the BNG Service template's schema | `valid/default-site.gpkg`, edited by SQL |
 | `no-geometry-column-in-red-line-boundary.gpkg` | `Red Line Boundary` has no geometry column | refused: the file does not match the BNG Service template's schema | `valid/default-site.gpkg`, edited by SQL |
 | `multiple-geometry-columns-in-red-line-boundary.gpkg` | `Red Line Boundary` registers a second, empty geometry column, `geom2` | refused: the file does not match the BNG Service template's schema | `valid/default-site.gpkg`, edited by SQL |
-| `legacy-template.gpkg` | A valid file in the legacy (Natural England) template, uploaded where the BNG Service template is expected | refused: the file does not match the BNG Service template's schema (a legacy file, accepted with the service-template flag off) | copy of `example-files/valid/Baseline - complete with area refs.gpkg` |
+| `legacy-template.gpkg` | A valid file in the legacy (Natural England) template, uploaded where the BNG Service template is expected | refused: the file does not match the BNG Service template's schema | copy of `example-files/legacy-template/Baseline - complete with area refs.gpkg` |
 
 ## empty-layer/
 
@@ -238,15 +232,15 @@ The template version record is missing, doubled, unreadable or unsupported.
 
 ## bng-500/
 
-The legacy `bng-500/` pairs, built from real Defra metric workbooks, converted by the BNG Service template's own converter (`old_to_new.py`, bng-metric-template) as a user converts a legacy file. They are what the converter writes, before the manual steps it leaves to the user (its warnings), so each still holds values the template does not offer; the recipes list them, and the tests pin them.
+Real sites from the BNG500 corpus, built from real Defra metric workbooks as legacy files and converted by the BNG Service template's own converter (`old_to_new.py`, bng-metric-template) as a user converts a legacy file. They are what the converter wrote, before the manual steps it leaves to the user (its warnings), so each still holds values the template does not offer; the recipes list them, and the tests pin them. The legacy files they came from are gone, so they are kept as committed rather than rebuilt.
 
 | File | Covers | Expected | Built from |
 | ---- | ------ | -------- | ---------- |
-| `BROADLAND_2024_3282.gpkg` | `BROADLAND_2024_3282`, converted. Values the template does not offer in Individual Trees Post-Intervention (Baseline Tree Size) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | `example-files/bng-500/BROADLAND_2024_3282-baseline.gpkg` and its post-intervention file, converted at bng-metric-template 3c59490, seed 1 |
-| `BarkingandDagenham2400625FULL.gpkg` | `BarkingandDagenham2400625FULL`, converted. Lineage: `lineage-parent-missing`. Values the template does not offer in Individual Trees Post-Intervention (Baseline Tree Size, Proposed Strategic Significance); Watercourses Post-Intervention (Baseline Encroachment into riparian zone, Proposed Encroachment into riparian zone, Baseline Encroachment into Watercourse, Proposed Encroachment into Watercourse) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | `example-files/bng-500/BarkingandDagenham2400625FULL-baseline.gpkg` and its post-intervention file, converted at bng-metric-template 3c59490, seed 1 |
-| `CAMBRIDGE_24_03964_FUL.gpkg` | `CAMBRIDGE_24_03964_FUL`, converted. Values the template does not offer in Area Habitats Post-Intervention (Proposed Strategic Significance); Individual Trees Post-Intervention (Baseline Tree Size) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | `example-files/bng-500/CAMBRIDGE_24_03964_FUL-baseline.gpkg` and its post-intervention file, converted at bng-metric-template 3c59490, seed 1 |
-| `Sunderland_24_00723_FU4.gpkg` | `Sunderland_24_00723_FU4`, converted. Values the template does not offer in Area Habitats Baseline (Baseline Habitat Type); Area Habitats Post-Intervention (Habitat created in advance/years); Hedgerows Post-Intervention (Habitat created in advance/years); Individual Trees Post-Intervention (Baseline Tree Size, Habitat Created/Enhanced in advance/years); Watercourses Post-Intervention (Baseline Encroachment into riparian zone, Proposed Encroachment into riparian zone) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | `example-files/bng-500/Sunderland_24_00723_FU4-baseline.gpkg` and its post-intervention file, converted at bng-metric-template 3c59490, seed 1 |
-| `Wiltshire_PL_2024_08441.gpkg` | `Wiltshire_PL_2024_08441`, converted. Values the template does not offer in Watercourses Post-Intervention (Baseline Encroachment into riparian zone, Proposed Encroachment into riparian zone, Baseline Encroachment into Watercourse, Proposed Encroachment into Watercourse) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | `example-files/bng-500/Wiltshire_PL_2024_08441-baseline.gpkg` and its post-intervention file, converted at bng-metric-template 3c59490, seed 1 |
+| `BROADLAND_2024_3282.gpkg` | `BROADLAND_2024_3282`, converted. Values the template does not offer in Individual Trees Post-Intervention (Baseline Tree Size) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | kept as committed: converted from a legacy pair by bng-metric-template's converter |
+| `BarkingandDagenham2400625FULL.gpkg` | `BarkingandDagenham2400625FULL`, converted. Lineage: `lineage-parent-missing`. Values the template does not offer in Individual Trees Post-Intervention (Baseline Tree Size, Proposed Strategic Significance); Watercourses Post-Intervention (Baseline Encroachment into riparian zone, Proposed Encroachment into riparian zone, Baseline Encroachment into Watercourse, Proposed Encroachment into Watercourse) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | kept as committed: converted from a legacy pair by bng-metric-template's converter |
+| `CAMBRIDGE_24_03964_FUL.gpkg` | `CAMBRIDGE_24_03964_FUL`, converted. Values the template does not offer in Area Habitats Post-Intervention (Proposed Strategic Significance); Individual Trees Post-Intervention (Baseline Tree Size) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | kept as committed: converted from a legacy pair by bng-metric-template's converter |
+| `Sunderland_24_00723_FU4.gpkg` | `Sunderland_24_00723_FU4`, converted. Values the template does not offer in Area Habitats Baseline (Baseline Habitat Type); Area Habitats Post-Intervention (Habitat created in advance/years); Hedgerows Post-Intervention (Habitat created in advance/years); Individual Trees Post-Intervention (Baseline Tree Size, Habitat Created/Enhanced in advance/years); Watercourses Post-Intervention (Baseline Encroachment into riparian zone, Proposed Encroachment into riparian zone) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | kept as committed: converted from a legacy pair by bng-metric-template's converter |
+| `Wiltshire_PL_2024_08441.gpkg` | `Wiltshire_PL_2024_08441`, converted. Values the template does not offer in Watercourses Post-Intervention (Baseline Encroachment into riparian zone, Proposed Encroachment into riparian zone, Baseline Encroachment into Watercourse, Proposed Encroachment into Watercourse) | not ready to upload as it stands: the converter's manual steps (its warnings) are still to do | kept as committed: converted from a legacy pair by bng-metric-template's converter |
 
 ## malformed/
 
@@ -254,7 +248,7 @@ Not a GeoPackage at all.
 
 | File | Covers | Expected | Built from |
 | ---- | ------ | -------- | ---------- |
-| `not-a-geopackage.gpkg` | A text file with a `.gpkg` extension: not a GeoPackage at all | refused: the file cannot be read as a GeoPackage | copy of `example-files/malformed/Not a valid geopackage.gpkg` |
+| `not-a-geopackage.gpkg` | A text file with a `.gpkg` extension: not a GeoPackage at all | refused: the file cannot be read as a GeoPackage | a text file, written as it is |
 
 ## filename-problems/
 
@@ -267,4 +261,3 @@ A valid file; only the upload's own file name is invalid.
 ## Gaps
 
 - A natural river left out, and an irreplaceable tree that gets worse: the service refuses either file for another reason first, so a fixture could not show the rule. Natural rivers (Other rivers and streams, High; Priority habitat, V.High) are out of the service's scope, and only canals and ditches may be lost (a culvert left out is refused, STAGED_NATURAL_WATERCOURSE_LOST: `attribute-problems/watercourse-culvert-left-out.gpkg`); an irreplaceable tree is refused whether or not it gets worse (`attribute-problems/irreplaceable-tree.gpkg`).
-- The harness's import-timing scenarios: they edit legacy files, so `permutations/` builds them in the legacy format only.

@@ -13,7 +13,7 @@ const GEN_GPKG = path.resolve(
 // A small metric workbook from the scenario catalogue.
 const WORKBOOK = path.resolve(
   import.meta.dirname,
-  "../../../example-files/permutations/intervention/hedgerow-created.xlsx",
+  "../../../example-files/service-template/permutations/intervention/hedgerow-created.xlsx",
 );
 
 function run(outDir, ...args) {

@@ -16,16 +16,23 @@ import Database from "better-sqlite3";
 import { FORMAT_BNG_SERVICE, generateSyntheticGpkg } from "#bng-lib";
 import { HARNESS_ROOT } from "../_lib.mjs";
 import { DEFAULT_CENTRE } from "../centre.mjs";
-import { convertPair } from "./convert.mjs";
 import {
   FAMILIES,
-  KIND_CONVERTED,
+  KIND_COMMITTED,
   KIND_COPIED,
   KIND_DERIVED,
   KIND_GENERATED,
+  KIND_WRITTEN,
   RECIPES,
   recipeFor,
 } from "./recipes.mjs";
+
+/** The committed corpus, where a committed recipe's file is kept. */
+export const CORPUS_DIR = path.join(
+  HARNESS_ROOT,
+  "example-files",
+  "service-template",
+);
 
 /** The bytes a generated recipe's options draw. */
 function generatedBuffer(recipe) {
@@ -57,10 +64,25 @@ function applyEdits(file, edits) {
   }
 }
 
+/**
+ * A committed recipe's file, copied from the committed corpus into another
+ * folder; in the committed corpus itself it is left as it is.
+ */
+function keepCommitted(recipe, file) {
+  const committed = path.join(CORPUS_DIR, recipe.path);
+  if (path.resolve(file) !== committed) {
+    copyFileSync(committed, file);
+  }
+}
+
 /** Write one recipe's fixture under `outDir`; returns the file written. */
 export function buildRecipe(recipe, outDir) {
   const file = path.join(outDir, recipe.path);
   mkdirSync(path.dirname(file), { recursive: true });
+  if (recipe.kind === KIND_COMMITTED) {
+    keepCommitted(recipe, file);
+    return file;
+  }
   rmSync(file, { force: true });
   if (recipe.kind === KIND_GENERATED) {
     writeFileSync(file, generatedBuffer(recipe));
@@ -69,8 +91,8 @@ export function buildRecipe(recipe, outDir) {
     applyEdits(file, recipe.edits);
   } else if (recipe.kind === KIND_COPIED) {
     copyFileSync(path.join(HARNESS_ROOT, recipe.source), file);
-  } else if (recipe.kind === KIND_CONVERTED) {
-    convertPair(recipe, file);
+  } else if (recipe.kind === KIND_WRITTEN) {
+    writeFileSync(file, recipe.text);
   } else {
     throw new Error(`${recipe.path}: unknown recipe kind "${recipe.kind}"`);
   }

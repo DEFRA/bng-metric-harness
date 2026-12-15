@@ -14,7 +14,7 @@
   },
   "GPKG_MISSING_LAYER": {
     "group": "Layers",
-    "checks": "A layer the template requires is absent; a layer that exists under a different name counts as missing. In the legacy template, Habitats and Red Line Boundary are required. In the BNG Service template, every Baseline and Post-Intervention table the template version lists is required, the Post-Intervention ones included, even in a baseline-only file, where they are present and empty."
+    "checks": "A layer the template requires is absent; a layer that exists under a different name counts as missing. Every Baseline and Post-Intervention table the template version lists is required, the Post-Intervention ones included, even in a baseline-only file, where they are present and empty."
   },
   "GPKG_UNEXPECTED_FEATURE_LAYER": {
     "group": "Layers",
@@ -34,7 +34,7 @@
   },
   "GPKG_BASELINE_INVALID_GEOMETRY_COLUMN_NAME": {
     "group": "Geometry registration and declared type",
-    "checks": "The column holding a layer's shapes has the wrong name. In the legacy template, only its validity is checked: a name containing something other than letters, digits and underscores. In the BNG Service template, the name must also be the one the template gives that layer."
+    "checks": "The column holding a layer's shapes has the wrong name. The name must be the one the template gives that layer."
   },
   "GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS": {
     "group": "Geometry registration and declared type",
@@ -42,7 +42,7 @@
   },
   "GPKG_BASELINE_GEOMETRY_TYPE_NAME": {
     "group": "Geometry registration and declared type",
-    "checks": "A layer's declared shape type differs from the template, regardless of what was actually drawn. In the legacy template, Habitats must be declared MultiPolygon and Red Line Boundary Polygon. In the BNG Service template, area habitats and the red line boundary are declared Polygon, hedgerows, watercourses and vertical area habitats LineString, and trees Point."
+    "checks": "A layer's declared shape type differs from the template, regardless of what was actually drawn. Area habitats and the red line boundary are declared Polygon, hedgerows, watercourses and vertical area habitats LineString, and trees Point."
   },
   "GPKG_BASELINE_GEOMETRY_REGISTRATION_MISSING": {
     "group": "Geometry registration and declared type",
@@ -74,7 +74,7 @@
   },
   "NO_REDLINE": {
     "group": "Shapes present and of the right kind",
-    "checks": "No red line boundary reached the geometry stage. In a legacy template file the equivalent structural rule fires first, and both are shown to the user as the same message; the BNG Service template has no structural rule for it, so this is the one a file with no red line boundary meets."
+    "checks": "No red line boundary reached the geometry stage. The template has no structural rule for it, so this is the one a file with no red line boundary meets."
   },
   "GPKG_RLB_NO_POLYGON": {
     "group": "Shapes present and of the right kind",
@@ -278,7 +278,7 @@
   },
   "NO_DERIVED_BASELINE_HABITATS": {
     "group": "Habitat data",
-    "checks": "The file yields no baseline area habitats at all. Saving it would replace the site's stored baseline, including any edits made on screen, with an empty one. Typically a legacy post-intervention file made only of Created habitats, so that no row describes a habitat at baseline. A BNG Service template file whose Area Habitats Baseline table is empty is refused before this, as a file with no area habitats."
+    "checks": "The file yields no baseline area habitats at all. Saving it would replace the site's stored baseline, including any edits made on screen, with an empty one. A file whose Area Habitats Baseline table is empty is refused before this, as a file with no area habitats."
   },
   "BASELINE_TYPE_MISSING": {
     "group": "Habitat data",
@@ -302,7 +302,7 @@
   },
   "LEGACY_TEMPLATE_NOT_ACCEPTED": {
     "group": "Template version",
-    "checks": "The file was made from the older Natural England template while the service is taking BNG Service template files. The template's QGIS plugin converts one to the other."
+    "checks": "The file was made from the older Natural England template, which the service no longer takes: it takes only the BNG Service template. The template's QGIS plugin converts one to the other."
   },
   "POST_INTERVENTION_TABLES_EMPTY": {
     "group": "Habitat data",

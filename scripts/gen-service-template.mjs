@@ -9,10 +9,8 @@
  *   npm run generate:service-template -- --only lineage-problems
  *   npm run generate:service-template -- --only valid/default-site.gpkg
  *
- * The bng-500/ files need the template's converter (the bng-metric-template
- * sibling, and python3): without it a full run skips them and says why, and
- * asking for them with --only fails. The run says which template commit it
- * converted with; CI checks the committed files against the pinned one.
+ * The bng-500/ files are kept as committed: the legacy files they were
+ * converted from are gone, so nothing here rebuilds them.
  *
  * Every fixture has a fixed name and regenerates to the same bytes. A full
  * run also removes files no recipe builds any more. The scenario corpus in
@@ -22,31 +20,14 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { error, header, info, resolveInsideHarness, warn } from "./_lib.mjs";
 import {
-  HARNESS_ROOT,
-  error,
-  header,
-  info,
-  resolveInsideHarness,
-  warn,
-} from "./_lib.mjs";
-import { buildRecipe, removeStaleFiles } from "./service-template/build.mjs";
-import {
-  converterProblem,
-  describeTemplateCommit,
-} from "./service-template/convert.mjs";
+  CORPUS_DIR,
+  buildRecipe,
+  removeStaleFiles,
+} from "./service-template/build.mjs";
 import { renderReadme } from "./service-template/readme.mjs";
-import {
-  FAMILIES,
-  KIND_CONVERTED,
-  RECIPES,
-} from "./service-template/recipes.mjs";
-
-const DEFAULT_OUTDIR = path.join(
-  HARNESS_ROOT,
-  "example-files",
-  "service-template",
-);
+import { FAMILIES, RECIPES } from "./service-template/recipes.mjs";
 
 const USAGE = `
 Usage: npm run generate:service-template -- [options]
@@ -91,7 +72,7 @@ function selectedRecipes() {
 
 function outDirOrExit() {
   if (!args.outdir) {
-    return DEFAULT_OUTDIR;
+    return CORPUS_DIR;
   }
   let outDir = null;
   try {
@@ -101,29 +82,6 @@ function outDirOrExit() {
     process.exit(1);
   }
   return outDir;
-}
-
-/**
- * The recipes this machine can build: all of them, or all but the converted
- * ones when the converter cannot run. Exits if --only asked for those.
- */
-function buildableRecipes(recipes) {
-  const converted = recipes.filter((r) => r.kind === KIND_CONVERTED);
-  if (converted.length === 0) {
-    return recipes;
-  }
-  const problem = converterProblem();
-  if (!problem) {
-    const commit = describeTemplateCommit();
-    (commit.pinned ? info : warn)(`  converting with ${commit.text}`);
-    return recipes;
-  }
-  if (args.only.length > 0) {
-    error(`Cannot convert the BNG500 files: ${problem}`);
-    process.exit(1);
-  }
-  warn(`  skipping ${converted.length} bng-500/ file(s): ${problem}`);
-  return recipes.filter((r) => r.kind !== KIND_CONVERTED);
 }
 
 function listRecipes(recipes) {
@@ -147,13 +105,12 @@ function main() {
   const outDir = outDirOrExit();
   header(`generate:service-template: ${recipes.length} fixture(s)`, "cyan");
   info(`  → ${outDir}`);
-  const buildable = buildableRecipes(recipes);
   if (args.only.length === 0) {
     for (const stale of removeStaleFiles(outDir)) {
       warn(`  removed ${stale}: no recipe builds it`);
     }
   }
-  for (const recipe of buildable) {
+  for (const recipe of recipes) {
     buildRecipe(recipe, outDir);
     info(`  ✔ ${recipe.path} (${recipe.kind})`);
   }

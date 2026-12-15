@@ -16,7 +16,6 @@ import {
 import {
   ACCEPTED,
   EXAMPLE_FILES_DIR,
-  SERVICE_TEMPLATE,
 } from "../../../scripts/example-uploads/expectations.mjs";
 import { uploadExampleFile } from "../../../scripts/example-uploads/upload-example-file.mjs";
 
@@ -88,7 +87,6 @@ async function upload(file) {
   const result = await uploadExampleFile(
     file,
     path.join(EXAMPLE_FILES_DIR, file),
-    SERVICE_TEMPLATE,
   );
   expect(result.outcome, JSON.stringify(result.codes ?? result.message)).toBe(
     ACCEPTED,

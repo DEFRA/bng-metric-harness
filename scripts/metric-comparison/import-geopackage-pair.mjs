@@ -1,6 +1,8 @@
 /**
- * Import a baseline / post-intervention GeoPackage pair the way a user
- * uploads it, without the route: no S3, no worker pool, no database.
+ * Import a scenario's GeoPackages the way a user uploads them, without the
+ * route: no S3, no worker pool, no database. A scenario's baseline-stage
+ * file goes to the baseline upload, then its file holding both stages to
+ * the baseline + post-intervention upload.
  *
  * Built for the metric comparison (BMD-1036), which checks the service's
  * figures against the Statutory Biodiversity Metric's own for the same site.
@@ -11,9 +13,8 @@
  * documents with the same code, so nothing here re-creates its steps; this
  * file only pairs the two uploads.
  *
- * A legacy post-intervention upload replaces the project's baseline with one
- * rebuilt from the file's own Baseline columns (BMD-1056), so that is the
- * baseline the result holds, not the baseline file's.
+ * The baseline + post-intervention upload saves the baseline its own file's
+ * Baseline tables hold, so that is the baseline the result holds.
  *
  * The result is the project response `GET /projects/{id}` would return for
  * the same pair, trading-rule statuses included, or the reason the service

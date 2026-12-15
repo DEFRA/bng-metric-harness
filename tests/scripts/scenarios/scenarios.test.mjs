@@ -25,16 +25,11 @@ import {
   PERMUTATION_DEFAULT_SIZE as DEFAULT_SIZE,
   PERMUTATION_SCENARIOS,
   generateBngServiceSynthetic,
-  generateOne,
   readVersionRecords,
   setMode,
 } from "#bng-lib";
 import { openGeoPackageReadonly } from "#gpkg-io";
-import {
-  HARNESS_PURPOSES as PURPOSES,
-  HARNESS_SCENARIOS as SCENARIOS,
-  catalogueFor,
-} from "../../../scripts/scenarios/catalogue.mjs";
+import { PURPOSES, SCENARIOS } from "../../../scripts/scenarios/catalogue.mjs";
 import { HARNESS_ROOT } from "../../../scripts/_lib.mjs";
 import { DEFAULT_CENTRE } from "../../../scripts/centre.mjs";
 import {
@@ -58,7 +53,13 @@ import {
   resolveTemplate,
 } from "../../../scripts/scenarios/template.mjs";
 
-const KNOWN_LAYERS = new Set(["habitats", "hedgerows", "rivers", "trees"]);
+const KNOWN_LAYERS = new Set([
+  "habitats",
+  "hedgerows",
+  "rivers",
+  "trees",
+  "verticalHabitats",
+]);
 const TEMPLATE = process.env.METRIC_TEMPLATE;
 const hasTemplate = Boolean(TEMPLATE) && existsSync(TEMPLATE);
 // A full catalogue of GeoPackages takes a few seconds.
@@ -109,28 +110,12 @@ describe("scenario catalogue integrity", () => {
 });
 
 describe("scenarioFiles", () => {
-  it("files a scenario in its purpose folder, without repeating the purpose", () => {
+  it("files one GeoPackage per scenario, and its baseline stage, in its purpose folder, without repeating the purpose", () => {
     expect(
       scenarioFiles({
         id: "intervention-area-created",
         purpose: "intervention",
       }),
-    ).toEqual({
-      baseline: path.join("intervention", "area-created-baseline.gpkg"),
-      postIntervention: path.join(
-        "intervention",
-        "area-created-post-intervention.gpkg",
-      ),
-      workbook: path.join("intervention", "area-created.xlsx"),
-    });
-  });
-
-  it("files one GeoPackage per scenario in the BNG Service format", () => {
-    expect(
-      scenarioFiles(
-        { id: "intervention-area-created", purpose: "intervention" },
-        FORMAT_BNG_SERVICE,
-      ),
     ).toEqual({
       geoPackage: path.join("intervention", "area-created.gpkg"),
       baselineStage: path.join("intervention", "area-created-baseline.gpkg"),
@@ -139,20 +124,11 @@ describe("scenarioFiles", () => {
   });
 });
 
-describe("catalogueFor", () => {
-  it("gives the legacy corpus the harness catalogue, import timing included", () => {
-    expect(catalogueFor("legacy")).toEqual({
-      scenarios: SCENARIOS,
-      purposes: PURPOSES,
-    });
-  });
-
-  it("gives the BNG Service corpus the library's catalogue in that format", () => {
-    const { scenarios, purposes } = catalogueFor(FORMAT_BNG_SERVICE);
-    const ids = scenarios.map((s) => s.id);
+describe("the catalogue", () => {
+  it("is the library's catalogue in the BNG Service format", () => {
+    const ids = SCENARIOS.map((s) => s.id);
     expect(ids).not.toContain("trees-count-above-one");
-    expect(purposes).not.toContain("import-timing");
-    expect(scenarios.some((s) => s.importCases)).toBe(false);
+    expect(PURPOSES).toContain("vertical-area");
     expect(ids.length).toBeGreaterThan(50);
   });
 });
@@ -176,15 +152,17 @@ describe("engine-accurate net gain", () => {
 
   const generate = (id, habitats) => {
     const file = path.join(outDir, `${id}.gpkg`);
-    generateOne(file, DEFAULT_CENTRE, {
-      numParcels: DEFAULT_SIZE,
-      attributeOverrides: { habitats },
-    });
+    generateBngServiceSynthetic(
+      file,
+      DEFAULT_CENTRE,
+      { numParcels: DEFAULT_SIZE, attributeOverrides: { habitats }, seed: 1 },
+      { templateFeatures: false },
+    );
     return file;
   };
 
   it.each(["net-gain-met", "net-gain-unmet"])(
-    "prices %s the same from the BNG Service file as from the legacy one",
+    "prices %s on the side of the threshold it expects",
     (id) => {
       const scenario = PERMUTATION_SCENARIOS.find((s) => s.id === id);
       const plan = {
@@ -194,23 +172,15 @@ describe("engine-accurate net gain", () => {
         attributeOverrides: scenario.overrides ?? {},
         seed: 1,
       };
-      const legacyFile = path.join(outDir, `${id}-legacy.gpkg`);
-      const bngFile = path.join(outDir, `${id}-bng-service.gpkg`);
-      generateOne(legacyFile, DEFAULT_CENTRE, {
-        ...plan,
-        habitatFilter: () => true,
-      });
-      generateBngServiceSynthetic(bngFile, DEFAULT_CENTRE, plan, {
+      const file = path.join(outDir, `${id}.gpkg`);
+      generateBngServiceSynthetic(file, DEFAULT_CENTRE, plan, {
         templateFeatures: false,
       });
-      const legacy = priceHabitats(engine, legacyFile);
-      const bng = priceHabitats(engine, bngFile);
-      expect(meetsNetGain(bng.netGainPercentage)).toBe(
+      const priced = priceHabitats(engine, file);
+      expect(meetsNetGain(priced.netGainPercentage)).toBe(
         scenario.expectGain === "met",
       );
-      expect(bng.skipped).toBe(legacy.skipped);
-      // Legacy areas are whole square metres; the BNG Service ones are exact.
-      expect(bng.netGainPercentage).toBeCloseTo(legacy.netGainPercentage, 1);
+      expect(priced.skipped).toBe(0);
     },
   );
 
@@ -271,8 +241,45 @@ describe("buildScenarioCorpus — GeoPackages only", () => {
       expect(failed).toEqual([]);
       for (const entry of entries) {
         expect(entry.files.workbook).toBeUndefined();
-        expect(existsSync(path.join(outDir, entry.files.baseline))).toBe(true);
+        expect(Object.keys(entry.files)).toEqual([
+          "geoPackage",
+          "baselineStage",
+        ]);
+        for (const file of Object.values(entry.files)) {
+          expect(existsSync(path.join(outDir, file)), file).toBe(true);
+        }
+        const names = entry.checks.map((c) => c.check);
+        expect(names).toContain(
+          "every post-intervention feature names its parent",
+        );
+        // A valid scenario is checked against the template's drop-downs; an
+        // invalid one breaks a rule on purpose.
+        expect(
+          names.includes("every value one the BNG Service template offers"),
+          entry.id,
+        ).toBe(!entry.id.startsWith("invalid-"));
       }
+      // Nothing is left behind to work from.
+      const files = readdirSync(outDir, { recursive: true });
+      expect(files.filter((f) => f.startsWith("."))).toEqual([]);
+      const count = (file, table) => {
+        const db = openGeoPackageReadonly(path.join(outDir, file));
+        try {
+          return db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get().n;
+        } finally {
+          db.close();
+        }
+      };
+      const [first] = entries;
+      expect(
+        count(first.files.geoPackage, "Area Habitats Post-Intervention"),
+      ).toBeGreaterThan(0);
+      expect(
+        count(first.files.baselineStage, "Area Habitats Baseline"),
+      ).toBeGreaterThan(0);
+      expect(
+        count(first.files.baselineStage, "Area Habitats Post-Intervention"),
+      ).toBe(0);
     },
     CATALOGUE_TIMEOUT_MS,
   );
@@ -330,11 +337,7 @@ describe("buildScenarioCorpus — GeoPackages only", () => {
         centre: DEFAULT_CENTRE,
         seed,
       });
-      const file = path.join(
-        dir,
-        "conditions",
-        "area-spread-post-intervention.gpkg",
-      );
+      const file = path.join(dir, "conditions", "area-spread.gpkg");
       return createHash("sha256").update(readFileSync(file)).digest("hex");
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -348,78 +351,6 @@ describe("buildScenarioCorpus — GeoPackages only", () => {
   it("produces different fixtures for a different seed", async () => {
     expect(await hashRun(7)).not.toBe(await hashRun(8));
   });
-});
-
-describe("buildScenarioCorpus — the BNG Service format", () => {
-  let outDir;
-
-  beforeEach(() => {
-    outDir = tempDir("scn-bng-");
-  });
-
-  afterEach(() => {
-    rmSync(outDir, { recursive: true, force: true });
-  });
-
-  it(
-    "draws each scenario natively: both stages, and the baseline stage, and no legacy file",
-    async () => {
-      const { scenarios } = catalogueFor(FORMAT_BNG_SERVICE);
-      const entries = await buildScenarioCorpus({
-        scenarios,
-        outDir,
-        centre: DEFAULT_CENTRE,
-        seed: 1,
-        format: FORMAT_BNG_SERVICE,
-      });
-      const failed = entries.flatMap((e) => e.checks.filter((c) => !c.passed));
-      expect(failed).toEqual([]);
-      for (const entry of entries) {
-        expect(Object.keys(entry.files)).toEqual([
-          "geoPackage",
-          "baselineStage",
-        ]);
-        for (const file of Object.values(entry.files)) {
-          expect(existsSync(path.join(outDir, file)), file).toBe(true);
-        }
-        const names = entry.checks.map((c) => c.check);
-        expect(names).toContain(
-          "every post-intervention feature names its parent",
-        );
-        // A valid scenario is checked against the template's drop-downs; an
-        // invalid one breaks a rule on purpose.
-        expect(
-          names.includes("every value one the BNG Service template offers"),
-          entry.id,
-        ).toBe(!entry.id.startsWith("invalid-"));
-      }
-      // Nothing in the legacy layout is written, not even to work from.
-      const files = readdirSync(outDir, { recursive: true });
-      expect(
-        files.filter((f) => f.endsWith("-post-intervention.gpkg")),
-      ).toEqual([]);
-      expect(files.filter((f) => f.startsWith("."))).toEqual([]);
-      const count = (file, table) => {
-        const db = openGeoPackageReadonly(path.join(outDir, file));
-        try {
-          return db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get().n;
-        } finally {
-          db.close();
-        }
-      };
-      const [first] = entries;
-      expect(
-        count(first.files.geoPackage, "Area Habitats Post-Intervention"),
-      ).toBeGreaterThan(0);
-      expect(
-        count(first.files.baselineStage, "Area Habitats Baseline"),
-      ).toBeGreaterThan(0);
-      expect(
-        count(first.files.baselineStage, "Area Habitats Post-Intervention"),
-      ).toBe(0);
-    },
-    CATALOGUE_TIMEOUT_MS,
-  );
 });
 
 describe("writeScenarioManifest", () => {
@@ -498,17 +429,9 @@ describe("writeScenarioManifest", () => {
     expect(manifest.recalculated).toBe(false);
   });
 
-  it("records the format, legacy unless told otherwise", () => {
+  it("records the BNG Service format", () => {
     const { metric, ...gpkgOnly } = entry;
-    const legacy = writeScenarioManifest(dir, { entries: [gpkgOnly], seed: 7 });
-    expect(JSON.parse(readFileSync(legacy.manifestPath, "utf8")).format).toBe(
-      "legacy",
-    );
-    const bng = writeScenarioManifest(dir, {
-      entries: [gpkgOnly],
-      seed: 7,
-      format: FORMAT_BNG_SERVICE,
-    });
+    const bng = writeScenarioManifest(dir, { entries: [gpkgOnly], seed: 7 });
     expect(JSON.parse(readFileSync(bng.manifestPath, "utf8")).format).toBe(
       FORMAT_BNG_SERVICE,
     );
@@ -521,6 +444,7 @@ describe("writeScenarioManifest", () => {
 describe("merging a filtered run into a corpus", () => {
   const corpus = {
     seed: 1,
+    format: FORMAT_BNG_SERVICE,
     template: "metric.xlsx",
     corrections: [{ id: "area-medium-surplus-carried-down-whole" }],
     recalculated: true,
@@ -553,16 +477,14 @@ describe("merging a filtered run into a corpus", () => {
     );
   });
 
-  it("treats a corpus with no format as legacy, and refuses another format", () => {
-    expect(
-      corpusConflicts(corpus, { ...fits, format: FORMAT_BNG_SERVICE }),
-    ).toEqual(["format bng-service, but the corpus has format legacy"]);
-    expect(
-      corpusConflicts(
-        { ...corpus, format: FORMAT_BNG_SERVICE },
-        { ...fits, format: FORMAT_BNG_SERVICE },
-      ),
-    ).toEqual([]);
+  it("treats a corpus with no format as legacy, and refuses it", () => {
+    const { format, ...unrecorded } = corpus;
+    expect(corpusConflicts(unrecorded, fits)).toEqual([
+      "format bng-service, but the corpus has format legacy",
+    ]);
+    expect(corpusConflicts({ ...corpus, format: "legacy" }, fits)).toEqual([
+      "format bng-service, but the corpus has format legacy",
+    ]);
   });
 
   it("replaces regenerated entries in catalogue order and drops retired ones", () => {
@@ -586,7 +508,7 @@ describe("merging a filtered run into a corpus", () => {
 
 // The CLI, end to end, GeoPackages only. The output folder has to be inside
 // the harness; test-data/ is gitignored.
-// gen-scenarios, GeoPackages only, into dir, in the format the flags give.
+// gen-scenarios, GeoPackages only, into dir.
 function genScenarios(dir, ...flags) {
   return spawnSync(
     process.execPath,
@@ -603,8 +525,7 @@ function genScenarios(dir, ...flags) {
 
 describe("generate:scenarios — filtered runs", () => {
   let outDir;
-  const cli = (...flags) =>
-    genScenarios(outDir, "--format", "legacy", ...flags);
+  const cli = (...flags) => genScenarios(outDir, ...flags);
 
   beforeAll(() => {
     const parent = path.join(HARNESS_ROOT, "test-data");
@@ -643,35 +564,24 @@ describe("generate:scenarios — filtered runs", () => {
     expect(index).toContain(`${SCENARIOS.length} scenario(s)`);
   });
 
-  it("refuses a full run of another format over the corpus, and changes nothing", () => {
-    const before = readFileSync(path.join(outDir, "manifest.json"), "utf8");
-    const run = genScenarios(outDir, "--seed", "5");
-    expect(run.status).toBe(1);
-    expect(run.stderr + run.stdout).toContain(
-      "format bng-service, but the corpus has format legacy",
+  it("refuses a full run over a legacy corpus, and changes nothing", () => {
+    const legacyDir = mkdtempSync(
+      path.join(HARNESS_ROOT, "test-data", "scn-legacy-"),
     );
-    expect(run.stderr + run.stdout).toContain("Add --format legacy");
-    expect(readFileSync(path.join(outDir, "manifest.json"), "utf8")).toBe(
-      before,
-    );
-    expect(
-      existsSync(path.join(outDir, "conditions", "area-spread-baseline.gpkg")),
-    ).toBe(true);
-  });
-
-  it("names the corpus's format when a filtered run of another format is refused", () => {
-    const before = readFileSync(path.join(outDir, "manifest.json"), "utf8");
-    const run = genScenarios(outDir, "--only", "conditions");
-    expect(run.status).toBe(1);
-    const output = run.stderr + run.stdout;
-    expect(output).toContain(
-      "format bng-service, but the corpus has format legacy",
-    );
-    expect(output).toContain("Add --format legacy to match it");
-    expect(output).not.toContain("Run without --only / --scenario");
-    expect(readFileSync(path.join(outDir, "manifest.json"), "utf8")).toBe(
-      before,
-    );
+    try {
+      const manifest = JSON.stringify({ seed: 5, scenarios: [] });
+      writeFileSync(path.join(legacyDir, "manifest.json"), manifest);
+      const run = genScenarios(legacyDir, "--seed", "5");
+      expect(run.status).toBe(1);
+      expect(run.stderr + run.stdout).toContain(
+        "format bng-service, but the corpus has format legacy",
+      );
+      expect(readFileSync(path.join(legacyDir, "manifest.json"), "utf8")).toBe(
+        manifest,
+      );
+    } finally {
+      rmSync(legacyDir, { recursive: true, force: true });
+    }
   });
 
   it("refuses a seed the corpus was not made with, and changes nothing", () => {
@@ -690,50 +600,22 @@ describe("generate:scenarios — filtered runs", () => {
   });
 });
 
-describe("generate:scenarios — a filter the format does not hold", () => {
-  const legacyOnly = catalogueFor("legacy").scenarios.find(
-    (s) => s.purpose === "import-timing",
-  );
-
-  it.each([
-    [
-      ["--only", "import-timing"],
-      'Purpose "import-timing" is legacy only; add --format legacy.',
-    ],
-    [
-      ["--format", "legacy", "--only", "vertical-area"],
-      'Purpose "vertical-area" is bng-service only; drop --format legacy.',
-    ],
-    [["--only", "nope"], 'Unknown purpose "nope".'],
-  ])("refuses %j, naming the format it needs", (flags, message) => {
+describe("generate:scenarios — an unknown purpose", () => {
+  it("refuses it, naming the known ones", () => {
     const run = genScenarios(
       path.join(HARNESS_ROOT, "test-data"),
       "--list",
-      ...flags,
+      "--only",
+      "nope",
     );
     expect(run.status).toBe(1);
-    expect(run.stderr + run.stdout).toContain(message);
-  });
-
-  it("refuses a legacy-only scenario without --format legacy", () => {
-    const run = genScenarios(
-      path.join(HARNESS_ROOT, "test-data"),
-      "--list",
-      "--scenario",
-      legacyOnly.id,
-    );
-    expect(run.status).toBe(1);
-    expect(run.stderr + run.stdout).toContain(
-      `Scenario ${legacyOnly.id}: legacy only; add --format legacy.`,
-    );
+    expect(run.stderr + run.stdout).toContain('Unknown purpose "nope".');
   });
 });
 
-describe("generate:scenarios with no --format", () => {
+describe("generate:scenarios", () => {
   let outDir;
-  const conditions = catalogueFor(FORMAT_BNG_SERVICE).scenarios.filter(
-    (s) => s.purpose === "conditions",
-  );
+  const conditions = SCENARIOS.filter((s) => s.purpose === "conditions");
 
   beforeAll(() => {
     const parent = path.join(HARNESS_ROOT, "test-data");
@@ -757,7 +639,7 @@ describe("generate:scenarios with no --format", () => {
       );
       for (const scenario of conditions) {
         const entry = manifest.scenarios.find((e) => e.id === scenario.id);
-        const files = scenarioFiles(scenario, FORMAT_BNG_SERVICE);
+        const files = scenarioFiles(scenario);
         expect(entry.files.geoPackage).toBe(files.geoPackage);
         expect(entry.files.baseline).toBeUndefined();
         expect(existsSync(path.join(outDir, files.geoPackage))).toBe(true);
@@ -807,7 +689,7 @@ describe.skipIf(!hasTemplate)("buildScenarioCorpus — with workbooks", () => {
     rmSync(outDir, { recursive: true, force: true });
   });
 
-  it("writes each scenario's workbook beside its pair", async () => {
+  it("writes each scenario's workbook beside its GeoPackage", async () => {
     const scenarios = pick("net-gain-unmet", "invalid-area-trading-down");
     const entries = await buildScenarioCorpus({
       scenarios,
@@ -819,7 +701,7 @@ describe.skipIf(!hasTemplate)("buildScenarioCorpus — with workbooks", () => {
     for (const entry of entries) {
       const folder = readdirSync(path.join(outDir, entry.purpose));
       expect(folder).toContain(path.basename(entry.files.workbook));
-      expect(folder).toContain(path.basename(entry.files.baseline));
+      expect(folder).toContain(path.basename(entry.files.geoPackage));
     }
     // H001's pinned enhancement; its other parcel is pinned Retained.
     const tradingDown = entries.find(

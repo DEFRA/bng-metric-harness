@@ -41,6 +41,24 @@ export function isBackendInstalled(dir = backendDir()) {
   return existsSync(path.join(dir, "node_modules"));
 }
 
+/**
+ * The flag a backend from before the legacy template was retired reads: with
+ * it off, the default, that backend takes only the legacy template. A later
+ * backend has no flag and ignores it. Set on, so a backend branch from before
+ * then still reads the BNG Service template, the only corpus here.
+ */
+const OLDER_BACKEND_FLAG = "SERVICE_TEMPLATE_ENABLED";
+
+/**
+ * The environment the backend's code runs in here. Before the backend's
+ * config is first imported, which reads it once.
+ */
+export function prepareBackendEnv() {
+  process.env[OLDER_BACKEND_FLAG] = "true";
+  // The importer's perf evidence is noise here.
+  process.env.LOG_LEVEL ??= "silent";
+}
+
 let pipeline;
 
 /**
@@ -58,9 +76,7 @@ export async function loadBackendPipeline() {
 }
 
 async function importPipeline(dir) {
-  // Before the backend's config is first imported: the importer's perf
-  // evidence is noise here.
-  process.env.LOG_LEVEL ??= "silent";
+  prepareBackendEnv();
 
   const absent = PIPELINE_MODULES.filter(
     (file) => !existsSync(path.join(dir, file)),

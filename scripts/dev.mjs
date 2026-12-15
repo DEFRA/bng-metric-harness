@@ -13,13 +13,7 @@ import {
   run,
   warn,
 } from "./_lib.mjs";
-import {
-  SERVICE_TEMPLATE_FLAG,
-  childEnvFor,
-  devOptions,
-  flagSource,
-  optionLabel,
-} from "./dev-env.mjs";
+import { childEnvFor, devOptions, optionLabel } from "./dev-env.mjs";
 
 const args = process.argv.slice(2);
 const options = devOptions(args);
@@ -66,20 +60,9 @@ function loadB2cEnv() {
 // File wins over ambient env so the .env is the single source of truth for B2C.
 // The FE/BE dev scripts' own cross-env values (e.g. OIDC_USE_STUB=false) are set
 // downstream of this and still take precedence, which is what we want.
-// `--service-template` turns the service-template flag on in both apps;
-// without it, a value the developer set reaches both as it is.
 // Called after the header so its logging lands under the banner, not above it.
 function buildChildEnv() {
-  // Read once, so the banner can tell a value from the .env from the shell's.
-  const b2cEnv = options.b2c ? loadB2cEnv() : {};
-  const env = childEnvFor(options, process.env, () => b2cEnv);
-  const source = flagSource(options, process.env, b2cEnv);
-  if (source) {
-    info(
-      `  service template: ${SERVICE_TEMPLATE_FLAG}=${env[SERVICE_TEMPLATE_FLAG]} (from ${source})`,
-    );
-  }
-  return env;
+  return childEnvFor(options, process.env, loadB2cEnv);
 }
 
 if (target === "all") {

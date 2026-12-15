@@ -63,18 +63,6 @@ If you have [Tilt](https://tilt.dev/) installed, you can replace steps 5–6 wit
 | `npm run dev:be`     | Backend only                                                                                                  |
 | `npm run dev:b2c`    | Both apps, but the frontend runs against **real** Defra ID (B2C) instead of the stub (`OIDC_USE_STUB=false`). |
 | `npm run dev:fe:b2c` | Frontend only, against real Defra ID (B2C).                                                                   |
-| `npm run dev:service-template` | Both apps with the service-template flag on (`SERVICE_TEMPLATE_ENABLED=true`). `--service-template` works with any `dev` command, e.g. `npm run dev:b2c -- --service-template`. |
-
-### The service-template flag
-
-While the service accepts both the legacy and the new BNG Service template, it is
-tested with its service-template flag both on and off. `npm run dev -- --service-template`
-(or `npm run dev:service-template`) sets `SERVICE_TEMPLATE_ENABLED=true` in both apps'
-environment, the way `--b2c` passes the B2C settings. Without it, a
-`SERVICE_TEMPLATE_ENABLED` your shell (or, with `--b2c`, the B2C `.env`) sets reaches
-both apps as it is, and the banner says where it came from; with neither, both apps run
-with their default (off). Neither app's own `dev` script sets it, so the value reaches
-both.
 
 ### Stub vs. real Defra ID (B2C) login
 
@@ -229,7 +217,7 @@ npm run be -- db:migrate
 ## Test Data Generation
 This repo contains scripts to generate example GeoPackage files for testing:
 
-- `npm run generate:gpkg` — one synthetic or workbook-driven fixture in the BNG Service template format, checked as it is written (`--format legacy` for the legacy format, or a legacy `--pair`), and `--package-template` adds a copy of the QGIS template folder holding it, zipped, ready to open.
+- `npm run generate:gpkg` — one synthetic or workbook-driven fixture in the BNG Service template format, checked as it is written (`--format legacy` for a legacy file, or a legacy `--pair`, which the service refuses), and `--package-template` adds a copy of the QGIS template folder holding it, zipped, ready to open.
 - `npm run generate:service-template` — rebuilds the curated BNG Service template corpus in `example-files/service-template/` (valid, problem and version fixtures, each with a fixed name and recipe) to the same bytes, and its README.
 - `npm run generate:scenarios` — a library of fixtures covering many BNG scenarios (intervention types, conditions, strategic significance, met/unmet 10% net gain, trading rules, advance/delay, data completeness, invalid interventions), organised by purpose. Each comes with the Defra metric workbook describing it, recalculated with LibreOffice so `manifest.json` holds the metric's own results to compare the service against. `--no-workbooks` gives the GeoPackages alone; `npm run generate:scenarios:docker` runs it all in a container, so LibreOffice needn't be installed.
 
@@ -241,7 +229,7 @@ See [docs/generate-test-data.md](docs/generate-test-data.md) and [docs/generate-
 
 ## Uploading every example file
 
-`npm run test:uploads` uploads every example GeoPackage in `example-files/` (both templates; `bng-500/` and the scenario corpus aside) through the backend's own upload code, and fails if a file in `valid/` is refused or a file in a folder of problems is accepted. Each failure names the file, whether it should have been accepted or refused, and what happened, with the error codes. It runs the backend checked out beside the harness (run `npm run install:be` first), and runs in CI, as the `Example file uploads` workflow, on this repo's pull requests and the backend's. See [docs/example-file-uploads.md](docs/example-file-uploads.md).
+`npm run test:uploads` uploads every example GeoPackage in `example-files/` (`bng-500/` and the scenario corpus aside) through the backend's own upload code, and fails if a file in `valid/` is refused, or a file in a folder of problems or a legacy file in `legacy-template/` is accepted. Each failure names the file, whether it should have been accepted or refused, and what happened, with the error codes. It runs the backend checked out beside the harness (run `npm run install:be` first), and runs in CI, as the `Example file uploads` workflow, on this repo's pull requests and the backend's. See [docs/example-file-uploads.md](docs/example-file-uploads.md).
 
 ## Tilt
 
@@ -288,21 +276,8 @@ Assertion failures **do not** fail the run. The project-list group encodes unshi
 | `PERF_HOST`                                                                            | `localhost`                   | Where the stack is; `localhost` is translated to `host.docker.internal` for the container. |
 | `PERF_FRONTEND_PORT` / `PERF_BACKEND_PORT` / `PERF_STUB_PORT` / `PERF_UPLOADER_PORT`   | `3000` / `3001` / `3200` / `7337` | Ports on that host.                                                                    |
 | `PERF_SCENARIO`                                                                        | unset                         | Escape hatch for a different `scenarios/<name>.jmx`.                                       |
-| `PERF_TEMPLATE`                                                                        | unset (`legacy`)              | `legacy` or `service` only; any other value stops the run before the image build. `service` runs the suite with the BNG Service template — see below. |
 
-#### The BNG Service template — `PERF_TEMPLATE=service`
-
-The backend accepts one upload template or the other, never both, so the run has to match how the stack was started:
-
-```sh
-npm run dev                                    # legacy template (the default)
-npm run perf
-
-npm run dev:service-template                   # SERVICE_TEMPLATE_ENABLED=true
-PERF_TEMPLATE=service npm run perf
-```
-
-`PERF_TEMPLATE=service` becomes the container's `UPLOAD_TEMPLATE=service`: it runs `scenarios/bng-perf-template.jmx`, the same suite generated for the template, uploading one `fixtures/template-<size>.gpkg` per size that holds both stages. Its summary lines up row for row with a legacy run's. A mismatch with the stack's flag stops the run at staging, naming the flag the stack needs, rather than measuring rejections. Details in [bng-perf-tests' README](https://github.com/DEFRA/bng-perf-tests#the-bng-service-template--upload_templateservice).
+The uploads are in the BNG Service template, the only one the service takes: the container uploads one `fixtures/template-<size>.gpkg` per size, each holding both stages.
 
 The per-phase tunables — file sizes, phase durations, concurrency steps, latency budgets — belong to the container rather than to the harness, and are documented in [bng-perf-tests' README](https://github.com/DEFRA/bng-perf-tests#readme). To change one, run that container directly (`docker compose up --build` in `bng-perf-tests`).
 

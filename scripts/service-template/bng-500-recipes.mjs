@@ -1,30 +1,30 @@
 /**
- * The recipes for the corpus's bng-500/ family: the legacy BNG500 pairs,
- * converted by the BNG Service template's own converter (see convert.mjs).
- * Kept apart from recipes.mjs, which lists them with the rest.
+ * The recipes for the corpus's bng-500/ family: real sites from the BNG500
+ * corpus, which the BNG Service template's own converter (`old_to_new.py`,
+ * bng-metric-template) wrote from legacy files. The service no longer takes
+ * the legacy template, so those files are gone and these are kept as
+ * committed: nothing here rebuilds them. Kept apart from recipes.mjs, which
+ * lists them with the rest.
  */
 
-export const KIND_CONVERTED = "converted";
+export const KIND_COMMITTED = "committed";
 
 const AREA_BASELINE = "Area Habitats Baseline";
 const ADVANCE_YEARS = "Habitat created in advance/years";
 
 /**
- * A legacy BNG500 pair, converted. `knownIssues` is what the lineage and
- * template-value checks report on the converted file: the converter leaves
- * an unprovable parent link for the service to infer, and copies values the
+ * A converted BNG500 site. `knownIssues` is what the lineage and
+ * template-value checks report on the file: the converter leaves an
+ * unprovable parent link for the service to infer, and copies values the
  * template does not offer for the user to fix.
  */
-function converted(site, seed, knownIssues) {
+function converted(site, knownIssues) {
   return {
     path: `bng-500/${site}.gpkg`,
-    kind: KIND_CONVERTED,
+    kind: KIND_COMMITTED,
     covers: `\`${site}\`, converted`,
     expected:
       "not ready to upload as it stands: the converter's manual steps (its warnings) are still to do",
-    baseline: `example-files/bng-500/${site}-baseline.gpkg`,
-    postIntervention: `example-files/bng-500/${site}-post-intervention.gpkg`,
-    seed,
     knownIssues: { lineage: [], ...knownIssues },
   };
 }
@@ -48,26 +48,26 @@ const WATERCOURSE_ENCROACHMENT = [
   "Proposed Encroachment into Watercourse",
 ];
 
-/** The bng-500/ recipes, each converted with the corpus's `seed`. */
-export function bng500Recipes(seed) {
+/** The bng-500/ recipes. */
+export function bng500Recipes() {
   return [
-    converted("BROADLAND_2024_3282", seed, {
+    converted("BROADLAND_2024_3282", {
       templateValues: { [TREES_POST]: TREE_VALUES },
     }),
-    converted("BarkingandDagenham2400625FULL", seed, {
+    converted("BarkingandDagenham2400625FULL", {
       lineage: ["lineage-parent-missing"],
       templateValues: {
         [TREES_POST]: [...TREE_VALUES, PROPOSED_SIGNIFICANCE],
         [WATERCOURSES_POST]: WATERCOURSE_ENCROACHMENT,
       },
     }),
-    converted("CAMBRIDGE_24_03964_FUL", seed, {
+    converted("CAMBRIDGE_24_03964_FUL", {
       templateValues: {
         [AREA_POST]: [PROPOSED_SIGNIFICANCE],
         [TREES_POST]: TREE_VALUES,
       },
     }),
-    converted("Sunderland_24_00723_FU4", seed, {
+    converted("Sunderland_24_00723_FU4", {
       templateValues: {
         [AREA_BASELINE]: ["Baseline Habitat Type"],
         [AREA_POST]: [ADVANCE_YEARS],
@@ -79,7 +79,7 @@ export function bng500Recipes(seed) {
         [WATERCOURSES_POST]: RIPARIAN_ENCROACHMENT,
       },
     }),
-    converted("Wiltshire_PL_2024_08441", seed, {
+    converted("Wiltshire_PL_2024_08441", {
       templateValues: { [WATERCOURSES_POST]: WATERCOURSE_ENCROACHMENT },
     }),
   ];

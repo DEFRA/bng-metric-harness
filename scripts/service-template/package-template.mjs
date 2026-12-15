@@ -13,15 +13,25 @@
  * another version, or with a version flaw, stays what it was.
  *
  * The template comes from the bng-metric-template sibling, or the checkout
- * BNG_TEMPLATE_DIR names (see convert.mjs).
+ * BNG_TEMPLATE_DIR names.
  */
 
 import { copyFileSync, cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
+import { repoPath } from "../_lib.mjs";
 import { zipFolder } from "../zip.mjs";
-import { TEMPLATE_DIR_ENV, TEMPLATE_REPO, templateDir } from "./convert.mjs";
+
+export const TEMPLATE_REPO = "bng-metric-template";
+export const TEMPLATE_DIR_ENV = "BNG_TEMPLATE_DIR";
+/** The bng-metric-template commit CI packages with, so its tests hold still. */
+export const TEMPLATE_COMMIT = "3c59490ab15a2660fbed7cd7832b801bd1324de7";
+
+/** The bng-metric-template checkout: the sibling, or BNG_TEMPLATE_DIR's. */
+export function templateDir() {
+  return process.env[TEMPLATE_DIR_ENV] || repoPath(TEMPLATE_REPO);
+}
 
 export const TEMPLATE_FOLDER = path.join("templates", "bng-service");
 export const PROJECT_FILE = "BNG Service Habitat Mapping.qgz";

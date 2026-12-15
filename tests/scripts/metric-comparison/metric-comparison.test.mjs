@@ -1,6 +1,6 @@
-// The metric comparison (BMD-1036): every committed scenario imported through
-// the backend's upload pipeline and compared, figure by figure, with the
-// Statutory Biodiversity Metric's own answers.
+// The metric comparison: every committed scenario, in the BNG Service
+// template, imported through the backend's upload pipeline and compared,
+// figure by figure, with the Statutory Biodiversity Metric's own answers.
 //
 // Differences between the service and the metric do not fail these tests —
 // `npm run compare:metric -- --fail-on-unexplained` fails on the unexplained
@@ -9,24 +9,38 @@
 // an installed backend beside the harness (or BNG_BACKEND_DIR), and skip
 // without one.
 
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import Database from "better-sqlite3";
 import { afterAll, describe, expect, it } from "vitest";
-import { OUTCOME, findScenarios, readWorkbookAnswers } from "#metric-compare";
-import { readImportExpectations } from "../../../scripts/metric-comparison/import-expectations.mjs";
-import { findUnexplained } from "../../../scripts/metric-comparison/unexplained.mjs";
+import {
+  OUTCOME,
+  SCENARIO_FORMAT,
+  findScenarios,
+  readWorkbookAnswers,
+} from "#metric-compare";
 import { isBackendInstalled } from "../../../scripts/metric-comparison/backend.mjs";
 import { importGeoPackagePair } from "../../../scripts/metric-comparison/import-geopackage-pair.mjs";
 import {
   compareCorpusScenario,
   DEFAULT_CORPUS_DIR,
   runMetricComparison,
+  scenariosNotInServiceTemplate,
 } from "../../../scripts/metric-comparison/run-metric-comparison.mjs";
 
 // The whole corpus runs in a few seconds; the margin covers a slow runner.
 const CORPUS_TIMEOUT_MS = 60_000;
+
+const VERTICAL_SCENARIO = "vertical-area/every-retention";
+// A vertical area habitat's Area is typed in hectares, as the metric prices
+// it; the service stores it in square metres.
+const SQUARE_METRES_PER_HECTARE = 10_000;
+const V001_AREA_SQUARE_METRES = 400;
+// V001 is a Low distinctiveness wall in Moderate condition, of Low strategic
+// significance: 2 × 2 × 1 units per hectare.
+const LOW_DISTINCTIVENESS_SCORE = 2;
+const MODERATE_CONDITION_SCORE = 2;
+const UNITS_PRECISION = 12;
 
 const { scenarios } = findScenarios(DEFAULT_CORPUS_DIR);
 const scenario = (id) => scenarios.find((s) => s.id === id);
@@ -80,93 +94,6 @@ describe.skipIf(!isBackendInstalled())("importGeoPackagePair", () => {
     });
   });
 
-  describe("saves the baseline rebuilt from the post-intervention file", () => {
-    const SURPLUS = "trading-rules/trading-surplus-in-another-broad-habitat";
-
-    // A copy of the scenario's post-intervention file, with `sql` run on it.
-    function editedPostIntervention(name, sql) {
-      const copy = path.join(scratch, `${name}.gpkg`);
-      copyFileSync(scenario(SURPLUS).files.postIntervention, copy);
-      const db = new Database(copy);
-      try {
-        db.exec(sql);
-      } finally {
-        db.close();
-      }
-      return copy;
-    }
-
-    it("keeps a Lost area as the baseline loss", async () => {
-      const result = await importGeoPackagePair(scenario(SURPLUS).files);
-
-      const { baseline } = result.project.project;
-      expect(baseline.habitats.map((h) => [h.ref, h.type])).toEqual([
-        ["H001", "Other neutral grassland"],
-        ["H002", "Other neutral grassland"],
-        ["H003", "Other neutral grassland"],
-        ["H004", "Mixed scrub"],
-      ]);
-      expect(result.project.tradingRuleStatuses.areaHabitats.medium).toBe(
-        "Not met",
-      );
-    });
-
-    it("takes it from the post-intervention file, not the baseline file", async () => {
-      const result = await importGeoPackagePair({
-        baseline: scenario("trading-rules/trading-all-met").files.baseline,
-        postIntervention: scenario(SURPLUS).files.postIntervention,
-      });
-      const expected = await importGeoPackagePair(scenario(SURPLUS).files);
-
-      const typesOf = (r) =>
-        r.project.project.baseline.habitats.map((h) => [h.ref, h.type]);
-      expect(typesOf(result)).toEqual(typesOf(expected));
-      expect(result.project.project.baseline.units.habitatsTotal).toBeCloseTo(
-        expected.project.project.baseline.units.habitatsTotal,
-        10,
-      );
-    });
-
-    it("leaves a Created row out of it", async () => {
-      const result = await importGeoPackagePair({
-        baseline: scenario(SURPLUS).files.baseline,
-        postIntervention: editedPostIntervention(
-          "h004-created",
-          `UPDATE Habitats SET "Retention Category" = 'Created' WHERE "Parcel Ref" = 'H004'`,
-        ),
-      });
-
-      expect(result.accepted).toBe(true);
-      expect(
-        result.project.project.baseline.habitats.map((h) => h.ref),
-      ).toEqual(["H001", "H002", "H003"]);
-    });
-
-    it.each([
-      [
-        "NO_DERIVED_BASELINE_HABITATS",
-        "all-created",
-        `UPDATE Habitats SET "Retention Category" = 'Created'`,
-      ],
-      [
-        "BASELINE_TYPE_MISSING",
-        "blank-baseline-type",
-        `UPDATE Habitats SET "Baseline Habitat Type" = NULL WHERE "Parcel Ref" = 'H001'`,
-      ],
-    ])("refuses with %s, as the route does", async (code, name, sql) => {
-      const result = await importGeoPackagePair({
-        baseline: scenario(SURPLUS).files.baseline,
-        postIntervention: editedPostIntervention(name, sql),
-      });
-
-      expect(result).toMatchObject({
-        accepted: false,
-        rejectedFile: "postIntervention",
-      });
-      expect(result.errors.map((e) => e.code)).toEqual([code]);
-    });
-  });
-
   it("refuses a baseline that is not a GeoPackage at the format gate", async () => {
     const notAGeoPackage = path.join(scratch, "not-a.gpkg");
     writeFileSync(notAGeoPackage, "not a GeoPackage");
@@ -184,10 +111,8 @@ describe.skipIf(!isBackendInstalled())("importGeoPackagePair", () => {
   // BMD-1182: each enhances a baseline the service cannot enhance at all, so
   // the post-intervention file is refused once its document is built, and
   // for that reason, not at an earlier gate.
-  // A tree in Good condition is refused with the trees' own code (BMD-1172).
   it.each([
     ["invalid-area-medium-good-enhanced", "BASELINE_NOT_ENHANCEABLE"],
-    ["invalid-tree-good-enhanced", "TREE_NOT_ENHANCEABLE"],
     ["invalid-hedgerow-medium-good-enhanced", "BASELINE_NOT_ENHANCEABLE"],
     ["invalid-watercourse-medium-good-enhanced", "BASELINE_NOT_ENHANCEABLE"],
     ["invalid-hedgerow-very-low-enhanced", "BASELINE_NOT_ENHANCEABLE"],
@@ -270,25 +195,6 @@ describe.skipIf(!isBackendInstalled())("runMetricComparison", () => {
 
     expect(results.map((r) => r.id)).toEqual(["net-gain/met"]);
   });
-
-  // The area cases among them record their created habitat as a Lost
-  // replacement, so the baseline the service saves keeps the parcel's loss.
-  it.each([
-    ["invalid-interventions/invalid-area-advance-and-delay", true],
-    ["invalid-interventions/invalid-tree-advance-and-delay", true],
-    ["import-timing/invalid-timing-conflicting-created-enhanced", true],
-    ["import-timing/null-timing-created-enhanced", false],
-  ])(
-    "compares cleansed %s in full with its explicit contract",
-    async (id, rawInvalidData) => {
-      const { results } = await runMetricComparison({ only: [id] });
-
-      expect(results[0].outcome).toBe(OUTCOME.matched);
-      expect(results[0].expectedImport?.accepted).toBe(true);
-      expect(Boolean(results[0].rawInvalidData)).toBe(rawInvalidData);
-      expect(results[0].compared).toBeGreaterThan(0);
-    },
-  );
 });
 
 // A stand-in for the backend's import, so these run without a backend
@@ -330,81 +236,112 @@ describe("runMetricComparison when the service's import throws", () => {
   });
 });
 
-describe.skipIf(!isBackendInstalled())(
-  "cleansing contracts preserve comparison sensitivity",
-  () => {
-    const selected = scenario(
-      "invalid-interventions/invalid-area-advance-and-delay",
-    );
-    async function compareMutation(mutate) {
-      const [answers] = await readWorkbookAnswers([selected.files.workbook]);
-      const expectation = readImportExpectations(DEFAULT_CORPUS_DIR).get(
-        path.resolve(selected.files.postIntervention),
-      );
-      expect(expectation).toBeDefined();
-      return compareCorpusScenario(
-        selected,
-        answers,
-        expectation,
-        async (files) => {
-          const result = await importGeoPackagePair(files);
-          mutate(result);
-          return result;
-        },
-      );
+describe("the template the scenarios are in", () => {
+  it("finds every committed scenario in the BNG Service template", () => {
+    expect(scenarios.length).toBeGreaterThan(0);
+    expect(scenariosNotInServiceTemplate(scenarios)).toEqual([]);
+  });
+
+  it("tells a legacy scenario apart", () => {
+    const legacy = scenarios.map((s) => ({
+      ...s,
+      format: "legacy",
+    }));
+    expect(scenariosNotInServiceTemplate(legacy)).toEqual(legacy);
+  });
+
+  describe("a corpus holding a legacy scenario", () => {
+    // A legacy pair beside its workbook. The workbook is not one, so reading
+    // it would throw, and the import stand-in records any call: the run must
+    // stop before either.
+    const corpusDir = mkdtempSync(path.join(tmpdir(), "legacy-corpus-"));
+    const purposeDir = path.join(corpusDir, "net-gain");
+    const imported = [];
+    const importPair = async (...args) => {
+      imported.push(args);
+      throw new Error("the import should not run");
+    };
+    // A bng-library that still pairs legacy files gives them their own
+    // format, which the run refuses; a later one does not pair them at all.
+    const libraryPairsLegacy = Boolean(SCENARIO_FORMAT.legacy);
+
+    mkdirSync(purposeDir);
+    for (const name of [
+      "met-baseline.gpkg",
+      "met-post-intervention.gpkg",
+      "met.xlsx",
+    ]) {
+      writeFileSync(path.join(purposeDir, name), "not a real file");
     }
-    it(
-      "fails when timing is zero rather than saved null even if units still match",
+
+    afterAll(() => {
+      rmSync(corpusDir, { recursive: true, force: true });
+    });
+
+    it.runIf(libraryPairsLegacy)(
+      "is refused before any workbook is read or any file imported",
       async () => {
-        const result = await compareMutation((imported) => {
-          const habitat =
-            imported.project.project.postIntervention.habitats.find(
-              (f) => f.ref === "H001",
-            );
-          habitat.proposed.advanceYears = 0;
-          habitat.proposed.delayYears = 0;
-        });
-        expect(result.outcome).toBe(OUTCOME.importFailed);
-        expect(result.errors[0].message).toContain("expected null");
+        await expect(
+          runMetricComparison({ corpusDir, importPair }),
+        ).rejects.toThrow(
+          /1 scenario\(s\) are not in the BNG Service template \(net-gain\/met\)/,
+        );
+        expect(imported).toEqual([]);
       },
-      CORPUS_TIMEOUT_MS,
     );
-    it(
-      "fails when an incomplete habitat has fabricated zero units",
+
+    it.skipIf(libraryPairsLegacy)(
+      "compares nothing, and lists the scenario's workbook as unmatched",
       async () => {
-        const result = await compareMutation((imported) => {
-          imported.project.project.postIntervention.habitats.find(
-            (f) => f.ref === "H001",
-          ).units = 0;
+        const { results, unmatched } = await runMetricComparison({
+          corpusDir,
+          importPair,
         });
-        expect(result.outcome).toBe(OUTCOME.importFailed);
-        expect(result.errors[0].message).toContain(
-          "expected null units with Incomplete",
+        expect(results).toEqual([]);
+        expect(unmatched).toEqual([expect.stringMatching(/met\.xlsx$/)]);
+        expect(imported).toEqual([]);
+      },
+    );
+  });
+});
+
+describe.skipIf(!isBackendInstalled())(
+  "vertical area habitats against the metric",
+  () => {
+    const vertical = scenario(VERTICAL_SCENARIO);
+
+    it("has the vertical area habitat scenario in the corpus", () => {
+      expect(vertical?.files).toBeDefined();
+    });
+
+    it(
+      "stores V001's 0.04 ha as 400 m², and prices it at 0.04 ha",
+      async () => {
+        const result = await importGeoPackagePair(vertical.files);
+
+        expect(result.accepted).toBe(true);
+        const v001 = result.project.project.baseline.verticalHabitats.find(
+          (h) => h.ref === "V001",
+        );
+        expect(v001.sizeSquareMetres).toBe(V001_AREA_SQUARE_METRES);
+        expect(v001.units).toBeCloseTo(
+          (V001_AREA_SQUARE_METRES / SQUARE_METRES_PER_HECTARE) *
+            LOW_DISTINCTIVENESS_SCORE *
+            MODERATE_CONDITION_SCORE,
+          UNITS_PRECISION,
         );
       },
       CORPUS_TIMEOUT_MS,
     );
+
     it(
-      "fails when a calculated unit differs after all cleansing assertions pass",
+      "matches the metric figure for figure: Retained, Enhanced, Created and Lost",
       async () => {
-        const result = await compareMutation((imported) => {
-          const habitat =
-            imported.project.project.postIntervention.habitats.find(
-              (f) => f.ref !== "H001" && Number.isFinite(f.units),
-            );
-          expect(habitat).toBeDefined();
-          habitat.units += 1;
-        });
-        expect(result.outcome).toBe(OUTCOME.discrepancies);
-        expect(
-          result.discrepancies.some(
-            (d) =>
-              d.category === "feature-units" && Math.abs(d.difference) > 0.9,
-          ),
-        ).toBe(true);
-        expect(findUnexplained([result]).discrepancies.length).toBeGreaterThan(
-          0,
-        );
+        const [answers] = await readWorkbookAnswers([vertical.files.workbook]);
+        const result = await compareCorpusScenario(vertical, answers);
+
+        expect(result.discrepancies).toEqual([]);
+        expect(result.outcome).toBe(OUTCOME.matched);
       },
       CORPUS_TIMEOUT_MS,
     );

@@ -19,7 +19,6 @@ import {
   EXAMPLE_FILES_DIR,
   POST_INTERVENTION,
   REFUSED,
-  SERVICE_TEMPLATE,
 } from "../../../scripts/example-uploads/expectations.mjs";
 import { uploadExampleFile } from "../../../scripts/example-uploads/upload-example-file.mjs";
 
@@ -61,7 +60,6 @@ describe.skipIf(!installed)("an irreplaceable habitat on its own", () => {
       const result = await uploadExampleFile(
         file,
         path.join(EXAMPLE_FILES_DIR, file),
-        SERVICE_TEMPLATE,
       );
 
       expect(result.outcome).toBe(REFUSED);
@@ -107,11 +105,7 @@ describe.skipIf(!installed)(
       "is refused at baseline with IRREPLACEABLE_HABITAT naming H002, and COMMENT_INVALID_CHARACTERS naming H001's row",
       async () => {
         const filePath = path.join(EXAMPLE_FILES_DIR, WITH_OTHER);
-        const result = await uploadExampleFile(
-          WITH_OTHER,
-          filePath,
-          SERVICE_TEMPLATE,
-        );
+        const result = await uploadExampleFile(WITH_OTHER, filePath);
 
         expect(result.outcome).toBe(REFUSED);
         expect(result.refusedAt).toBe(BASELINE);

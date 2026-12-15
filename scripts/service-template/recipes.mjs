@@ -10,8 +10,10 @@
  *                (see derive.mjs), for schema faults and values no
  *                generator writes;
  *   - copied:    a file already in the harness, copied as it is;
- *   - converted: a legacy BNG500 pair, converted by the template's own
- *                converter (see convert.mjs).
+ *   - written:   a file of the text given, for a file that is not a
+ *                GeoPackage at all;
+ *   - committed: a file kept as committed, which nothing here rebuilds
+ *                (see bng-500-recipes.mjs).
  *
  * The scenario corpus in service-template/permutations/ is built by
  * generate:scenarios, not from here.
@@ -36,6 +38,7 @@ import { bng500Recipes } from "./bng-500-recipes.mjs";
 import { createdAreaRecipes } from "./created-area-recipes.mjs";
 import { edgeCaseRecipes } from "./edge-case-recipes.mjs";
 import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
+import { malformedRecipes } from "./malformed-recipes.mjs";
 import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
@@ -44,7 +47,8 @@ import { watercourseDistanceRecipes } from "./watercourse-distance-recipes.mjs";
 export const KIND_GENERATED = "generated";
 export const KIND_DERIVED = "derived";
 export const KIND_COPIED = "copied";
-export { KIND_CONVERTED } from "./bng-500-recipes.mjs";
+export { KIND_WRITTEN } from "./malformed-recipes.mjs";
+export { KIND_COMMITTED } from "./bng-500-recipes.mjs";
 
 export const ACCEPTED = "accepted";
 const SCHEMA_REFUSED =
@@ -110,7 +114,7 @@ export const FAMILIES = [
   {
     dir: "bng-500",
     covers:
-      "The legacy `bng-500/` pairs, built from real Defra metric workbooks, converted by the BNG Service template's own converter (`old_to_new.py`, bng-metric-template) as a user converts a legacy file. They are what the converter writes, before the manual steps it leaves to the user (its warnings), so each still holds values the template does not offer; the recipes list them, and the tests pin them",
+      "Real sites from the BNG500 corpus, built from real Defra metric workbooks as legacy files and converted by the BNG Service template's own converter (`old_to_new.py`, bng-metric-template) as a user converts a legacy file. They are what the converter wrote, before the manual steps it leaves to the user (its warnings), so each still holds values the template does not offer; the recipes list them, and the tests pin them. The legacy files they came from are gone, so they are kept as committed rather than rebuilt",
   },
   { dir: "malformed", covers: "Not a GeoPackage at all" },
   {
@@ -388,8 +392,9 @@ const INVALID_SCHEMA = [
     kind: KIND_COPIED,
     covers:
       "A valid file in the legacy (Natural England) template, uploaded where the BNG Service template is expected",
-    expected: `${SCHEMA_REFUSED} (a legacy file, accepted with the service-template flag off)`,
-    source: "example-files/valid/Baseline - complete with area refs.gpkg",
+    expected: SCHEMA_REFUSED,
+    source:
+      "example-files/legacy-template/Baseline - complete with area refs.gpkg",
   },
 ];
 
@@ -524,16 +529,6 @@ const VERSION_INVALID = derived(
   "TEMPLATE_VERSION_INVALID",
 );
 
-const MALFORMED = [
-  {
-    path: "malformed/not-a-geopackage.gpkg",
-    kind: KIND_COPIED,
-    covers: "A text file with a `.gpkg` extension: not a GeoPackage at all",
-    expected: "refused: the file cannot be read as a GeoPackage",
-    source: "example-files/malformed/Not a valid geopackage.gpkg",
-  },
-];
-
 const FILENAME = [
   {
     path: "filename-problems/default site [invalid chars].gpkg",
@@ -582,8 +577,8 @@ export const RECIPES = [
   }),
   ...VERSION,
   VERSION_INVALID,
-  ...bng500Recipes(SEED),
-  ...MALFORMED,
+  ...bng500Recipes(),
+  ...malformedRecipes(),
   ...FILENAME,
 ];
 
@@ -593,7 +588,6 @@ export const RECIPES = [
  */
 export const GAPS = [
   "A natural river left out, and an irreplaceable tree that gets worse: the service refuses either file for another reason first, so a fixture could not show the rule. Natural rivers (Other rivers and streams, High; Priority habitat, V.High) are out of the service's scope, and only canals and ditches may be lost (a culvert left out is refused, STAGED_NATURAL_WATERCOURSE_LOST: `attribute-problems/watercourse-culvert-left-out.gpkg`); an irreplaceable tree is refused whether or not it gets worse (`attribute-problems/irreplaceable-tree.gpkg`).",
-  "The harness's import-timing scenarios: they edit legacy files, so `permutations/` builds them in the legacy format only.",
 ];
 
 /** The recipe that builds `recipePath`. */

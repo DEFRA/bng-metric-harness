@@ -9,8 +9,7 @@ change that made it.
 
 ```sh
 npm run install:be      # once: the test runs the backend checked out beside the harness
-npm run test:uploads    # both corpora
-npx vitest run tests/scripts/example-uploads/legacy-uploads.test.mjs   # one corpus
+npm run test:uploads    # every example file
 ```
 
 `BNG_BACKEND_DIR` names another backend checkout, such as a worktree of a
@@ -19,15 +18,17 @@ backend branch. Without an installed backend the upload tests skip, unless
 
 ### What each file should do
 
-**The folder a file is in says whether it should be accepted.** Each corpus,
-the legacy template's (`example-files/`) and the BNG Service template's
-(`example-files/service-template/`), has the same folders:
+**The folder a file is in says whether it should be accepted.** The corpus is
+in the BNG Service template, in `example-files/service-template/`, beside the
+legacy files in `example-files/legacy-template/`, which the service must
+refuse:
 
 | Folder | Should be |
 | --- | --- |
 | `valid/` | accepted |
-| `incomplete/` (BNG Service template only) | accepted, with the features it is named for saved Incomplete |
+| `incomplete/` | accepted, with the features it is named for saved Incomplete |
 | `spatial-problems/`, `invalid-schema/`, `empty-layer/`, `attribute-problems/`, `malformed/`, `filename-problems/`, `lineage-problems/`, `version-problems/` | refused |
+| `legacy-template/` | refused: the service takes only the BNG Service template |
 | `bng-500/` | not uploaded: real survey data, accepted or refused as the site happens to be |
 | `permutations/` | not uploaded: the scenario corpus, which `npm run compare:metric` uploads and compares with the metric |
 
@@ -57,24 +58,23 @@ whose Expected cell says accepted cannot sit in a folder of problems.
 
 As a user uploads it, at the endpoint its name says:
 
-- A legacy baseline file goes to the baseline upload, and a legacy
-  post-intervention file (`Post-intervention - …` or `…-post-intervention.gpkg`)
-  to the post-intervention upload, on its own. A legacy post-intervention
-  upload rebuilds the baseline from the file's own Baseline columns, so it needs
-  no baseline before it.
 - A BNG Service template file holds both stages, so it goes to the baseline
   upload and then, onto the project that left, to the post-intervention
   upload. A baseline-stage file (`…-baseline.gpkg`) goes to the baseline upload
   only.
+- A legacy file holds one stage, named by its filename: a baseline file goes
+  to the baseline upload, and a post-intervention file
+  (`Post-intervention - …`) to the post-intervention upload, where the service
+  refuses it.
 
 Each upload runs the backend's checks in the validate route's order: first the
 upload's metadata, the filename included (the route's own
 `habitatDataSchema`), then `importUploadFile`: the format gate, the geometry and
 data-quality checks, and the documents the save would write (see
 [Comparing the service with the metric](compare-metric.md)). It needs no S3,
-CDP Uploader, worker pool or database. The backend's service-template flag is
-off for the legacy corpus and on for the BNG Service template's, as the
-service reads one template or the other.
+CDP Uploader, worker pool or database. A backend from before the
+service-template flag was removed is run with it on, so it reads the BNG
+Service template too.
 
 A file is accepted when every upload is. If the service throws, that is a
 wrong result whatever the file expects.
@@ -87,11 +87,11 @@ accepted or refused, and what happened, with the upload that refused it and
 its error codes:
 
 ```
-valid/Baseline - three rlb polygons.gpkg should have been accepted, and was refused at the baseline upload with GPKG_RLB_TOO_MANY_POLYGONS
+service-template/valid/default-site.gpkg should have been accepted, and was refused at the baseline upload with GPKG_RLB_TOO_MANY_POLYGONS
 ```
 
-In CI, the same goes to the run's job summary: for each corpus, a count, then
-a table of every wrong result.
+In CI, the same goes to the run's job summary: a count, then a table of every
+wrong result.
 
 ### Files kept for what they save
 

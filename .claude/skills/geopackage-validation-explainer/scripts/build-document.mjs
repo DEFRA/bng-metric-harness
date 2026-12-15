@@ -370,9 +370,6 @@ ${facts.exampleFilesClaimedByNoRule.length} \`.gpkg\` files in \`example-files/\
 
 ## Known gaps recorded by this run
 
-- In the legacy template, the green infrastructure containment rule cannot fire. Running the real gate over the fixture built to exercise it shows the file rejected as an unexpected layer instead, because that layer is not in the template — so the containment check is never reached. One layer-type rule also cannot fail, because only layers already of the required type are examined. The BNG Service template draws an IGGI on its Vertical Area Habitats layers instead, where the vertical area habitat containment rule checks it.
-- In the legacy template, a wrong geometry column name cannot be refused. The legacy gate does not compare column names with the template, only their syntactic validity, so there is nothing for it to trip, and no example file shows it. The BNG Service template gate does compare them.
-- The legacy template's \`Water course enhancement through meanders\` layer is permitted but never read, so no spatial rule is applied to anything in it.
 - The message shown when habitat parcels, taken together, overhang the red line boundary tells the reader to redraw "this parcel". That rule names no parcel: it reports the overhang across all of them.
 ${singleFaultGap(facts)}
 ## Where this comes from

@@ -5,13 +5,13 @@
  */
 
 import { STAGE_BASELINE } from "#bng-lib";
-import { CONVERTER_COMMIT } from "./convert.mjs";
 import {
   FAMILIES,
   GAPS,
-  KIND_CONVERTED,
+  KIND_COMMITTED,
   KIND_COPIED,
   KIND_DERIVED,
+  KIND_WRITTEN,
   RECIPES,
 } from "./recipes.mjs";
 
@@ -40,8 +40,6 @@ function generatedFrom({ options }) {
   return parts.join(", ");
 }
 
-const SHORT_COMMIT = 7;
-
 const asCode = (text) => `\`${text}\``;
 
 function knownIssues({ lineage, templateValues }) {
@@ -62,8 +60,11 @@ function coversCell(recipe) {
 }
 
 function builtFrom(recipe) {
-  if (recipe.kind === KIND_CONVERTED) {
-    return `\`${recipe.baseline}\` and its post-intervention file, converted at bng-metric-template ${CONVERTER_COMMIT.slice(0, SHORT_COMMIT)}, seed ${recipe.seed}`;
+  if (recipe.kind === KIND_COMMITTED) {
+    return "kept as committed: converted from a legacy pair by bng-metric-template's converter";
+  }
+  if (recipe.kind === KIND_WRITTEN) {
+    return "a text file, written as it is";
   }
   if (recipe.kind === KIND_COPIED) {
     return `copy of \`${recipe.source}\``;
@@ -110,7 +111,7 @@ function lineageCheckNote() {
     ...flagged,
   ];
   return [
-    `\`npm run check:lineage -- --dir example-files/service-template\` passes every file but ${exceptions.join("; ")}. It skips the legacy-layout file.`,
+    `\`npm run check:lineage -- --dir example-files/service-template\` passes every file but ${exceptions.join("; ")}. It skips the legacy file.`,
     "Each `lineage-problems/` file reports exactly the flaw its name gives.",
   ].join(" ");
 }
@@ -125,13 +126,12 @@ export function renderReadme() {
     "Fixtures in the **BNG Service template** format (BMD-1081): one GeoPackage",
     "holding both stages, with the lineage that links each post-intervention",
     "feature to its baseline parent, and the template version record. They",
-    "mirror the legacy corpus's families in `example-files/`, kept apart from it.",
+    "are the service's example files: it takes no other template.",
     "",
     "A file named `…-baseline.gpkg` is a **baseline-stage** file: its",
     "post-intervention tables are present and empty. Every other file holds both",
-    "stages. **Expected** is the outcome the service should give the file with the",
-    "service-template flag on (`SERVICE_TEMPLATE_ENABLED=true`); an error code is",
-    "the one the legacy upload gives the same fault.",
+    "stages. **Expected** is the outcome the service should give the file; an",
+    "error code is the one the service gives.",
     "",
     "No generated file marks a habitat irreplaceable unless its **Built from**",
     "names the layer (bng-library's `irreplaceableLayers`): the service refuses an",
@@ -157,19 +157,14 @@ export function renderReadme() {
     "",
     lineageCheckNote(),
     "",
-    "The `bng-500/` files need the template's converter: the bng-metric-template",
-    "sibling (or the checkout `BNG_TEMPLATE_DIR` names) and python3; without them",
-    "the generator skips those files and says why. They come from the converter",
-    `at commit \`${CONVERTER_COMMIT.slice(0, SHORT_COMMIT)}\`. CI rebuilds them there and requires them to match`,
-    "byte for byte; the test skips them elsewhere, as a local checkout may be at",
-    "another commit.",
+    "The `bng-500/` files are kept as committed: the legacy files they were",
+    "converted from are gone, so the generator leaves them as they are.",
     "",
     "## permutations/",
     "",
     "The scenario corpus, one file per scenario with its baseline-stage file and",
-    "its metric workbook, built by `npm run generate:scenarios -- --format",
-    "bng-service` rather than from these recipes. See `permutations/index.md`",
-    "and `docs/generate-scenarios.md`.",
+    "its metric workbook, built by `npm run generate:scenarios` rather than from",
+    "these recipes. See `permutations/index.md` and `docs/generate-scenarios.md`.",
     "",
     ...FAMILIES.map(familySection),
     "## Gaps",

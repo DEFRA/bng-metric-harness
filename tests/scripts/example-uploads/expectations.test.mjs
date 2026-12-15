@@ -1,21 +1,20 @@
 // What each example file should do on upload, and how a wrong result is
 // reported. Needs no backend, so it runs with every harness pull request; the
-// uploads themselves are in legacy-uploads.test.mjs and
-// service-template-uploads.test.mjs.
+// uploads themselves are in example-file-uploads.test.mjs.
 
 import { describe, expect, it } from "vitest";
 import {
   ACCEPTED,
   BASELINE,
-  LEGACY,
+  LEGACY_TEMPLATE_DIR,
+  LEGACY_TEMPLATE_NOT_ACCEPTED,
   POST_INTERVENTION,
   REFUSED,
-  SERVICE_TEMPLATE,
-  corpusFiles,
+  exampleFiles,
   expectationFor,
   folderOf,
+  isLegacyFile,
   isUploaded,
-  templateOf,
   unclassifiedFolders,
   uploadsFor,
 } from "../../../scripts/example-uploads/expectations.mjs";
@@ -27,37 +26,41 @@ import {
 import { FAILED } from "../../../scripts/example-uploads/upload-example-file.mjs";
 import { readmeRows } from "../../../scripts/service-template/readme-rows.mjs";
 
-const TEMPLATES = [LEGACY, SERVICE_TEMPLATE];
-const ALL_FILES = TEMPLATES.flatMap((template) => corpusFiles(template));
+const ALL_FILES = exampleFiles();
 
 describe("the example files' expectations", () => {
-  it.each(TEMPLATES)(
-    "say what to do with every folder of the %s corpus",
-    (template) => {
-      expect(unclassifiedFolders(corpusFiles(template))).toEqual([]);
-    },
-  );
-
-  it("keep the two corpora apart", () => {
-    expect(
-      corpusFiles(LEGACY).some((file) => file.startsWith("service-template/")),
-    ).toBe(false);
-    expect(
-      corpusFiles(SERVICE_TEMPLATE).every((file) =>
-        file.startsWith("service-template/"),
-      ),
-    ).toBe(true);
+  it("say what to do with every folder", () => {
+    expect(unclassifiedFolders(ALL_FILES)).toEqual([]);
   });
 
-  it.each(TEMPLATES)(
-    "upload valid files and files with problems from the %s corpus",
-    (template) => {
-      const uploaded = corpusFiles(template).filter(isUploaded);
-      const expected = uploaded.map((file) => expectationFor(file).expected);
-      expect(expected).toContain(ACCEPTED);
-      expect(expected).toContain(REFUSED);
-    },
-  );
+  it("keep only the BNG Service template's corpus and the legacy files to refuse", () => {
+    const outside = ALL_FILES.filter(
+      (file) => !file.startsWith("service-template/") && !isLegacyFile(file),
+    );
+    expect(outside).toEqual([]);
+  });
+
+  it("upload valid files and files with problems", () => {
+    const expected = ALL_FILES.filter(isUploaded).map(
+      (file) => expectationFor(file).expected,
+    );
+    expect(expected).toContain(ACCEPTED);
+    expect(expected).toContain(REFUSED);
+  });
+
+  it("expect every legacy template file to be refused as legacy, at both uploads", () => {
+    const legacy = ALL_FILES.filter(isLegacyFile);
+    expect(legacy.map(uploadsFor)).toEqual(
+      expect.arrayContaining([[BASELINE], [POST_INTERVENTION]]),
+    );
+    for (const file of legacy) {
+      expect(expectationFor(file), file).toEqual({
+        expected: REFUSED,
+        refusedAt: uploadsFor(file)[0],
+        codes: [LEGACY_TEMPLATE_NOT_ACCEPTED],
+      });
+    }
+  });
 
   it("expect every file in a valid/ folder to be accepted", () => {
     const valid = ALL_FILES.filter((file) => folderOf(file) === "valid");
@@ -68,13 +71,13 @@ describe("the example files' expectations", () => {
   });
 
   it("leave out bng-500/ and the scenario corpus", () => {
-    expect(isUploaded("bng-500/BROADLAND_2024_3282-baseline.gpkg")).toBe(false);
+    expect(
+      isUploaded("service-template/bng-500/BROADLAND_2024_3282.gpkg"),
+    ).toBe(false);
     expect(isUploaded("service-template/permutations/net-gain/x.gpkg")).toBe(
       false,
     );
-    expect(isUploaded("valid/Baseline - complete with area refs.gpkg")).toBe(
-      true,
-    );
+    expect(isUploaded("service-template/valid/default-site.gpkg")).toBe(true);
   });
 
   it("expect every file in a folder of problems to be refused", () => {
@@ -83,15 +86,15 @@ describe("the example files' expectations", () => {
     );
     expect(problems.length).toBeGreaterThan(0);
     for (const file of problems) {
-      expect(expectationFor(file), file).toEqual({ expected: REFUSED });
+      expect(expectationFor(file).expected, file).toBe(REFUSED);
     }
   });
 
   it("refuse a file with its folder's problem, and accept a valid one", () => {
-    expect(expectationFor("malformed/Not a valid geopackage.gpkg")).toEqual({
-      expected: REFUSED,
-    });
-    expect(expectationFor("valid/Baseline - no hedgerows.gpkg")).toEqual({
+    expect(
+      expectationFor("service-template/malformed/not-a-geopackage.gpkg"),
+    ).toEqual({ expected: REFUSED });
+    expect(expectationFor("service-template/valid/no-hedgerows.gpkg")).toEqual({
       expected: ACCEPTED,
     });
   });
@@ -120,7 +123,7 @@ describe("the BNG Service template's folders", () => {
   it("agree with its README's Expected column for every file uploaded", () => {
     const disagree = [...readmeRows()]
       .map(([row, { expected }]) => ({
-        file: `${SERVICE_TEMPLATE}/${row}`,
+        file: `service-template/${row}`,
         expected,
       }))
       .filter(({ file }) => isUploaded(file))
@@ -152,25 +155,31 @@ describe("the BNG Service template's folders", () => {
 
 describe("the uploads a user makes with an example file", () => {
   it.each([
-    ["valid/Baseline - complete with area refs.gpkg", [BASELINE]],
-    ["valid/Post-intervention - complete.gpkg", [POST_INTERVENTION]],
     [
-      "bng-500/CAMBRIDGE_24_03964_FUL-post-intervention.gpkg",
+      `${LEGACY_TEMPLATE_DIR}/Baseline - complete with area refs.gpkg`,
+      [BASELINE],
+    ],
+    [
+      `${LEGACY_TEMPLATE_DIR}/Post-intervention - retained watercourse.gpkg`,
       [POST_INTERVENTION],
     ],
-    ["bng-500/CAMBRIDGE_24_03964_FUL-baseline.gpkg", [BASELINE]],
     ["service-template/valid/default-site.gpkg", [BASELINE, POST_INTERVENTION]],
     ["service-template/valid/default-site-baseline.gpkg", [BASELINE]],
   ])("%s: %j", (file, uploads) => {
     expect(uploadsFor(file)).toEqual(uploads);
   });
 
-  it("tell the corpora apart by path", () => {
-    expect(templateOf("service-template/valid/default-site.gpkg")).toBe(
-      SERVICE_TEMPLATE,
+  it("tell a legacy file and a file's folder by its path", () => {
+    expect(isLegacyFile("service-template/valid/default-site.gpkg")).toBe(
+      false,
     );
-    expect(templateOf("valid/Post-intervention - complete.gpkg")).toBe(LEGACY);
+    expect(
+      isLegacyFile(
+        `${LEGACY_TEMPLATE_DIR}/Baseline - complete with area refs.gpkg`,
+      ),
+    ).toBe(true);
     expect(folderOf("service-template/valid/default-site.gpkg")).toBe("valid");
+    expect(folderOf(`${LEGACY_TEMPLATE_DIR}/a.gpkg`)).toBe(LEGACY_TEMPLATE_DIR);
   });
 });
 
@@ -219,12 +228,61 @@ describe("the report of an upload", () => {
     );
   });
 
+  it("passes a refusal that names its upload and codes only at that upload, with exactly them", () => {
+    const LEGACY = "legacy-template/Baseline.gpkg";
+    const expectation = {
+      expected: REFUSED,
+      refusedAt: BASELINE,
+      codes: [LEGACY_TEMPLATE_NOT_ACCEPTED],
+    };
+    const refusedAs = (refusedAt, codes) => ({
+      outcome: REFUSED,
+      uploads: [refusedAt],
+      refusedAt,
+      codes,
+    });
+
+    expect(
+      verdict(
+        LEGACY,
+        expectation,
+        refusedAs(BASELINE, [LEGACY_TEMPLATE_NOT_ACCEPTED]),
+      ).pass,
+    ).toBe(true);
+    const otherCode = verdict(
+      LEGACY,
+      expectation,
+      refusedAs(BASELINE, ["GPKG_MISSING_LAYERS"]),
+    );
+    expect(otherCode.pass).toBe(false);
+    expect(otherCode.message).toBe(
+      "legacy-template/Baseline.gpkg should have been refused at the baseline upload with LEGACY_TEMPLATE_NOT_ACCEPTED, and was refused at the baseline upload with GPKG_MISSING_LAYERS",
+    );
+    expect(
+      verdict(
+        LEGACY,
+        expectation,
+        refusedAs(BASELINE, [
+          LEGACY_TEMPLATE_NOT_ACCEPTED,
+          "GPKG_MISSING_LAYERS",
+        ]),
+      ).pass,
+    ).toBe(false);
+    expect(
+      verdict(
+        LEGACY,
+        expectation,
+        refusedAs(POST_INTERVENTION, [LEGACY_TEMPLATE_NOT_ACCEPTED]),
+      ).pass,
+    ).toBe(false);
+  });
+
   it("never counts a throw as a refusal", () => {
     expect(verdict(FILE, { expected: REFUSED }, failed).pass).toBe(false);
   });
 
   it("summarises every wrong result in a table", () => {
-    const summary = summaryMarkdown("Legacy", [
+    const summary = summaryMarkdown("Uploads", [
       verdict(FILE, { expected: ACCEPTED }, refused),
       verdict("valid/b.gpkg", { expected: ACCEPTED }, accepted),
       verdict("x/c|d.gpkg", { expected: REFUSED }, accepted),
@@ -242,7 +300,7 @@ describe("the report of an upload", () => {
 
   it("says when every file gave the expected result", () => {
     expect(
-      summaryMarkdown("Legacy", [
+      summaryMarkdown("Uploads", [
         verdict(FILE, { expected: ACCEPTED }, accepted),
       ]),
     ).toContain("All 1 example files gave the expected result.");

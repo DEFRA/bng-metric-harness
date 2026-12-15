@@ -18,8 +18,8 @@ import {
 } from "../../../.claude/skills/geopackage-validation-explainer/scripts/validation-facts.mjs";
 import { scratchDir } from "./_fixtures.mjs";
 
-// The legacy README: the code is the last column, in backticks.
-const LEGACY_README = `# Example files
+// A README whose code is in its last column, in backticks.
+const LAST_COLUMN_README = `# Example files
 
 | \`stray.gpkg\` | before any directory heading | \`GPKG_STRAY\` |
 
@@ -64,7 +64,7 @@ describe("readmeClaims", () => {
     dir = scratchDir();
     claims = readmeClaims([
       {
-        readme: dir.write("README.md", LEGACY_README),
+        readme: dir.write("README.md", LAST_COLUMN_README),
         prefix: "",
         codeCell: -2,
       },
@@ -81,7 +81,7 @@ describe("readmeClaims", () => {
 
   afterAll(() => dir.remove());
 
-  it("reads the legacy README's last column, keyed by directory and file", () => {
+  it("reads a README's last column, keyed by directory and file", () => {
     expect(claims["spatial-problems/Baseline - bowtie parcel.gpkg"]).toBe(
       "AREA_PARCELS_INVALID_GEOMETRY",
     );

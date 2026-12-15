@@ -15,10 +15,7 @@
  */
 
 import { openGeoPackageReadonly } from "#gpkg-io";
-import { metricTiming } from "./import-timing.mjs";
 
-// PostGIS/synthetic areas are square metres; the engine expects hectares.
-const SQ_METRES_PER_HECTARE = 10000;
 // The +10% biodiversity net gain threshold, as a percentage.
 export const NET_GAIN_THRESHOLD_PERCENT = 10;
 
@@ -27,6 +24,34 @@ const ENHANCED = "Enhanced";
 // A "Lost" area habitat is accounted as Created (see module comment).
 const LOST = "Lost";
 const CREATED = "Created";
+
+/** The years a blank advance or delay stands for on a Created or Enhanced habitat. */
+const BLANK_TIMING_YEARS = 0;
+
+function timingValue(value) {
+  if (value == null || String(value).trim() === "") {
+    return BLANK_TIMING_YEARS;
+  }
+  const numeric = Number.parseFloat(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+/**
+ * An area habitat's advance and delay years, as the metric reads them: none
+ * on a Retained habitat; a blank is 0 years, as the metric reads an empty
+ * cell; and both are cleared when both are above 0, which conflict.
+ */
+function metricTiming(retention, rawAdvance, rawDelay) {
+  if (retention === RETAINED) {
+    return { advanceYears: 0, delayYears: 0 };
+  }
+  const advanceYears = timingValue(rawAdvance);
+  const delayYears = timingValue(rawDelay);
+  const conflicting = advanceYears > 0 && delayYears > 0;
+  return conflicting
+    ? { advanceYears: null, delayYears: null }
+    : { advanceYears, delayYears };
+}
 
 function fullName(broad, type) {
   return `${broad} - ${type}`;
@@ -52,7 +77,6 @@ function postInterventionUnits(engine, row, sizeHa) {
   const { advanceYears: advance, delayYears: delay } = metricTiming(
     retention,
     ...row.timing,
-    "Habitats",
   );
 
   if (retention === RETAINED) {
@@ -102,59 +126,38 @@ function baselineUnits(engine, row, sizeHa) {
 
 const ADVANCE = "Habitat created in advance/years";
 const DELAY = "Delay in starting habitat creation/years";
-const BNG_SERVICE_BASELINE = "Area Habitats Baseline";
-const BNG_SERVICE_POST = "Area Habitats Post-Intervention";
+const AREA_BASELINE = "Area Habitats Baseline";
+const AREA_POST = "Area Habitats Post-Intervention";
 
 /**
- * A row's advance and delay years as its file holds them, in either layout.
- * metricTiming reads a blank as 0 (BMD-1207), which covers the BNG Service
- * template blanking one of the two while the other is above 0.
+ * A row's advance and delay years as its file holds them. metricTiming reads
+ * a blank as 0, which covers the template blanking one of the two while the
+ * other is above 0.
  */
 const rowTiming = (row) => [row[ADVANCE], row[DELAY]];
 
-function tableExists(db, table) {
-  return Boolean(
-    db
-      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
-      .get(table),
-  );
-}
-
 /**
- * The area habitats to price, each with its size in hectares and its timing:
- * in the legacy layout one row carries both stages (Area in square metres);
- * in the BNG Service format the baseline and post-intervention rows are apart,
- * each post-intervention row carrying its parent's baseline values, and Area
- * is in hectares.
+ * The area habitats to price, each with its size in hectares (the template's
+ * Area) and its timing. The baseline and post-intervention rows are apart,
+ * each post-intervention row carrying its parent's baseline values.
  */
 function readHabitats(file) {
   const db = openGeoPackageReadonly(file);
   try {
-    if (tableExists(db, BNG_SERVICE_BASELINE)) {
-      return {
-        baseline: db
-          .prepare(`SELECT * FROM "${BNG_SERVICE_BASELINE}"`)
-          .all()
-          .map((row) => ({ ...row, sizeHa: row.Area })),
-        postIntervention: db
-          .prepare(`SELECT * FROM "${BNG_SERVICE_POST}"`)
-          .all()
-          .map((row) => ({
-            ...row,
-            sizeHa: row.Area,
-            timing: rowTiming(row),
-          })),
-      };
-    }
-    const rows = db
-      .prepare(`SELECT * FROM "Habitats"`)
-      .all()
-      .map((row) => ({
-        ...row,
-        sizeHa: row.Area / SQ_METRES_PER_HECTARE,
-        timing: rowTiming(row),
-      }));
-    return { baseline: rows, postIntervention: rows };
+    return {
+      baseline: db
+        .prepare(`SELECT * FROM "${AREA_BASELINE}"`)
+        .all()
+        .map((row) => ({ ...row, sizeHa: row.Area })),
+      postIntervention: db
+        .prepare(`SELECT * FROM "${AREA_POST}"`)
+        .all()
+        .map((row) => ({
+          ...row,
+          sizeHa: row.Area,
+          timing: rowTiming(row),
+        })),
+    };
   } finally {
     db.close();
   }
@@ -167,8 +170,8 @@ function readHabitats(file) {
  * "incomplete data".
  *
  * @param {object} engine loaded bng-library/metric namespace
- * @param {string} file path to the legacy post-intervention gpkg (carries both
- *   sides), or to a BNG Service file
+ * @param {string} file path to a BNG Service template file, holding both
+ *   stages
  */
 export function priceHabitats(engine, file) {
   const { baseline, postIntervention } = readHabitats(file);
@@ -184,13 +187,9 @@ export function priceHabitats(engine, file) {
   };
   const base = total(baseline, baselineUnits);
   const post = total(postIntervention, postInterventionUnits);
-  // A row either stage could not price is skipped; in the legacy layout one
-  // row is both stages, so it is counted once.
+  // A row either stage could not price is skipped.
   const rowCount = Math.max(baseline.length, postIntervention.length);
-  const skipped =
-    baseline === postIntervention
-      ? countUnpricedRows(engine, baseline)
-      : base.unpriced + post.unpriced;
+  const skipped = base.unpriced + post.unpriced;
 
   const { habitatsNetUnitChange, habitatsNetUnitChangePercentage } =
     engine.calculatePostInterventionNetUnitChanges(
@@ -206,16 +205,6 @@ export function priceHabitats(engine, file) {
     priced: rowCount - skipped,
     skipped,
   };
-}
-
-/** Legacy rows that either stage could not price, each counted once. */
-function countUnpricedRows(engine, rows) {
-  return rows.filter(
-    (row) =>
-      safePrice(() => postInterventionUnits(engine, row, row.sizeHa)) ===
-        null ||
-      safePrice(() => baselineUnits(engine, row, row.sizeHa)) === null,
-  ).length;
 }
 
 function safePrice(fn) {

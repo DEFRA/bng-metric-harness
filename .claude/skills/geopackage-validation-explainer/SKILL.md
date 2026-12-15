@@ -88,7 +88,7 @@ This is measured rather than authored, so it needs no upkeep when fixtures are a
 
 Only fixtures git tracks are observed. A stray `.gpkg` in a working copy is reported and skipped, because a document that cites a file nobody else has is worse than one that admits a rule has no example. Commit a new fixture before expecting it in the table.
 
-The gate covers the file-format, layer, column, coordinate-system and shape-presence rules; files under `service-template/` go through the BNG Service template gate, the rest through the legacy one. It cannot reach the spatial rules, which need PostGIS, or the habitat-data and lineage rules, which run later; for those the next step falls back to the error-code columns of `example-files/README.md` (its last column) and `example-files/service-template/README.md` (its `Expected` column, where a cell that is not a bare code, such as "accepted" or "refused: …", claims nothing).
+The gate is the BNG Service template's, the only template the service takes; a legacy file in `legacy-template/` goes through it too, and is refused. It covers the file-format, template-version, layer, column, coordinate-system and shape-presence rules. It cannot reach the spatial rules, which need PostGIS, or the habitat-data and lineage rules, which run later; for those the next step falls back to the error-code column of `example-files/service-template/README.md` (its `Expected` column, where a cell that is not a bare code, such as "accepted" or "refused: …", claims nothing).
 
 ## Step 2 — Extract and diff the facts
 

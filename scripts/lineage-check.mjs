@@ -1,8 +1,7 @@
 /**
  * The single-file lineage check for BNG Service GeoPackages, which hold both
  * stages: does each post-intervention feature name its baseline parent
- * correctly? The legacy pair check (`check-gpkg-pair.mjs`) is its legacy
- * counterpart.
+ * correctly?
  *
  * A file whose name names a lineage flaw (as the corpus and generate:gpkg
  * name them, e.g. `…-lineage-parent-missing-….gpkg`) must report exactly that
@@ -48,8 +47,7 @@ export function checkFile(file, fileName = path.basename(file)) {
         status: "skip",
         problems: [],
         expected: null,
-        reason:
-          "not a BNG Service file; check a legacy pair with check-gpkg-pair",
+        reason: "not a BNG Service file, so it has no lineage to check",
       };
     }
     const problems = checkLineage(db);
