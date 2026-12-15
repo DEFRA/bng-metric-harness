@@ -5,8 +5,9 @@
  * Each upload runs the checks the validate route runs, in its order:
  *
  * 1. the upload's metadata, its filename included: the route's own schema
- *    (`habitatDataSchema`) and the error it makes of a refusal
- *    (`makeMetadataError`), before a byte of the file is read;
+ *    (`uploadMetadataSchema`, or `habitatDataSchema` in a backend from before
+ *    it) and the error it makes of a refusal (`makeMetadataError`), before a
+ *    byte of the file is read;
  * 2. `importUploadFile`, the rest of the pipeline the metric comparison runs
  *    (see ../metric-comparison/backend.mjs): the format gate, the geometry
  *    and data-quality checks, then the documents the save would write.
@@ -41,13 +42,18 @@ async function loadChecks(dir) {
       (file) => import(pathToFileURL(path.join(dir, file)).href),
     ),
   );
-  if (!metadata.habitatDataSchema || !errors.makeMetadataError) {
+  // A backend that requires a template on its stored documents checks an
+  // upload's metadata with uploadMetadataSchema; an older one, with
+  // habitatDataSchema.
+  const metadataSchema =
+    metadata.uploadMetadataSchema ?? metadata.habitatDataSchema;
+  if (!metadataSchema || !errors.makeMetadataError) {
     throw new Error(
-      `The backend at ${dir} does not export habitatDataSchema from ${CHECK_MODULES.metadata} and makeMetadataError from ${CHECK_MODULES.errors}, which the upload checks call. Pull its main branch.`,
+      `The backend at ${dir} does not export uploadMetadataSchema (or habitatDataSchema) from ${CHECK_MODULES.metadata} and makeMetadataError from ${CHECK_MODULES.errors}, which the upload checks call. Pull its main branch.`,
     );
   }
   return {
-    habitatDataSchema: metadata.habitatDataSchema,
+    metadataSchema,
     makeMetadataError: errors.makeMetadataError,
     pipeline: await loadBackendPipeline(),
   };
@@ -78,7 +84,7 @@ const codesOf = (errors) => [...new Set(errors.map((error) => error.code))];
  *   failure
  */
 export async function uploadExampleFile(file, filePath) {
-  const { habitatDataSchema, makeMetadataError, pipeline } =
+  const { metadataSchema, makeMetadataError, pipeline } =
     await loadUploadChecks();
   const filename = path.basename(filePath);
   const fileSize = statSync(filePath).size;
@@ -87,7 +93,7 @@ export async function uploadExampleFile(file, filePath) {
 
   for (const key of uploadsFor(file)) {
     uploads.push(key);
-    const { error: metadataError } = habitatDataSchema.validate(
+    const { error: metadataError } = metadataSchema.validate(
       { uploadId: null, filename, fileSize },
       { allowUnknown: true },
     );
