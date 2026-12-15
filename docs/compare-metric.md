@@ -440,6 +440,12 @@ When the service starts refusing an invalid scenario, its `VALIDATION_GAPS` or
 `INCOMPLETE_FEATURES` entry is reported as stale (a warning, not a failure), so
 it can be removed.
 
+The reports show the same thing for each invalid scenario the service accepts.
+One in `INCOMPLETE_FEATURES` is ✅ *Accepted, saved Incomplete (by design)*,
+one in `VALIDATION_GAPS` is ⚠️ *Accepted, validation not built yet*, each with
+its entry's explanation. Only one that neither explains, or that has a
+difference nothing explains, is ❌ *Accepted, though its data is invalid*.
+
 Those two tables are for the legacy corpus. The BNG Service corpus reuses its
 scenario ids, but its files differ, so `--service-template` uses its own
 tables instead, `SERVICE_TEMPLATE_VALIDATION_GAPS` and
@@ -503,7 +509,8 @@ today reports different counts (one change is described after the list):
 - `invalid-area-advance-and-delay` and `invalid-tree-advance-and-delay` are
   refused by the service, as expected.
 - The other 17 scenarios built on invalid data are accepted by the service. They
-  are reported as "Accepted, though its data is invalid". One is listed in
+  were reported as "Accepted, though its data is invalid"; the reports now give
+  each one's reason instead, as described above. One is listed in
   `VALIDATION_GAPS`, because the service does not make the check:
   `invalid-watercourse-encroachment-worsened`. Sixteen are listed in
   `INCOMPLETE_FEATURES`, because the service accepts them by design:

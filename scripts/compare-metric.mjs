@@ -72,6 +72,7 @@ import {
   findUnexplained,
   hasUnexplained,
   renderUnexplained,
+  withAcceptedInvalidReasons,
 } from "./metric-comparison/unexplained.mjs";
 
 const JSON_INDENT = 2;
@@ -195,6 +196,14 @@ const unexplained = findUnexplained(
   incompleteFeatures,
 );
 const unexplainedReport = renderUnexplained(unexplained);
+// What the reports show: each invalid scenario the service accepts for a
+// known reason says so, rather than wearing the red cross of a failure.
+const reported = withAcceptedInvalidReasons(
+  results,
+  unexplained,
+  validationGaps,
+  incompleteFeatures,
+);
 
 mkdirSync(outDir, { recursive: true });
 const write = (name, content) =>
@@ -203,16 +212,16 @@ const write = (name, content) =>
 // A bng-library that predates the verdict option ignores it.
 write(
   "report.html",
-  renderComparisonHtml(results, {
+  renderComparisonHtml(reported, {
     context,
     verdict: comparisonVerdict(results, unexplained),
   }),
 );
-write("report.xlsx", renderComparisonXlsx(results, { context }));
-write("report.md", renderComparisonReport(results, { preamble: context }));
+write("report.xlsx", renderComparisonXlsx(reported, { context }));
+write("report.md", renderComparisonReport(reported, { preamble: context }));
 write(
   "summary.md",
-  renderComparisonReport(results, {
+  renderComparisonReport(reported, {
     preamble: [
       ...context,
       `The full report, with every discrepancy, is \`report.html\` (and \`report.xlsx\`) ${fullReportLocation()}.`,
@@ -223,7 +232,7 @@ write(
 );
 write(
   "report.json",
-  `${JSON.stringify({ corpusDir, unmatched, results }, null, JSON_INDENT)}\n`,
+  `${JSON.stringify({ corpusDir, unmatched, results: reported }, null, JSON_INDENT)}\n`,
 );
 
 const differing = results.filter((r) => r.discrepancies?.length).length;
