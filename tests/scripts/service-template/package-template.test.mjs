@@ -21,6 +21,7 @@ import {
   geometryBounds,
   loadIntoTemplateGpkg,
   packageForQgis,
+  TEMPLATE_DIR_ENV,
   templateFolder,
 } from "../../../scripts/service-template/package-template.mjs";
 import {
@@ -28,7 +29,6 @@ import {
   checkGenerated,
   syntheticStrictness,
 } from "../../../scripts/service-template/check-generated.mjs";
-import { TEMPLATE_DIR_ENV } from "../../../scripts/service-template/convert.mjs";
 import {
   afterBngServiceWrite,
   failures,
@@ -56,13 +56,13 @@ const LOCAL_HEADER_SIZE = 30;
 const METHOD_DEFLATED = 8;
 
 // The template is the bng-metric-template sibling or BNG_TEMPLATE_DIR. CI
-// clones it (REQUIRE_CONVERTER), so there a missing template fails; a local
-// checkout without it skips the tests that need it.
+// clones it at TEMPLATE_COMMIT (REQUIRE_TEMPLATE), so there a missing
+// template fails; a local checkout without it skips the tests that need it.
 function findTemplate() {
   try {
     return templateFolder();
   } catch (err) {
-    if (process.env.REQUIRE_CONVERTER === "true") {
+    if (process.env.REQUIRE_TEMPLATE === "true") {
       throw err;
     }
     return null;
@@ -300,7 +300,7 @@ describe("checkGenerated", () => {
   it("says why lineage was not checked, rather than reporting no problems", () => {
     const legacy = path.join(
       ROOT,
-      "example-files/valid/Post-intervention - complete.gpkg",
+      "example-files/legacy-template/Post-intervention - retained watercourse.gpkg",
     );
     const { ok, findings } = checkGenerated(legacy, {
       strictLineage: true,

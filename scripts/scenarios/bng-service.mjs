@@ -19,14 +19,14 @@ import { SUBJECT_STAGES, missingSubject, subjectStage } from "./verify.mjs";
 // A scenario that breaks a rule on purpose, as bng-library marks it.
 const INVALID_PREFIX = "invalid-";
 
-// The BNG Service layer a legacy subject layer names.
+// The BNG Service layer a subject's layer names: bng-library's catalogue
+// names layers as the legacy template did.
 const BNG_SERVICE_LAYERS = {
   Habitats: "Area Habitats",
   Hedgerows: "Hedgerows",
   Rivers: "Watercourses",
   "Urban Trees": "Individual Trees",
-  // The legacy template has no vertical area habitats, so a scenario about
-  // them names the BNG Service layer itself.
+  // A scenario about vertical area habitats names the BNG Service layer.
   "Vertical Area Habitats": "Vertical Area Habitats",
 };
 

@@ -8,17 +8,16 @@
  * renamed fixture silently became "no geopackage fixture" in the document, which
  * is a wrong claim rather than a missing one.
  *
- * The gate (`validateGpkg`) is pure JavaScript over SQLite and needs no
- * database, so it can be run here directly. It covers the file-format, layer,
+ * The gate (`validateServiceTemplateGpkgFile`, the BNG Service template's,
+ * the only template the service takes) is pure JavaScript over SQLite and
+ * needs no database, so it can be run here directly. It covers the
+ * file-format, template-version, layer,
  * column, coordinate-system and shape-presence rules. It does NOT cover the
  * spatial rules, which need PostGIS, or the habitat-data rules, which run later
  * in the pipeline; for those, validation-facts.mjs reads the error-code columns
- * in example-files/README.md instead. Between the two, nothing is hand-authored.
- *
- * The service-template corpus goes through the BNG Service template gate
- * (`validateServiceTemplateGpkgFile`) instead, the one the service-template
- * flag selects. Through the legacy gate every one of its files would report a
- * missing or unexpected layer, whatever it was built to show.
+ * in example-files/service-template/README.md instead. Between the two,
+ * nothing is hand-authored. A legacy file goes through the same gate, which
+ * refuses it, as the service does.
  *
  * INVALID_FILENAME sits outside the gate entirely — it is a Joi check on the
  * upload's own filename, not on anything inside the file — so the gate never
@@ -58,18 +57,9 @@ const GATE_MODULE = path.join(
   'src',
   'validation',
   'geopackage',
-  'geopackage.js'
-)
-const SERVICE_TEMPLATE_GATE_MODULE = path.join(
-  'src',
-  'validation',
-  'geopackage',
   'service-template',
   'service-template-gate.js'
 )
-// The BNG Service template corpus. Its files are checked by the gate the
-// service-template flag selects; every other fixture is a legacy file.
-const SERVICE_TEMPLATE_DIR = `service-template${path.sep}`
 const FILENAME_RULES_MODULE = path.join(
   'src',
   'validation',
@@ -78,21 +68,11 @@ const FILENAME_RULES_MODULE = path.join(
 const INVALID_FILENAME_CODE = 'INVALID_FILENAME'
 const JSON_INDENT = 2
 
-/**
- * Both gates, as one function of a fixture's path: the BNG Service template
- * gate for the service-template corpus, the legacy gate for the rest — the
- * pair the service-template flag chooses between.
- */
+/** The BNG Service template gate, as a function of a fixture's path. */
 export async function loadGate(backendDir) {
   try {
-    const legacy = await import(`file://${path.join(backendDir, GATE_MODULE)}`)
-    const serviceTemplate = await import(
-      `file://${path.join(backendDir, SERVICE_TEMPLATE_GATE_MODULE)}`
-    )
-    return (absolutePath, relative) =>
-      relative.startsWith(SERVICE_TEMPLATE_DIR)
-        ? serviceTemplate.validateServiceTemplateGpkgFile(absolutePath)
-        : legacy.validateGpkg(readFileSync(absolutePath))
+    const gate = await import(`file://${path.join(backendDir, GATE_MODULE)}`)
+    return (absolutePath) => gate.validateServiceTemplateGpkgFile(absolutePath)
   } catch (error) {
     console.error(
       `Could not load the validation gate from ${backendDir}.\n` +

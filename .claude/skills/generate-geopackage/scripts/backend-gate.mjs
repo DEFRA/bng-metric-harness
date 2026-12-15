@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 /**
- * Run the backend's BNG Service template gate on GeoPackages: the check an
- * upload gets with the service-template flag on (schema, template version).
- * Needs the backend sibling installed (`npm run install:be`; if npm refuses
- * its git-pinned bng-library, `npm run lib:link` in the backend instead).
+ * Run the backend's BNG Service template gate on GeoPackages: the first check
+ * an upload gets (schema, template version, text values). Needs the backend
+ * sibling installed (`npm run install:be`; if npm refuses its git-pinned
+ * bng-library, `npm run lib:link` in the backend instead).
  *
  * A file that passes is one the backend recognises as the BNG Service
- * template. The baseline + post-intervention upload still refuses it as "not
- * yet read" (SERVICE_TEMPLATE_NOT_YET_READ); the baseline upload does too
- * until bng-metric-backend#530 is merged, and reads its Baseline tables after.
+ * template; the upload's later checks may still refuse it.
  *
  *   node .claude/skills/generate-geopackage/scripts/backend-gate.mjs <file.gpkg> [...]
  *

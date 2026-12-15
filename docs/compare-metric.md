@@ -4,30 +4,23 @@
 Biodiversity Metric's own answers for the same site (BMD-1036). Every scenario
 in the scenario corpus is imported through the backend's upload pipeline. What
 the service computes is then compared, figure by figure, with what
-the recalculated metric workbook computes for the same GeoPackage pair.
+the recalculated metric workbook computes for the same site.
 
 ```sh
 npm run compare:metric                           # the whole corpus
 npm run compare:metric -- --only trading-rules   # a purpose, or scenario ids
 npm run compare:metric -- --exclude invalid-interventions   # all but these
 npm run compare:metric -- --corpus ~/my-test-spreadsheets   # any folder of scenarios
-npm run compare:metric -- --service-template     # the BNG Service template's corpus
 ```
 
-**One template per run.** The backend reads one template or the other, as its
-service-template flag (`SERVICE_TEMPLATE_ENABLED`) says, so a run compares
-one. By default it compares the legacy scenarios in
-`example-files/permutations/`, with the flag off whatever the shell says. With
-`--service-template` it compares the BNG Service template's, in
-`example-files/service-template/permutations/` (each scenario one GeoPackage
-holding both stages, with its baseline-stage file and its workbook), with the
-flag on, and writes its reports to `metric-comparison/service-template/`. A
-scenario in the other template stops the run before anything is imported,
-rather than being reported as refused.
+**The BNG Service template only.** The service takes no other template, so
+the corpus is in it: `example-files/service-template/permutations/`, each
+scenario one GeoPackage holding both stages, with its baseline-stage file and
+its workbook. A scenario in another template stops the run before anything
+is imported, rather than being reported as refused.
 
-Vertical area habitats (green walls and intertidal hard structures, BMD-1084)
-exist only in the BNG Service template, so only that run compares them:
-`vertical-area/every-retention` has a wall Retained (0.04 ha, or 400 m², as
+Vertical area habitats (green walls and intertidal hard structures) are
+compared too: `vertical-area/every-retention` has a wall Retained (0.04 ha, or 400 m², as
 the metric prices it), one Enhanced, one replaced by an IGGI and one Lost.
 
 It runs the backend checked out beside this repo, in process, so the backend
@@ -95,7 +88,7 @@ stand out.
 flowchart LR
   subgraph harness[bng-metric-harness]
     gen["npm run generate:scenarios<br>GeoPackages + workbooks,<br>recalculated with LibreOffice"]
-    corpus["example-files/permutations<br>GeoPackage pairs + workbooks<br>saved with their answers"]
+    corpus["example-files/service-template/permutations<br>GeoPackages + workbooks<br>saved with their answers"]
     import["importGeoPackagePair<br>the backend's upload pipeline,<br>in process"]
     cli["npm run compare:metric<br>report.html / .xlsx / .md / .json"]
     ci["CI: pull requests; main on each merge,<br>thrice a weekday and on each backend<br>publish, with the engine pinned and<br>at library main; library pull<br>requests with their engine"]
@@ -121,10 +114,11 @@ flowchart LR
   reads the answers straight from the workbook, with bng-library's own reader:
   the headline figures, every feature's units (with the size and strategic
   significance multiplier they were priced on), and the trading summaries'
-  figures. It needs neither LibreOffice nor the Defra template. Hand-built corpora need no manifest; generated import-cleansing cases also use the explicit attribute assertions described below.
+  figures. It needs neither LibreOffice nor the Defra template. A corpus needs no manifest.
 - **The scenarios.** They're any folder of files named
-  `<name>-baseline.gpkg`, `<name>-post-intervention.gpkg` and `<name>.xlsx`, side
-  by side, including hand-built test spreadsheets, not just generated ones.
+  `<name>-baseline.gpkg` (the baseline stage), `<name>.gpkg` (both stages) and
+  `<name>.xlsx`, side by side, including hand-built test spreadsheets, not
+  just generated ones.
   - **Values.** A workbook saved from Excel carries its values and is read as
     it is. One saved with formulas only is recalculated first when LibreOffice
     is installed; otherwise it's reported as unreadable.
@@ -132,15 +126,14 @@ flowchart LR
     only where its rows' references match the GeoPackages' feature references.
     Totals, net gain and trading are compared regardless.
 - **Where the committed scenarios live.** They're only in this repo's
-  `example-files/permutations/`, each GeoPackage pair beside its workbook, and
-  `example-files/service-template/permutations/` for the BNG Service template.
-  Neither the library nor the backend carries a copy, so no library consumer
+  `example-files/service-template/permutations/`, each scenario's GeoPackages
+  beside its workbook. Neither the library nor the backend carries a copy, so no library consumer
   pulls in test data. `--corpus` names another folder.
 - **The comparison.** bng-library's `metric-compare` turns each side into
   comparable figures and compares them.
 - **The service's answers.** `importGeoPackagePair`
-  (`scripts/metric-comparison/`) uploads the pair as a user does, the
-  baseline file and then the post-intervention file, each through the
+  (`scripts/metric-comparison/`) uploads the scenario as a user does, the
+  baseline-stage file and then the file holding both stages, each through the
   backend's `importUploadFile`, without S3, the worker pool or a database.
   That one function is the format gate, the GEOS geometry checks, the
   data-quality checks, then `buildUploadDocuments` (feature IDs, sizing,
@@ -153,15 +146,9 @@ flowchart LR
   pins. Nothing is copied, so the comparison measures what the service would
   deploy. It returns the body `GET /projects/{id}` would return. The whole
   corpus runs in a few seconds.
-  - **It saves the baseline the service saves.** A legacy post-intervention
-    upload replaces the project's baseline with one rebuilt from the file's
-    own `Baseline …` columns (BMD-1056): `Created` rows are left out, and a
-    `Lost` row is kept as the baseline loss, its proposed habitat its Created
-    replacement. A file that derives no area habitats, or has a Retained or
-    Enhanced row with no Baseline type, is refused
-    (`NO_DERIVED_BASELINE_HABITATS`, `BASELINE_TYPE_MISSING`). So a parcel a
-    real upload drops from the baseline is dropped here too, and the
-    comparison sees it.
+  - **It saves the baseline the service saves.** The baseline + post-intervention
+    upload saves the baseline its file's own Baseline tables hold, so that is
+    the baseline the comparison sees.
   - **Nothing is really uploaded.** The files are read from disk and handed
     straight to that code. There is no HTTP request to the Hapi server, so no
     authentication or route validation; no CDP Uploader, so no S3 and no virus
@@ -178,42 +165,7 @@ flowchart LR
     `npm run bootstrap` and `npm run install:be`, and the comparison's tests
     (`tests/scripts/metric-comparison/`) skip.
 
-### Cleansed import expectations
-
-For BMD-1060 timing cases, `manifest.json` declares `expectedImport`: the service
-must accept the file and save the exact timing values and status on the named
-features. Retained timing is redundant and must save as null. Lost area
-replacements follow Created rules: valid timing is retained (for example,
-H002's advance 4 / delay 0), while conflicting positive values are both nulled.
-Missing required timing or a conflict leaves Created/Enhanced rows, including
-Lost area replacements, Incomplete with null units. Lost linear features and
-trees must remain absent from PI, as in the existing importer. A rejection,
-missing/duplicate feature, an unexpected timing value, or zero instead of a
-required null fails the comparison before any numerical checks. Malformed contracts, missing PI
-files and directories used as files also fail. A full run additionally rejects
-contracts whose PI file does not belong to a discovered scenario (a complete
-GeoPackage pair and workbook). Runs filtered by `--only` allow contracts for unselected
-scenarios; their referenced files must still exist. A run with `--exclude`
-alone still checks every contract, since an excluded scenario is still
-discovered.
-
-The corresponding workbook is recalculated from independently prepared expected
-inputs. Valid Lost area timing is used for its Created replacement calculation;
-Retained rows receive no timing credit. Because the workbook treats blank timing
-as zero, a Created/Enhanced row with incomplete timing, including a Lost area
-replacement, is left unpriced by blanking its required condition in the workbook
-projection. Raw GeoPackages retain the entered values. After the attribute
-assertions pass, every feature unit, total and trading figure is compared
-normally. No new entries are added to `VALIDATION_GAPS` or `INCOMPLETE_FEATURES`.
-The JSON result retains `rawInvalidData` and the contract even when the cleansed
-scenario matches.
-
-The comparison's baseline is the one the service saves: rebuilt from the
-post-intervention file, as the upload route rebuilds it. Database persistence is
-not tested; backend integration tests cover that. A generated area replacement
-is written `Lost`, as a user's legacy file records it, never `Created`: a
-`Created` row has no baseline habitat, so its parcel's loss would drop out of
-the saved baseline while the workbook still counted it.
+Database persistence is not tested; backend integration tests cover that.
 
 ### Why it lives in the harness
 
@@ -312,26 +264,20 @@ Any unexplained difference. CI runs
 then exits 1 if anything is unexplained. Locally, pass the same flag to see
 whether a run would pass.
 
-CI runs the BNG Service template's comparison in a job of its own, beside the
-legacy one, each with its own summary, artifact and check:
-`Compare the service with the metric, legacy template (library pinned)` (artifact
-`metric-comparison-library-pinned`) and
+Each leg is a job of its own, with its own summary, artifact and check:
 `Compare the service with the metric, BNG Service template (library pinned)`
-(artifact `metric-comparison-service-template-library-pinned`), with `main`
-or `candidate` in place of `pinned` for the other legs. Every difference the
-BNG Service template's run finds is explained, so both gate (BMD-1087).
+(artifact `metric-comparison-library-pinned`), with `main` or `candidate` in
+place of `pinned` for the other legs.
 
-A ruleset requires neither job. It requires the gate job,
+A ruleset requires none of them. It requires the gate job,
 `Compare the service with the metric (library pinned)` (`(library candidate)`
-when bng-library calls the workflow), which passes only when every template's
-job passed. That is the name the one comparison job had before the templates
-were split, so the backend's and bng-library's rulesets did not change, and
-retiring the legacy template (BMD-1097) changes only the workflow. Outside a
-pull request, a merge group or a library call the gate covers every leg and
-is named `(library all)`.
+when bng-library calls the workflow), which passes only when the comparison
+passed on every leg, so the backend's and bng-library's rulesets need not
+change when a leg does. Outside a pull request, a merge group or a library
+call the gate covers every leg and is named `(library all)`.
 
 ```sh
-npm run compare:metric -- --service-template --fail-on-unexplained
+npm run compare:metric -- --fail-on-unexplained
 ```
 
 It compares every scenario, so one added later is compared without anyone
@@ -344,8 +290,7 @@ lost and created again (`intervention/tree-condition-lowered`, BMD-1184), and
 trees felled with nothing in their place
 (`trading-rules/trading-lost-trees`). Each tree point is one tree: the
 template has no Count column, and the service reads none, so a tree is kept
-or felled whole and no scenario has a point standing for several trees (the
-legacy `trees-count-above-one` scenario does).
+or felled whole and no scenario has a point standing for several trees.
 
 Four scenarios hold habitats that get worse, as only the BNG Service
 template records them: the copied row kept, linked to its baseline feature,
@@ -396,17 +341,16 @@ Of the 25 invalid scenarios, the service refuses five (each enhances a
 baseline it cannot enhance at all) and accepts the other 20, each explained,
 against the BNG Service file, in `unexplained.mjs`:
 
-- 19 in `SERVICE_TEMPLATE_INCOMPLETE_FEATURES`. The service saves the invalid
+- 19 in `INCOMPLETE_FEATURES`. The service saves the invalid
   feature Incomplete with null units, where the metric prices nothing, and
   every other figure matches: the BMD-820 enhancements, the enhancement with
   no proposed condition or strategic significance (`invalid-data-incomplete`),
   a creation given both an advance and a delay (`invalid-area-advance-and-delay`,
-  `invalid-tree-advance-and-delay`; the legacy corpus asserts these through
-  its manifest's import contracts, which read the legacy layout only), and a
+  `invalid-tree-advance-and-delay`), and a
   Bramble scrub given a condition other than Condition Assessment N/A (the
   two `condition-na-not-possible` scenarios), whose condition the service
   drops.
-- 1 in `SERVICE_TEMPLATE_VALIDATION_GAPS`:
+- 1 in `VALIDATION_GAPS`:
   `invalid-watercourse-encroachment-worsened`, an enhancement whose
   encroachment gets worse. The service saves it Complete, where the metric
   shows *Check Data*; it checks worse encroachment only on a Created row.
@@ -446,11 +390,8 @@ one in `VALIDATION_GAPS` is ⚠️ *Accepted, validation not built yet*, each wi
 its entry's explanation. Only one that neither explains, or that has a
 difference nothing explains, is ❌ *Accepted, though its data is invalid*.
 
-Those two tables are for the legacy corpus. The BNG Service corpus reuses its
-scenario ids, but its files differ, so `--service-template` uses its own
-tables instead, `SERVICE_TEMPLATE_VALIDATION_GAPS` and
-`SERVICE_TEMPLATE_INCOMPLETE_FEATURES`. An entry goes there only once it has
-been checked against the BNG Service file, and says what that file holds.
+An entry goes in either table only once it has been checked against the
+scenario's file, and says what that file holds.
 Strategic significance should soon explain nothing. The corpus follows the
 LNRS guidance (Low baselines; Low or High proposed values), and once
 bng-metric-backend#439 (hedgerows read their proposed value) has merged, no
@@ -484,15 +425,15 @@ template, regenerate it and commit the result here:
 
 ```sh
 npm run lib:link                     # use the local bng-library
-npm run generate:scenarios -- --format legacy --outdir example-files/permutations --seed 1
+npm run generate:scenarios -- --outdir example-files/service-template/permutations --seed 1
 npm run compare:metric               # compares the new corpus at once
-
-# The BNG Service template's corpus
-npm run generate:scenarios -- --format bng-service --outdir example-files/service-template/permutations --seed 1
-npm run compare:metric -- --service-template
 ```
 
 ### What the comparison finds
+
+This section is a history: the runs it describes compared the legacy
+template's corpus, retired since, before the BNG Service template's became
+the only one. The figures above are the current ones.
 
 On the seed-1 corpus of 58 scenarios, against the backend's main on
 2026-10-09 (with bng-metric-backend#426, sizes measured unrounded, and #439,
@@ -576,12 +517,10 @@ How it got here:
 Until #439 merges, a run against the backend's `main` or #426 alone shows the
 hedgerow differences, explained as *Strategic significance not applied*.
 
-### BMD-1070: incomplete habitat calculations
+### Incomplete habitat calculations
 
-See [the generator's incomplete-calculation policy](generate-scenarios.md#bmd-1070-incomplete-habitat-calculations)
-for the independent workbook projection and its manifest records. The comparison
-checks null units with Incomplete status for every baseline and PI feature before
-applying any scenario explanations. Both repositories must include BMD-1070;
-merge the harness companion before rerunning the backend workflow, which checks
-out the harness's main branch. The harness PR's own workflow pairs matching
-backend branch names while those changes are under review.
+Before any scenario explanation is applied, the comparison checks every
+baseline and post-intervention feature of an accepted import: each is either
+Complete with calculated units, or Incomplete with none
+(`scripts/metric-comparison/calculated-units.mjs`). A feature that breaks this
+fails the scenario as an import failure.

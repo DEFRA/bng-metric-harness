@@ -153,8 +153,7 @@ difference and ask about it.
 These sites contain data the metric treats as invalid, which the service
 doesn't refuse yet. The metric's figures for them mean nothing, so none of
 them can fail the comparison. They are listed, with the check the service
-lacks, in `VALIDATION_GAPS` and `SERVICE_TEMPLATE_VALIDATION_GAPS` in
-`scripts/metric-comparison/unexplained.mjs`.
+lacks, in `VALIDATION_GAPS` in `scripts/metric-comparison/unexplained.mjs`.
 
 Give an entry its own section here when someone is likely to meet the
 difference and ask about it.
@@ -165,8 +164,8 @@ difference and ask about it.
 
 The service accepts these features on purpose, saves them Incomplete and
 prices them at zero. The metric prices nothing for them. They are listed, with
-the reason, in `INCOMPLETE_FEATURES` and `SERVICE_TEMPLATE_INCOMPLETE_FEATURES`
-in `scripts/metric-comparison/unexplained.mjs`.
+the reason, in `INCOMPLETE_FEATURES` in
+`scripts/metric-comparison/unexplained.mjs`.
 
 Give an entry its own section here when someone is likely to meet the
 difference and ask about it.

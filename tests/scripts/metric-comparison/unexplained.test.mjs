@@ -12,11 +12,8 @@ import {
 } from "#metric-compare";
 import {
   INCOMPLETE_FEATURES,
-  SERVICE_TEMPLATE_INCOMPLETE_FEATURES,
-  SERVICE_TEMPLATE_VALIDATION_GAPS,
   VALIDATION_GAPS,
   comparisonVerdict,
-  explanationsFor,
   findUnexplained,
   hasUnexplained,
   metricTotalsOf,
@@ -484,39 +481,11 @@ describe("comparisonVerdict", () => {
     );
   });
 
-  describe("explanationsFor", () => {
+  describe("the explanation tables", () => {
     const SHARED_GAP =
       "invalid-interventions/invalid-watercourse-encroachment-worsened";
 
-    it("gives the legacy corpus the legacy tables", () => {
-      expect(explanationsFor(false)).toEqual({
-        validationGaps: VALIDATION_GAPS,
-        incompleteFeatures: INCOMPLETE_FEATURES,
-      });
-    });
-
-    it("gives the BNG Service corpus its own tables", () => {
-      expect(explanationsFor(true)).toEqual({
-        validationGaps: SERVICE_TEMPLATE_VALIDATION_GAPS,
-        incompleteFeatures: SERVICE_TEMPLATE_INCOMPLETE_FEATURES,
-      });
-    });
-
-    it("explains a BNG Service scenario in its own words, not the legacy entry's", () => {
-      const pairs = [
-        [VALIDATION_GAPS, SERVICE_TEMPLATE_VALIDATION_GAPS],
-        [INCOMPLETE_FEATURES, SERVICE_TEMPLATE_INCOMPLETE_FEATURES],
-      ];
-      const copied = pairs.flatMap(([legacy, serviceTemplate]) =>
-        Object.keys(serviceTemplate).filter(
-          (id) => legacy[id] === serviceTemplate[id],
-        ),
-      );
-      expect(copied).toEqual([]);
-    });
-
-    it("excuses the BNG Service scenario by its own entry", () => {
-      const { validationGaps, incompleteFeatures } = explanationsFor(true);
+    it("excuse a scenario by its entry", () => {
       const results = [
         result([featureUnits("watercourse", "R001")], {
           id: SHARED_GAP,
@@ -525,17 +494,16 @@ describe("comparisonVerdict", () => {
       ];
       const found = findUnexplained(
         results,
-        validationGaps,
-        incompleteFeatures,
+        VALIDATION_GAPS,
+        INCOMPLETE_FEATURES,
       );
       expect(found.scenarios).toEqual([]);
     });
 
-    it("reports a BNG Service entry stale when the service refuses its scenario", () => {
-      const { validationGaps, incompleteFeatures } = explanationsFor(true);
+    it("report an entry stale when the service refuses its scenario", () => {
       const results = [{ id: SHARED_GAP, outcome: OUTCOME.rejectedAsExpected }];
       expect(
-        findUnexplained(results, validationGaps, incompleteFeatures).stale,
+        findUnexplained(results, VALIDATION_GAPS, INCOMPLETE_FEATURES).stale,
       ).toEqual([SHARED_GAP]);
     });
   });

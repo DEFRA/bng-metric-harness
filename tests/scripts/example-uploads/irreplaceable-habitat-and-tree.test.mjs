@@ -16,7 +16,6 @@ import {
   BASELINE,
   EXAMPLE_FILES_DIR,
   REFUSED,
-  SERVICE_TEMPLATE,
 } from "../../../scripts/example-uploads/expectations.mjs";
 import { uploadExampleFile } from "../../../scripts/example-uploads/upload-example-file.mjs";
 
@@ -49,7 +48,6 @@ describe.skipIf(!installed)(
         const result = await uploadExampleFile(
           FILE,
           path.join(EXAMPLE_FILES_DIR, FILE),
-          SERVICE_TEMPLATE,
         );
 
         // The file holds both stages, so it is uploaded as the baseline and

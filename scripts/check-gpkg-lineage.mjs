@@ -6,8 +6,8 @@
  *
  * Each post-intervention feature must name its baseline parent by Parent
  * Ref, parent_uuid and parent_geom. A file named for a lineage flaw must
- * report exactly that flaw; every other file must report none. Legacy files
- * are skipped (check those pairs with check-gpkg-pair). Paths must be inside
+ * report exactly that flaw; every other file must report none. A legacy file
+ * has no lineage, and is skipped. Paths must be inside
  * the harness, where the corpus and test-data/ live. Exits 1 if any file
  * fails.
  */

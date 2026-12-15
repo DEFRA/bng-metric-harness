@@ -1,6 +1,6 @@
 ## Test data generation
 
-The harness ships a script for producing realistic BNG GeoPackages — `.gpkg` files in the BNG Service QGIS template's format, or with `--format legacy` the Natural England statutory metric template — for testing uploads against the service and the prototype.
+The harness ships a script for producing realistic BNG GeoPackages — `.gpkg` files in the BNG Service QGIS template's format, or with `--format legacy` the Natural England statutory metric template, which the service refuses — for testing uploads against the service and the prototype.
 
 On a fresh clone, install dependencies first:
 
@@ -17,13 +17,13 @@ npm run generate:gpkg -- --size 100         # bigger fixture
 npm run generate:gpkg -- --count 10         # ten different files in one run
 ```
 
-Output goes to `test-data/` by default; override with `--outdir <dir>`. Each file is one GeoPackage in the [BNG Service template format](#the-bng-service-template-format), holding both stages. `--format legacy` writes the legacy Natural England layout instead: the five layers the prototype expects (Red Line Boundary, Habitats, Hedgerows, Rivers, Urban Trees), pre-validated against the prototype's `(habitat, condition)` lookup table so they upload cleanly.
+Output goes to `test-data/` by default; override with `--outdir <dir>`. Each file is one GeoPackage in the [BNG Service template format](#the-bng-service-template-format), holding both stages. `--format legacy` writes the legacy Natural England layout instead: the five layers the prototype expects (Red Line Boundary, Habitats, Hedgerows, Rivers, Urban Trees), pre-validated against the prototype's `(habitat, condition)` lookup table. The service takes only the BNG Service template, so it refuses a legacy file: use one to show that refusal, as `example-files/legacy-template/` does.
 
 ### Synthetic legacy baseline / post-intervention pair (`--pair`)
 
 In the legacy format, synthetic mode normally emits a single file carrying both
 the baseline and the proposed state on every row. `--pair` splits that into the
-two files the legacy service asks for, the same way legacy workbook mode does:
+two files the legacy template has, the same way legacy workbook mode does:
 
 ```sh
 npm run generate:gpkg -- --format legacy --size 3 --pair
@@ -33,8 +33,7 @@ npm run generate:gpkg -- --format legacy --size 3 --pair
 
 The post-intervention half is generated first and the baseline half is derived
 from it by clearing the proposed columns, so the redline, the parcel partition
-and every feature ref are identical across the pair by construction. Verify one
-with `node scripts/check-gpkg-pair.mjs <baseline> <post-intervention>`.
+and every feature ref are identical across the pair by construction.
 
 ### Pinning a habitat type (`--habitat`)
 
@@ -275,14 +274,14 @@ by Parent Ref, parent_uuid and parent_geom. A file named for a lineage flaw, as
 report none. Legacy files are skipped. It exits 1 if a file fails.
 
 **The committed corpus.** `example-files/service-template/` holds a curated
-corpus in this format, with the legacy corpus's families (valid, spatial,
-invalid-schema, empty-layer, attribute, malformed and filename problems) plus
-the format's own lineage, incomplete and version-problem fixtures. Each file has
-a fixed name and a recipe in `scripts/service-template/recipes.mjs`: drawn by
-bng-library from a seed, derived from a valid file by SQL edits (the schema
-faults no generator writes), copied, or, for `bng-500/`, converted from the
-legacy BNG500 pairs by the template's own converter
-(`plugin/bng_template_convert/old_to_new.py` in bng-metric-template). Unlike
+corpus in this format, in families (valid, spatial, invalid-schema,
+empty-layer, attribute, malformed and filename problems, and lineage,
+incomplete and version problems). Each file has a fixed name and a recipe in
+`scripts/service-template/recipes.mjs`: drawn by bng-library from a seed,
+derived from a valid file by SQL edits (the schema faults no generator
+writes), copied, written as text, or, for `bng-500/`, kept as committed: the
+template's own converter (`plugin/bng_template_convert/old_to_new.py` in
+bng-metric-template) wrote those from legacy BNG500 pairs, which are gone. Unlike
 a site `generate:gpkg` draws, its files mark no parcel or tree irreplaceable
 (bng-library's `irreplaceableLayers: []`), as the service refuses an
 irreplaceable habitat; `attribute-problems/irreplaceable-*.gpkg` are the
@@ -302,26 +301,8 @@ bng-library that alters a fixture, or a SQLite (better-sqlite3) upgrade that
 changes how files are laid out, fails it until the corpus is regenerated and
 committed.
 
-The `bng-500/` files need python3 and the bng-metric-template sibling (`npm run
-bootstrap` clones it; `BNG_TEMPLATE_DIR` names another checkout). The committed
-files come from the converter at the commit `CONVERTER_COMMIT` pins in
-`scripts/service-template/convert.mjs`. `scripts/bng500/convert.py` runs it with
-seeded feature uuids, and the generator then fixes the file's timestamps and
-rewrites it with SQLite's VACUUM, so the files are byte-stable.
-
-CI is what holds them to the pin: it clones the template at `CONVERTER_COMMIT`,
-rebuilds the files with Python 3.13, the version they were converted with,
-and requires them to match the committed ones byte for byte
-(`REQUIRE_CONVERTER=true`). A move to another Python version means
-regenerating them with it and updating the workflow's `setup-python` step. Locally the test skips them, as your
-checkout may be at another commit, and the generator converts with whatever
-checkout it finds and says which commit that is, warning when it is not the
-pinned one. To move to a newer converter, check the sibling out at it, update
-`CONVERTER_COMMIT`, regenerate, and update each file's known issues in its
-recipe if they change; CI then confirms it.
-
 The corpus's `permutations/` folder is the scenario corpus,
-built by `generate:scenarios -- --format bng-service` (see
+built by `generate:scenarios` (see
 [Scenario corpus](generate-scenarios.md)).
 
 ### No irreplaceable habitats (`--irreplaceable`)

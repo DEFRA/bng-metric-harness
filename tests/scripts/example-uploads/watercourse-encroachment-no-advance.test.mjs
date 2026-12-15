@@ -19,7 +19,6 @@ import {
 import {
   ACCEPTED,
   EXAMPLE_FILES_DIR,
-  SERVICE_TEMPLATE,
 } from "../../../scripts/example-uploads/expectations.mjs";
 import { uploadExampleFile } from "../../../scripts/example-uploads/upload-example-file.mjs";
 
@@ -48,11 +47,7 @@ let uploaded;
 
 /** The file's R004 as the service saves it, uploaded once, failing where it is refused. */
 async function encroachedWatercourse() {
-  uploaded ??= uploadExampleFile(
-    FILE,
-    path.join(EXAMPLE_FILES_DIR, FILE),
-    SERVICE_TEMPLATE,
-  );
+  uploaded ??= uploadExampleFile(FILE, path.join(EXAMPLE_FILES_DIR, FILE));
   const result = await uploaded;
   expect(result.outcome, JSON.stringify(result.codes ?? result.message)).toBe(
     ACCEPTED,

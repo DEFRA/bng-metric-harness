@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { HARNESS_SCENARIOS as SCENARIOS } from "../../../scripts/scenarios/catalogue.mjs";
+import { SCENARIOS } from "../../../scripts/scenarios/catalogue.mjs";
 import { HARNESS_ROOT } from "../../../scripts/_lib.mjs";
 import { DEFAULT_CENTRE } from "../../../scripts/centre.mjs";
 import { parseProcesses } from "../../../scripts/scenarios/processes.mjs";

@@ -11,10 +11,6 @@ purpose:
 | `<scenario>-baseline.gpkg` | Its baseline-stage file: the same tables, with Post-Intervention empty |
 | `<scenario>.xlsx` | The Defra metric workbook describing the same site |
 
-With `--format legacy`, the GeoPackages are a legacy pair instead:
-`<scenario>-baseline.gpkg` and `<scenario>-post-intervention.gpkg` (see
-[Formats](#formats)).
-
 The workbooks are recalculated headlessly and saved with their calculated
 values in, so the metric's own answers can be read straight from each workbook:
 by a tester opening it, and by `npm run compare:metric`, which compares them
@@ -48,53 +44,36 @@ Every other scenario is valid throughout, including the features the
 generator fills in at random around the one being tested. See *Valid and
 invalid data*.
 
-Every scenario is checked as it is built: the two GeoPackages must share a
-redline, the scenario's subject feature must be present, and a net-gain
+Every scenario is checked as it is built: the scenario's subject feature must
+be present, every post-intervention feature must name its parent, and a net-gain
 scenario must land on its expected side of 10% when priced through our own
 engine (`bng-library/metric`). With workbooks, the metric's own verdicts are
 checked too (see *Scenario expectations*), and every workbook is linted for
 the faults Excel would "repair" on opening (see *Opening the workbooks in
 Excel*). A failed check is reported and the command exits non-zero.
 
-### Formats
+### The format
 
-By default each scenario is written in the BNG Service QGIS template's format
-(BMD-1080): **one GeoPackage holding both stages**, and its **baseline-stage
-file** (the same tables, Post-Intervention empty), with the metric workbook.
-`--format legacy` writes a legacy baseline / post-intervention pair instead.
+Each scenario is written in the BNG Service QGIS template's format, the only
+one the service takes: **one GeoPackage holding both stages**, and its
+**baseline-stage file** (the same tables, Post-Intervention empty), with the
+metric workbook.
 
-```sh
-npm run generate:scenarios -- --outdir example-files/service-template/permutations --seed 1
-# → example-files/service-template/permutations/<purpose>/<scenario>.gpkg
-# → example-files/service-template/permutations/<purpose>/<scenario>-baseline.gpkg
-# → example-files/service-template/permutations/<purpose>/<scenario>.xlsx
-```
-
-bng-library draws each scenario natively, from the same seed derivation as the
-legacy corpus: no legacy file is written. A scenario holds exactly what it
+bng-library draws each scenario natively. A scenario holds exactly what it
 pins: none of the vertical habitats, comments or habitats that get worse a
 default synthetic site adds. A scenario can pin vertical area habitats itself
-(`verticalHabitats` in its overrides), and is then BNG Service only, as the
-legacy template has no layer for them: the `vertical-area` purpose. The engine's net-gain check, the workbook and the
-checks all read the combined file, so the workbook describes the file a user
-would upload. Each scenario is also checked for lineage (`checkLineage`: every
-post-intervention feature names its parent), and each valid one against the
-template's own drop-downs (`checkTemplateValues`); an `invalid-` scenario
-breaks a rule on purpose, so it is not.
+(`verticalHabitats` in its overrides): the `vertical-area` purpose. The
+engine's net-gain check, the workbook and the checks all read the combined
+file, so the workbook describes the file a user would upload. Each scenario is
+also checked for lineage (`checkLineage`: every post-intervention feature names
+its parent), and each valid one against the template's own drop-downs
+(`checkTemplateValues`); an `invalid-` scenario breaks a rule on purpose, so it
+is not.
 
-The BNG Service corpus holds the library's catalogue, less any scenario that
-lists only other formats (`trees-count-above-one`, until tree counts are
-decided). The legacy corpus likewise leaves out the BNG Service only ones
-(`vertical-area`). The harness's three import-timing scenarios stay legacy only: they
-work by editing a legacy file after it is generated.
-
-`example-files/service-template/permutations/` holds a full run at seed 1,
-refreshed with the command above. `manifest.json` records the format, and a
-run is refused in a folder holding the other format, so the legacy corpus is
-never overwritten by a run that leaves out `--format legacy`.
-`npm run compare:metric` reads the legacy corpus in
-`example-files/permutations/`, and `npm run compare:metric -- --service-template`
-this one, with the service-template flag on.
+The corpus holds the library's catalogue, less any scenario that lists only
+other formats (`trees-count-above-one`, until tree counts are decided).
+`manifest.json` records the format, and a run is refused in a folder holding a
+corpus in the legacy format, which the harness no longer writes.
 
 ### GeoPackages only
 
@@ -103,15 +82,15 @@ needed, and it takes a few seconds. The engine and file checks still run.
 
 ### The committed fixtures
 
-`example-files/permutations/` holds a full run at seed 1: each scenario's
-legacy GeoPackage pair and its metric workbook, saved with the metric's answers
-in it, with `manifest.json` and `index.md` summarising them. A tester can open the
+`example-files/service-template/permutations/` holds a full run at seed 1:
+each scenario's GeoPackages and its metric workbook, saved with the metric's
+answers in it, with `manifest.json` and `index.md` summarising them. A tester can open the
 workbook beside the files they upload without generating anything, and the
 metric comparison reads its answers from the same workbooks. To
 refresh them:
 
 ```sh
-npm run generate:scenarios -- --format legacy --outdir example-files/permutations --seed 1
+npm run generate:scenarios -- --outdir example-files/service-template/permutations --seed 1
 ```
 
 The output is byte-reproducible, so a refresh only changes the files whose
@@ -124,54 +103,6 @@ to be recalculated. Each save is also normalised — LibreOffice's made-up
 identifiers renumbered, and the references it leaves to parts it dropped
 removed — so Excel has nothing to repair on opening. The workbooks are about
 3.7 MB each on disk.
-
-### Imported timing validation (BMD-1060)
-
-The harness extends the library catalogue in `scripts/scenarios/catalogue.mjs`
-with import-specific timing cases, written onto the generated PI file after its
-separate baseline half is derived. Baseline attributes, geometry and valid
-advance/delay values remain intact. The synthetic generator records an area
-habitat created in place of a baseline one as a user's legacy file does: `Lost`,
-with the replacement's habitat and timing. The service saves that as the
-baseline loss plus a Created replacement. Nothing relabels it: a `Created` row
-has no baseline habitat, so the service would leave the parcel out of the
-baseline it rebuilds from the PI file, while the workbook still counted the
-loss. So an area timing case that creates habitat on a baseline parcel is
-written `Lost` too (`import-timing/invalid-timing-conflicting-created-enhanced`,
-`import-timing/null-timing-created-enhanced`,
-`invalid-interventions/invalid-area-advance-and-delay`); hedgerow, watercourse
-and tree cases keep `Created`. `import-timing/invalid-timing-retained-lost`
-also sets Lost rows across all four layers and asserts their saved behaviour.
-
-The workbook's area baseline is the baseline half's, less any row the PI file
-does not hold as a baseline habitat, which is the baseline the service saves.
-A pair whose PI file holds a baseline habitat the baseline half lacks is
-refused rather than priced, since the workbook would under-count it.
-For every generated PI row, expected
-calculation inputs follow AC3/AC5 independently of the backend. Lost area
-replacements follow the Created rules: valid advance/delay values are retained
-and used for pricing. For Created/Enhanced rows, including Lost area replacements,
-conflicting positive values are both nulled, which leaves the row unpriced under
-BMD-1070; a blank advance or delay is 0 years (BMD-1207), so the row is priced.
-Retained timing is redundant: it is saved null
-and pricing uses no advance/delay credit. Lost hedgerows, watercourses and trees
-remain absent from PI; their baseline loss remains. The GeoPackage keeps its raw
-values. Changes to the workbook inputs are recorded in `workbookTimingChanges`;
-no calculated service result is copied into it.
-
-`expectedImport` separately requires acceptance, the exact saved timing values,
-and the expected status. Incomplete timing cases also require null units; valid
-Lost area timing, such as H002's advance 4 / delay 0, must remain populated.
-Lost hedgerows, watercourses and trees must remain absent from PI. The comparison
-fails if those assertions fail, then compares every workbook figure normally.
-Raw-invalid filenames remain `invalid-...`; their successful cleansing is an
-explicit contract rather than a blanket exception.
-
-The `import-timing` purpose covers Created/Enhanced conflicting and missing
-timing, valid and incomplete Lost area replacement timing, Retained redundant
-timing, and excluded Lost linear/tree rows. The existing advance/difficulty
-scenarios retain genuine Created controls with advance credit, and the raw
-conflicting area/tree scenarios now expect acceptance.
 
 ### Why the answers can be trusted
 
@@ -216,7 +147,7 @@ service does. The published formula reports it breached. That was checked
 over six seeds.
 
 One scenario, both artefacts: the workbook is written from the
-GeoPackage pair, not from a separate description, so the two
+GeoPackage, not from a separate description, so the two
 cannot drift apart. The mapping follows what the service does with the same
 file:
 
@@ -365,8 +296,8 @@ inputs must be rejected.
 
 ### The trading-rule matrix
 
-`--only trading-rules` builds the scenarios that test the trading rules: 15
-in the legacy corpus, 30 files to upload. Area habitats, hedgerows and watercourses trade
+`--only trading-rules` builds the scenarios that test the trading rules: 14,
+each one file to upload holding both stages, and its baseline-stage file. Area habitats, hedgerows and watercourses trade
 independently, so most scenarios carry a case for each, and each scenario
 states the verdict of every band in play:
 
@@ -377,18 +308,14 @@ states the verdict of every band in play:
 | `trading-too-few-units` | Medium replaced one-for-one by the same broad habitat: **Medium breached** | Medium replaced by a late, poor Medium: **Medium breached** | ditch replaced by a late, poor ditch: **Medium breached** |
 | `trading-wrong-habitat` | Medium grassland replaced by more Medium heathland: **Medium breached** | Medium replaced by Low: **Medium breached** | ditch replaced by a canal: **Medium breached** |
 | `trading-trade-down` | Medium replaced by Low: **Medium breached** | Low replaced by Very Low: **Low breached** | ditch replaced by a culvert: **Medium breached** |
-| `trading-trade-up` (legacy only) | Low replaced by Medium: met | Low replaced by Medium: met | culvert replaced by a ditch: met |
-| `trading-trade-up-without-watercourse` (BNG Service only) | Low replaced by Medium: met | Low replaced by Medium: met | — (the template cannot record a lost culvert) |
+| `trading-trade-up-without-watercourse` | Low replaced by Medium: met | Low replaced by Medium: met | — (the template cannot record a lost culvert) |
 | `trading-low-for-low` | Low replaced by Low in another broad habitat: met | Very Low replaced by Low: met | — |
 | `trading-lost-to-development` | Low built over: **Low breached** | Very Low removed: **Very Low breached** | — |
 | `trading-lower-deficit-covered-from-above` | Low deficit, Medium surplus: met | Low deficit, Medium surplus: met | — |
 | `trading-higher-deficit-not-covered-from-below` | Medium deficit, Low surplus: **Medium breached**, Low met | Medium deficit, Low surplus: **Medium breached**, Low met | — |
 | `trading-surplus-in-another-broad-habitat` | grassland surplus, heathland deficit: **Medium breached** | — | — |
-| `trading-heathland-replaced-by-grassland` (legacy only, the harness's) | the same site: **Medium breached**; one edit to H004 in the service meets it (see below) | — | — |
 | `trading-low-deficit-covered-beside-medium-deficit` | Low grassland enhanced into Medium grassland, Medium heathland built over: **Medium breached**, Low met (the published metric wrongly reports **Low breached**; see *Known bugs in the metric are corrected*) | — | — |
 | `trading-low-to-medium` | Low enhanced to Medium, with random other layers | | |
-
-`trading-heathland-replaced-by-grassland` is the harness's own (`scripts/scenarios/catalogue.mjs`), for demonstrating the trading rules. It is `trading-surplus-in-another-broad-habitat`, with the same files, under a title and description that walk through the demonstration: H004, the replaced heathland, is `Lost`, as a user's legacy file records it, so the service saves the heathland as a baseline loss. Uploaded, either pair shows the Medium rule breached despite a net gain of about 68%. In the service, open H004 under the post-intervention area habitats' **Created** tab, change it to Heathland and shrub, Mixed scrub, Good (3), and save: the rule is met.
 
 Every rule is a test of units as well as of habitat: `trading-too-few-units`
 and `trading-wrong-habitat` separate the two.
@@ -421,7 +348,7 @@ npm run generate:scenarios -- --scenario <id>          # build just that one
 ```
 
 When the change is merged in bng-library, bump the `bng-library` pin in
-`package.json`. If the committed fixtures in `example-files/permutations/`
+`package.json`. If the committed fixtures in `example-files/service-template/permutations/`
 should follow, refresh them as shown under *The committed fixtures*, and update the
 trading-rule table above if the matrix changed.
 
@@ -483,7 +410,6 @@ against it.
 | `--only PURPOSE` | One purpose only, merged into the existing corpus (see below) |
 | `--scenario ID` | One scenario only (repeatable), merged into the existing corpus (see below) |
 | `--outdir DIR` | Output folder (default `test-data/scenarios`); must be inside the harness |
-| `--format F` | `bng-service` (default): per scenario, one BNG Service GeoPackage holding both stages and its baseline-stage file, drawn natively (see above); `legacy`: a baseline / post-intervention pair per scenario |
 | `--seed N` | Run seed, for byte-identical GeoPackages. Defaults to a random seed, which is recorded in the manifest so a run can be repeated; a filtered run defaults to the existing corpus's seed. Each scenario derives its own seed from it, so a fixture reproduces however many scenarios you run |
 | `--centre E,N` | Red Line Boundary centre, BNG/EPSG:27700 (default `530000,180000`) |
 | `--no-workbooks` | GeoPackages only: no template, no LibreOffice |
@@ -513,29 +439,5 @@ ends.
 
 Everything except recalculation lives in bng-library. `generatePermutations({
 workbookTemplate })` returns each scenario's workbook alongside its
-GeoPackage pair, with no LibreOffice involved, so the prototype can offer the
+GeoPackages, with no LibreOffice involved, so the prototype can offer the
 workbooks for download.
-
-### BMD-1070: incomplete habitat calculations
-
-The import timing scenarios retain their raw GeoPackage values. Their manifest
-contracts assert the saved timing and require null units with Incomplete status
-when timing is conflicting or not a number on Created/Enhanced habitats,
-including original Lost area replacements. A blank advance or delay is 0 years
-(BMD-1207), so the habitat is Complete and priced. Valid Lost area timing is retained
-and priced. Retained habitats save redundant timing as null and calculate
-without timing credit. Lost linear features and trees remain absent from PI.
-
-The workbook treats blank timing cells as zero, so an incomplete Created or
-Enhanced row, including a Lost area replacement, is left unpriced by blanking
-its required condition in the workbook input projection. The row remains in position so enhancement pairing is preserved;
-its baseline row and loss/allocation remain. The manifest records this projection.
-This is an independent input policy,
-not a copied service result or a discrepancy exemption. Numerical comparisons
-still cover every calculated figure; regression tests reject fabricated zero
-units and perturb a separate valid feature to check comparison sensitivity.
-
-Projected blanks are recorded separately from rejected inputs in the manifest
-and index. Only the exact declared null projection cells are excluded from
-vocabulary errors; unexpected missing values and populated invalid values still
-fail the scenario checks.

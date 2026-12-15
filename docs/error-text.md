@@ -39,8 +39,7 @@ auth, reports) answered with an HTTP status and no code.
   it. **Values**: anything the message names from the file, such as a layer
   name or an area, sent raw in `details` (a number as a number). **Variants**:
   when one code words a problem more than one way, `details.variants` names
-  the way, for example `bng-service` for the BNG Service template's wording
-  of a check the legacy template shares.
+  the way.
 
 ### 2. The frontend keeps all wording in one file
 

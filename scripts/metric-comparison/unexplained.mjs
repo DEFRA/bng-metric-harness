@@ -50,7 +50,7 @@ import {
  */
 export const VALIDATION_GAPS = Object.freeze({
   "invalid-interventions/invalid-watercourse-encroachment-worsened":
-    "The service does not refuse a watercourse enhancement that delivers fewer units than the baseline.",
+    "R001 and R002 are Enhanced Ditches, Moderate to Good, with encroachment going from none to Major on the channel and both banks. The service saves them Complete and prices them, though they deliver fewer units than the baseline and the metric shows Check Data; it checks worse encroachment only on a Created row (BMD-1073).",
 });
 
 /**
@@ -62,55 +62,6 @@ export const VALIDATION_GAPS = Object.freeze({
  * once the service refuses the scenario.
  */
 export const INCOMPLETE_FEATURES = Object.freeze({
-  "data-completeness/invalid-data-incomplete":
-    "The service accepts an enhancement with no proposed condition or strategic significance and saves it Incomplete, with the strategic significance nulled and null units, where the metric prices nothing (BMD-1051).",
-  "invalid-interventions/invalid-area-condition-reduced":
-    "The service accepts a habitat enhancement that reduces condition and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-no-enhancement":
-    "The service accepts a habitat enhancement with the same habitat and condition as the baseline and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-intertidal-no-enhancement":
-    "The service accepts an enhancement of an intertidal habitat with the same habitat and condition as the baseline, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-low-no-enhancement":
-    "The service accepts an enhancement of a Low habitat with the same habitat and condition as the baseline, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-low-not-possible":
-    "The service accepts an enhancement of a Low habitat whose time to target the metric gives as Not Possible, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-low-condition-na-not-possible":
-    "The service accepts an enhancement of a Low habitat in Condition Assessment N/A whose time to target the metric gives as Not Possible, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-medium-condition-na-not-possible":
-    "The service accepts an enhancement of a Medium habitat in Condition Assessment N/A whose time to target the metric gives as Not Possible, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-trading-down":
-    "The service accepts a habitat enhancement to a lower distinctiveness and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-area-very-low-not-possible":
-    "The service accepts an enhancement of a Very Low habitat whose time to target the metric gives as Not Possible, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-hedgerow-condition-reduced":
-    "The service accepts a hedgerow enhancement that reduces condition and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-hedgerow-bank-or-ditch-dropped":
-    "The service accepts an enhancement of a Line of trees - associated with bank or ditch to a Native hedgerow with trees, a move the metric's G-6 allowed-moves table does not allow, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-hedgerow-low-not-possible":
-    "The service accepts an enhancement of a Low hedgerow whose time to target the metric gives as Not Possible, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-hedgerow-medium-type-change":
-    "The service accepts an enhancement of a Native hedgerow with trees to a Species-rich native hedgerow, a move the metric's G-6 allowed-moves table does not allow, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-hedgerow-medium-trading-down":
-    "The service accepts an enhancement of a Medium hedgerow to a Low one, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-watercourse-culvert-enhanced":
-    "The service accepts a culvert enhanced in place, which the metric does not offer, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-  "invalid-interventions/invalid-watercourse-medium-condition-reduced":
-    "The service accepts a watercourse enhancement that reduces condition, and saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
-});
-
-/**
- * The BNG Service template's corpus reuses the legacy corpus's scenario ids
- * (purpose/name), but the tables above were checked against the legacy files
- * only. A legacy entry must not excuse the BNG Service scenario of the same id,
- * or report it stale when the service refuses it, so the BNG Service corpus
- * has its own tables. An entry goes here only once someone has checked it
- * against the BNG Service file.
- */
-export const SERVICE_TEMPLATE_VALIDATION_GAPS = Object.freeze({
-  "invalid-interventions/invalid-watercourse-encroachment-worsened":
-    "R001 and R002 are Enhanced Ditches, Moderate to Good, with encroachment going from none to Major on the channel and both banks. The service saves them Complete and prices them, though they deliver fewer units than the baseline and the metric shows Check Data; it checks worse encroachment only on a Created row (BMD-1073).",
-});
-export const SERVICE_TEMPLATE_INCOMPLETE_FEATURES = Object.freeze({
   "data-completeness/invalid-data-incomplete":
     "H004 to H006 are Enhanced with no Proposed Condition or Proposed Strategic Significance. The service saves each Incomplete, with its condition and strategic significance null and null units, where the metric prices nothing (BMD-1051).",
   "invalid-interventions/invalid-area-advance-and-delay":
@@ -150,24 +101,6 @@ export const SERVICE_TEMPLATE_INCOMPLETE_FEATURES = Object.freeze({
   "invalid-interventions/invalid-watercourse-medium-condition-reduced":
     "R001 is an Enhanced Ditches, Moderate to Poor. The service saves it Incomplete, with its proposed attributes nulled and null units, where the metric prices nothing (BMD-820).",
 });
-
-/**
- * The explanation tables for one template's corpus.
- *
- * @param {boolean} serviceTemplate whether the corpus is the BNG Service template's
- * @returns {{ validationGaps: Record<string, string>, incompleteFeatures: Record<string, string> }}
- */
-export function explanationsFor(serviceTemplate) {
-  return serviceTemplate
-    ? {
-        validationGaps: SERVICE_TEMPLATE_VALIDATION_GAPS,
-        incompleteFeatures: SERVICE_TEMPLATE_INCOMPLETE_FEATURES,
-      }
-    : {
-        validationGaps: VALIDATION_GAPS,
-        incompleteFeatures: INCOMPLETE_FEATURES,
-      };
-}
 
 /** Outcomes that fail a scenario whatever its figures. */
 const FAILED_OUTCOMES = Object.freeze({

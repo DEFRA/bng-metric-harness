@@ -4,16 +4,16 @@
  *
  * The answer comes from the folder a file is in. A file in `valid/` should be
  * accepted, and a file in a folder of problems (`spatial-problems/`,
- * `invalid-schema/` and the rest) should be refused. Each corpus, the legacy
- * template's and the BNG Service template's (`service-template/`), has its own
- * folders, named the same way. A folder this module does not name stops the
+ * `invalid-schema/` and the rest) should be refused. The BNG Service
+ * template's corpus is in `service-template/`; beside it, `legacy-template/`
+ * holds the legacy (Natural England) template files the service must refuse,
+ * the only legacy files kept. A folder this module does not name stops the
  * test, so a new folder cannot be left out of it unnoticed.
  *
  * There are no exceptions. A file the service accepts, however unusual, such
- * as a baseline with no hedgerows, belongs in `valid/` (or, for the BNG
- * Service template, `incomplete/`). A flaw the service does not refuse yet has
- * no file until it does: the BNG Service template's README lists it under
- * Gaps instead.
+ * as a baseline with no hedgerows, belongs in `valid/` (or `incomplete/`). A
+ * flaw the service does not refuse yet has no file until it does: the BNG
+ * Service template's README lists it under Gaps instead.
  *
  * Paths are relative to example-files/, with forward slashes.
  */
@@ -24,9 +24,6 @@ import { HARNESS_ROOT } from "../_lib.mjs";
 
 export const EXAMPLE_FILES_DIR = path.join(HARNESS_ROOT, "example-files");
 
-export const LEGACY = "legacy";
-export const SERVICE_TEMPLATE = "service-template";
-
 export const ACCEPTED = "accepted";
 export const REFUSED = "refused";
 
@@ -34,11 +31,11 @@ export const REFUSED = "refused";
 export const BASELINE = "baseline";
 export const POST_INTERVENTION = "postIntervention";
 
-/** Where each corpus lives, under example-files/. */
-const CORPUS_PREFIX = {
-  [LEGACY]: "",
-  [SERVICE_TEMPLATE]: `${SERVICE_TEMPLATE}/`,
-};
+/** Where the BNG Service template's corpus lives, under example-files/. */
+const SERVICE_TEMPLATE_PREFIX = "service-template/";
+
+/** The legacy template files, every one of which the service must refuse. */
+export const LEGACY_TEMPLATE_DIR = "legacy-template";
 
 /** Folders whose files should all be accepted. */
 const ACCEPTED_FOLDERS = new Set([
@@ -49,6 +46,7 @@ const ACCEPTED_FOLDERS = new Set([
 
 /** Folders whose files should all be refused. */
 const REFUSED_FOLDERS = new Set([
+  LEGACY_TEMPLATE_DIR,
   "attribute-problems",
   "empty-layer",
   "filename-problems",
@@ -71,34 +69,32 @@ export const FOLDERS_NOT_UPLOADED = new Map([
   ],
 ]);
 
-/** Which corpus a path under example-files/ belongs to. */
-export function templateOf(file) {
-  return file.startsWith(CORPUS_PREFIX[SERVICE_TEMPLATE])
-    ? SERVICE_TEMPLATE
-    : LEGACY;
+/** Whether a path under example-files/ is a legacy template file. */
+export function isLegacyFile(file) {
+  return file.startsWith(`${LEGACY_TEMPLATE_DIR}/`);
 }
 
-/** The folder a file is in, within its corpus. */
+/** The folder a file is in, within the BNG Service template's corpus. */
 export function folderOf(file) {
-  return file.slice(CORPUS_PREFIX[templateOf(file)].length).split("/")[0];
+  const inCorpus = file.startsWith(SERVICE_TEMPLATE_PREFIX)
+    ? file.slice(SERVICE_TEMPLATE_PREFIX.length)
+    : file;
+  return inCorpus.split("/")[0];
 }
 
 /**
- * Every .gpkg in one corpus, relative to example-files/, sorted. The legacy
- * corpus leaves out the BNG Service template's, which is a folder inside it.
+ * Every .gpkg under example-files/, relative to it, sorted.
  *
- * @param {string} template LEGACY or SERVICE_TEMPLATE
  * @param {string} [root] example-files/, or a stand-in for a test
  */
-export function corpusFiles(template, root = EXAMPLE_FILES_DIR) {
-  const prefix = CORPUS_PREFIX[template];
-  return readdirSync(path.join(root, prefix), { recursive: true })
-    .map((file) => `${prefix}${file.split(path.sep).join("/")}`)
-    .filter((file) => file.endsWith(".gpkg") && templateOf(file) === template)
+export function exampleFiles(root = EXAMPLE_FILES_DIR) {
+  return readdirSync(root, { recursive: true })
+    .map((file) => file.split(path.sep).join("/"))
+    .filter((file) => file.endsWith(".gpkg"))
     .sort((a, b) => a.localeCompare(b));
 }
 
-/** The folders of a corpus that no list here names. */
+/** The folders that no list here names. */
 export function unclassifiedFolders(files) {
   const folders = new Set(files.map(folderOf));
   return [...folders].filter(
@@ -134,29 +130,28 @@ export function expectationFor(file) {
   );
 }
 
-const LEGACY_POST_INTERVENTION =
-  /(^Post-intervention\b|-post-intervention\.gpkg$)/;
+const LEGACY_POST_INTERVENTION = /^Post-intervention\b/;
 const SERVICE_BASELINE_STAGE_SUFFIX = "-baseline.gpkg";
 
 /**
  * The uploads a user makes with a file, in order, by the route's project
  * document key.
  *
- * - A legacy file holds one stage, named by its filename: a baseline file
- *   goes to the baseline upload, a post-intervention file to the
- *   post-intervention upload, which rebuilds the baseline from the file's own
- *   Baseline columns.
  * - A BNG Service template file holds both stages, so it is uploaded as the
  *   baseline and then as the post-intervention file. A baseline-stage file
  *   (`-baseline.gpkg`), whose post-intervention tables are empty, goes to the
  *   baseline upload only.
+ * - A legacy file holds one stage, named by its filename, and goes to that
+ *   stage's upload, where the service refuses it.
  */
 export function uploadsFor(file) {
   const name = path.posix.basename(file);
-  if (templateOf(file) === SERVICE_TEMPLATE) {
-    return name.endsWith(SERVICE_BASELINE_STAGE_SUFFIX)
-      ? [BASELINE]
-      : [BASELINE, POST_INTERVENTION];
+  if (isLegacyFile(file)) {
+    return LEGACY_POST_INTERVENTION.test(name)
+      ? [POST_INTERVENTION]
+      : [BASELINE];
   }
-  return LEGACY_POST_INTERVENTION.test(name) ? [POST_INTERVENTION] : [BASELINE];
+  return name.endsWith(SERVICE_BASELINE_STAGE_SUFFIX)
+    ? [BASELINE]
+    : [BASELINE, POST_INTERVENTION];
 }

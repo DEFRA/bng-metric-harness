@@ -3,8 +3,9 @@
  * both the GeoPackage fixtures and the metric workbooks that go with them.
  *
  * For each scenario:
- *   1. generate the post-intervention GeoPackage and derive its baseline half,
- *      and check the pair and the scenario's subject feature;
+ *   1. generate its GeoPackage, in the BNG Service template, holding both
+ *      stages, and its baseline-stage file, and check the scenario's subject
+ *      feature;
  *   2. price its habitats through our engine when it expects a net gain;
  *   3. unless workbooks are off, write the Defra metric workbook describing
  *      the same site;
@@ -16,10 +17,9 @@
  * recorded rather than thrown, so one run reports every scenario that no
  * longer demonstrates what it claims to.
  *
- * In the BNG Service format each scenario is drawn natively by bng-library
- * (no legacy file is written): one GeoPackage holding both stages, and its
- * baseline-stage file. The engine, the workbook and the checks read the
- * combined file, so the workbook describes exactly the file a user uploads.
+ * Each scenario is drawn natively by bng-library. The engine, the workbook
+ * and the checks read the combined file, so the workbook describes exactly
+ * the file a user uploads.
  */
 
 import { createHash } from "node:crypto";
@@ -34,11 +34,8 @@ import {
 import path from "node:path";
 import {
   FORMAT_BNG_SERVICE,
-  FORMAT_LEGACY,
   PERMUTATION_DEFAULT_SIZE,
-  deriveBaselineFromSynthetic,
   derivePermutationSeed,
-  generateOne,
   permutationScenarioPlan,
   setMode,
 } from "#bng-lib";
@@ -54,15 +51,9 @@ import {
 } from "#workbook-writer";
 import { header, info, warn } from "../_lib.mjs";
 import { readScenarioManifest } from "./manifest.mjs";
-import { verifyPair, verifySubject } from "./verify.mjs";
 import { generateBngServiceScenario } from "./bng-service.mjs";
 import { loadEngine } from "./engine.mjs";
 import { meetsNetGain, priceHabitats } from "./engine-units.mjs";
-import { prepareImportTiming, expectedImport } from "./import-timing.mjs";
-import {
-  importWorkbookRows,
-  filterProjectedInputIssues,
-} from "./import-workbook-rows.mjs";
 
 // Report recalculation progress every this many workbooks.
 const PROGRESS_EVERY = 5;
@@ -73,32 +64,25 @@ const WORK_PREFIX = ".recalc-";
 /**
  * File names within the scenario's purpose folder. When the id leads with its
  * purpose, it is dropped rather than repeated: intervention/area-created-…,
- * not intervention/intervention-area-created-…. The legacy format writes a
- * baseline / post-intervention pair; the BNG Service format one GeoPackage
- * holding both stages, and its baseline-stage file.
+ * not intervention/intervention-area-created-…. One GeoPackage holding both
+ * stages, its baseline-stage file and its workbook.
  */
-export function scenarioFiles(scenario, format = FORMAT_LEGACY) {
+export function scenarioFiles(scenario) {
   const prefix = `${scenario.purpose}-`;
   const base = scenario.id.startsWith(prefix)
     ? scenario.id.slice(prefix.length)
     : scenario.id;
   const inFolder = (name) => path.join(scenario.purpose, name);
-  const geoPackages =
-    format === FORMAT_BNG_SERVICE
-      ? {
-          geoPackage: inFolder(`${base}.gpkg`),
-          baselineStage: inFolder(`${base}-baseline.gpkg`),
-        }
-      : {
-          baseline: inFolder(`${base}-baseline.gpkg`),
-          postIntervention: inFolder(`${base}-post-intervention.gpkg`),
-        };
-  return { ...geoPackages, workbook: inFolder(`${base}.xlsx`) };
+  return {
+    geoPackage: inFolder(`${base}.gpkg`),
+    baselineStage: inFolder(`${base}-baseline.gpkg`),
+    workbook: inFolder(`${base}.xlsx`),
+  };
 }
 
 /** Our engine's view of the net gain, recorded and checked like the rest. */
-function priceGain(engine, scenario, piFile) {
-  const priced = priceHabitats(engine, piFile);
+function priceGain(engine, scenario, file) {
+  const priced = priceHabitats(engine, file);
   const met = meetsNetGain(priced.netGainPercentage);
   const gain = {
     expected: scenario.expectGain,
@@ -160,15 +144,12 @@ function lintCheck(issues) {
  * @returns {boolean} true when the saved workbook was kept
  */
 function writeWorkbook(entry, source, outDir, workbook, saved) {
-  const { rows, notes, timingChanges } = workbookRowsOf(source);
+  const { rows, notes } = workbookRowsFromGeoPackage(source.bngServiceFile);
   const issues = checkVocabulary(rows, workbook.vocabulary);
   const buffer = writeMetricWorkbook({
     templateBuffer: workbook.template,
     rows,
   });
-  if (timingChanges.length > 0) {
-    entry.workbookTimingChanges = timingChanges;
-  }
   entry.workbookSource = createHash("sha256").update(buffer).digest("hex");
   const prior = saved.get(entry.id);
   const keep = prior?.source === entry.workbookSource;
@@ -177,14 +158,7 @@ function writeWorkbook(entry, source, outDir, workbook, saved) {
     keep ? prior.buffer : buffer,
   );
   entry.inputRows = countRows(rows);
-  const inputIssues = issues.map(({ allowed: _allowed, ...issue }) => issue);
-  entry.rejectedInputs = filterProjectedInputIssues(inputIssues, timingChanges);
-  const projectedInputs = inputIssues.filter(
-    (issue) => !entry.rejectedInputs.includes(issue),
-  );
-  if (projectedInputs.length > 0) {
-    entry.projectedInputs = projectedInputs;
-  }
+  entry.rejectedInputs = issues.map(({ allowed: _allowed, ...issue }) => issue);
   entry.notes = notes;
   const lint = lintWorkbook(buffer);
   entry.checks.push(lintCheck(lint));
@@ -194,24 +168,6 @@ function writeWorkbook(entry, source, outDir, workbook, saved) {
   return keep;
 }
 
-/**
- * The workbook rows for a scenario's files: read from the BNG Service file,
- * which holds both stages; or from the legacy pair, with its import-timing
- * projection.
- */
-function workbookRowsOf(source) {
-  if (source.bngServiceFile) {
-    const { rows, notes } = workbookRowsFromGeoPackage(source.bngServiceFile);
-    return { rows, notes, timingChanges: [] };
-  }
-  return importWorkbookRows(source.baselineFile, source.piFile);
-}
-
-function importContractFields(scenario) {
-  return scenario.importCases
-    ? { expectedImport: expectedImport(scenario.importCases) }
-    : {};
-}
 // bng-library's own plan for the scenario, so a field it adds, such as a
 // BNG Service scenario's habitats that get worse, reaches the generator.
 function syntheticOptions(scenario, seed) {
@@ -220,32 +176,16 @@ function syntheticOptions(scenario, seed) {
     seed: derivePermutationSeed(seed, scenario.id),
   };
 }
-/** Generate the scenario's legacy pair in the corpus, and check it. */
-function generateLegacyScenario(scenario, files, { outDir, centre, seed }) {
-  const piFile = path.join(outDir, files.postIntervention);
-  const baselineFile = path.join(outDir, files.baseline);
-  mkdirSync(path.dirname(piFile), { recursive: true });
-  generateOne(piFile, centre, syntheticOptions(scenario, seed));
-  deriveBaselineFromSynthetic(piFile, baselineFile);
-  prepareImportTiming(piFile, scenario.importCases);
-  verifyPair(baselineFile, piFile);
-  verifySubject(piFile, scenario.subject);
-  return { source: { baselineFile, piFile }, checks: [] };
-}
-
 function generateScenario(scenario, context) {
-  const { outDir, engine, workbook, saved, kept, format } = context;
-  const files = scenarioFiles(scenario, format);
+  const { outDir, engine, workbook, saved, kept } = context;
+  const files = scenarioFiles(scenario);
   if (!workbook) {
     delete files.workbook;
   }
-  const { source, checks } =
-    format === FORMAT_BNG_SERVICE
-      ? generateBngServiceScenario(scenario, files, {
-          ...context,
-          plan: syntheticOptions(scenario, context.seed),
-        })
-      : generateLegacyScenario(scenario, files, context);
+  const { source, checks } = generateBngServiceScenario(scenario, files, {
+    ...context,
+    plan: syntheticOptions(scenario, context.seed),
+  });
 
   const entry = {
     id: scenario.id,
@@ -255,16 +195,11 @@ function generateScenario(scenario, context) {
     size: scenario.size ?? PERMUTATION_DEFAULT_SIZE,
     subject: scenario.subject,
     files,
-    ...importContractFields(scenario),
     gain: null,
     checks,
   };
   if (scenario.expectGain) {
-    const { gain, check } = priceGain(
-      engine,
-      scenario,
-      source.bngServiceFile ?? source.piFile,
-    );
+    const { gain, check } = priceGain(engine, scenario, source.bngServiceFile);
     entry.gain = gain;
     entry.checks.push(check);
   }
@@ -317,16 +252,7 @@ function attachResults(entry, scenario, results) {
     rowWarnings: groupWarnings(results.rowWarnings),
   };
   entry.checks.push(
-    // The pinned library identifies invalid scenarios by their id prefix and
-    // has no explicit validity option. This projection must still run its valid
-    // input checks; only the declared projected blanks have been separated out.
-    ...checkScenarioExpectations(
-      scenario.importCases
-        ? { ...scenario, id: `cleansed-${scenario.id}` }
-        : scenario,
-      results,
-      entry.rejectedInputs,
-    ),
+    ...checkScenarioExpectations(scenario, results, entry.rejectedInputs),
   );
 }
 
@@ -385,7 +311,7 @@ async function recalculateAll(
  * fingerprint of the source each was saved from. Read before the output
  * folder is cleared, so an unchanged one can be put back as it was.
  */
-function savedWorkbooks(outDir, scenarios, format) {
+function savedWorkbooks(outDir, scenarios) {
   const saved = new Map();
   const previous = readScenarioManifest(outDir);
   if (!previous?.recalculated) {
@@ -395,7 +321,7 @@ function savedWorkbooks(outDir, scenarios, format) {
     previous.scenarios.map((e) => [e.id, e.workbookSource]),
   );
   for (const scenario of scenarios) {
-    const file = path.join(outDir, scenarioFiles(scenario, format).workbook);
+    const file = path.join(outDir, scenarioFiles(scenario).workbook);
     const source = sources.get(scenario.id);
     if (source && existsSync(file)) {
       saved.set(scenario.id, { source, buffer: readFileSync(file) });
@@ -440,17 +366,13 @@ export function removeCorpusFiles(outDir, files) {
 
 /**
  * A filtered run replaces only the files of the scenarios it builds, so the
- * rest of the corpus survives it. Every name either format gives them goes,
- * whether or not this run writes a workbook.
+ * rest of the corpus survives it. Every one goes, whether or not this run
+ * writes a workbook.
  */
 function clearScenarioFiles(outDir, scenarios) {
   removeCorpusFiles(
     outDir,
-    scenarios.flatMap((s) => [
-      ...Object.values(scenarioFiles(s, FORMAT_LEGACY)),
-      scenarioFiles(s, FORMAT_BNG_SERVICE).geoPackage,
-      scenarioFiles(s, FORMAT_BNG_SERVICE).baselineStage,
-    ]),
+    scenarios.flatMap((s) => Object.values(scenarioFiles(s))),
   );
 }
 
@@ -479,10 +401,6 @@ function reportFailedChecks(entries) {
  *   one per CPU by default
  * @param {boolean} [options.partial] a filtered run: replace only these
  *   scenarios' files rather than their whole purpose folders
- * @param {string} [options.format] 'legacy' (the default): a baseline /
- *   post-intervention pair per scenario; 'bng-service': one GeoPackage in
- *   the BNG Service template format holding both stages, and its
- *   baseline-stage file, drawn natively
  * @returns {Promise<object[]>} manifest entries, in catalogue order
  */
 export async function buildScenarioCorpus({
@@ -495,7 +413,6 @@ export async function buildScenarioCorpus({
   soffice,
   processes,
   partial = false,
-  format = FORMAT_LEGACY,
 }) {
   const workbook = templatePath ? loadTemplate(templatePath) : null;
   // Only the net-gain scenarios price habitats through the engine.
@@ -505,9 +422,7 @@ export async function buildScenarioCorpus({
 
   mkdirSync(outDir, { recursive: true });
   const saved =
-    workbook && recalculate
-      ? savedWorkbooks(outDir, scenarios, format)
-      : new Map();
+    workbook && recalculate ? savedWorkbooks(outDir, scenarios) : new Map();
   const kept = new Set();
   if (partial) {
     clearScenarioFiles(outDir, scenarios);
@@ -519,7 +434,7 @@ export async function buildScenarioCorpus({
   setMode("silent");
   header("Generating scenarios", "cyan");
   info(
-    `  ${scenarios.length} scenario(s), seed ${seed}, ${format} format → ${outDir}`,
+    `  ${scenarios.length} scenario(s), seed ${seed}, ${FORMAT_BNG_SERVICE} format → ${outDir}`,
   );
   let entries;
   try {
@@ -532,7 +447,6 @@ export async function buildScenarioCorpus({
         workbook,
         saved,
         kept,
-        format,
       }),
     );
   } finally {

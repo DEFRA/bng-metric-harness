@@ -2,7 +2,8 @@
 name: generate-geopackage
 description: >-
   Generate a BNG GeoPackage for a demonstration, a test or a bug report, in
-  the BNG Service QGIS template (or the legacy Natural England one), and hand
+  the BNG Service QGIS template (or, to show a refusal, the legacy Natural
+  England one, which the service no longer takes), and hand
   it over ready to open in QGIS. Use when asked to make, generate or build a
   GeoPackage, gpkg, test site, example site or demo file, especially one that
   shows a behaviour (degraded or partly degraded hedgerows, habitats that get
@@ -32,7 +33,8 @@ template's QGIS project shows as "layers unavailable".
 | A site from a real metric workbook                                                | `npm run generate:gpkg -- --from <xlsx>`                                                                                |
 
 **The BNG Service template is the default.** Add `--format legacy` only when
-the legacy Natural England template is asked for.
+the legacy Natural England template is asked for: the service refuses every
+legacy file, so such a file only shows that refusal.
 
 ## Steps
 
@@ -111,12 +113,10 @@ the legacy Natural England template is asked for.
 
 - **Whether the file was opened in QGIS.** An agent usually cannot. The
   checks above are not the same as opening it.
-- **Which upload can read a BNG Service file.** With the service-template
-  flag on (`SERVICE_TEMPLATE_ENABLED=true`), the baseline + post-intervention
-  upload refuses a file that passes the gate as "not yet read"
-  (`SERVICE_TEMPLATE_NOT_YET_READ`). The baseline upload refuses it too
-  until bng-metric-backend#530 is merged; after that it reads the Baseline
-  tables and saves the baseline. Check which applies before saying so.
+- **Which upload a file is for.** A file holding both stages is uploaded as
+  the baseline and then as the post-intervention file; a baseline-stage file
+  (`--stage baseline`) to the baseline upload only. A legacy file is refused
+  at either.
 - **Which template the file matches.** The schema is bng-library's copy of
   the template. If packaging refuses a file as not matching the template
   checkout, the two repos are at different versions: say so rather than

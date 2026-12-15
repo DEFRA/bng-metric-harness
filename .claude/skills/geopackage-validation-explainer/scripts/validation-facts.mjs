@@ -659,13 +659,11 @@ const EXAMPLE_FILES_DIR = path.join(HARNESS_ROOT, 'example-files')
 /**
  * The READMEs that say which code each example file is refused with: where,
  * the folder its paths are under, and which column, counting from the end of
- * the row, holds the code. The legacy README's is its last column and quotes
- * the code; the BNG Service template's is `Expected`, third from the end, and
- * does not. A cell that is not a bare code ("accepted", "refused: …") claims
- * nothing.
+ * the row, holds the code. The BNG Service template's is `Expected`, third
+ * from the end. A cell that is not a bare code ("accepted", "refused: …")
+ * claims nothing.
  */
 export const EXAMPLE_READMES = [
-  { readme: path.join(EXAMPLE_FILES_DIR, 'README.md'), prefix: '', codeCell: -2 },
   {
     readme: path.join(EXAMPLE_FILES_DIR, 'service-template', 'README.md'),
     prefix: 'service-template/',

@@ -111,8 +111,8 @@ jobs:
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Both templates, each test file with the backend's service-template
-      # flag as its corpus needs. Each file is a test of its own; a wrong
+      # Every example file, the legacy ones the service must refuse
+      # included. Each file is a test of its own; a wrong
       # result names the file, what it should have done, what it did and its
       # error codes, in the log and in the job summary. REQUIRE_BACKEND makes
       # a backend that is not installed fail the test rather than skip it.
