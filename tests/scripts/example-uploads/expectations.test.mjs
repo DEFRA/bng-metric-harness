@@ -7,6 +7,7 @@ import {
   ACCEPTED,
   BASELINE,
   LEGACY_TEMPLATE_DIR,
+  LEGACY_TEMPLATE_NOT_ACCEPTED,
   POST_INTERVENTION,
   REFUSED,
   exampleFiles,
@@ -47,13 +48,17 @@ describe("the example files' expectations", () => {
     expect(expected).toContain(REFUSED);
   });
 
-  it("expect every legacy template file to be refused, at both uploads", () => {
+  it("expect every legacy template file to be refused as legacy, at both uploads", () => {
     const legacy = ALL_FILES.filter(isLegacyFile);
     expect(legacy.map(uploadsFor)).toEqual(
       expect.arrayContaining([[BASELINE], [POST_INTERVENTION]]),
     );
     for (const file of legacy) {
-      expect(expectationFor(file), file).toEqual({ expected: REFUSED });
+      expect(expectationFor(file), file).toEqual({
+        expected: REFUSED,
+        refusedAt: uploadsFor(file)[0],
+        codes: [LEGACY_TEMPLATE_NOT_ACCEPTED],
+      });
     }
   });
 
@@ -81,7 +86,7 @@ describe("the example files' expectations", () => {
     );
     expect(problems.length).toBeGreaterThan(0);
     for (const file of problems) {
-      expect(expectationFor(file), file).toEqual({ expected: REFUSED });
+      expect(expectationFor(file).expected, file).toBe(REFUSED);
     }
   });
 
@@ -221,6 +226,55 @@ describe("the report of an upload", () => {
     expect(verdict(FILE, { expected: REFUSED }, accepted).message).toMatch(
       /should have been refused, and was accepted/,
     );
+  });
+
+  it("passes a refusal that names its upload and codes only at that upload, with exactly them", () => {
+    const LEGACY = "legacy-template/Baseline.gpkg";
+    const expectation = {
+      expected: REFUSED,
+      refusedAt: BASELINE,
+      codes: [LEGACY_TEMPLATE_NOT_ACCEPTED],
+    };
+    const refusedAs = (refusedAt, codes) => ({
+      outcome: REFUSED,
+      uploads: [refusedAt],
+      refusedAt,
+      codes,
+    });
+
+    expect(
+      verdict(
+        LEGACY,
+        expectation,
+        refusedAs(BASELINE, [LEGACY_TEMPLATE_NOT_ACCEPTED]),
+      ).pass,
+    ).toBe(true);
+    const otherCode = verdict(
+      LEGACY,
+      expectation,
+      refusedAs(BASELINE, ["GPKG_MISSING_LAYERS"]),
+    );
+    expect(otherCode.pass).toBe(false);
+    expect(otherCode.message).toBe(
+      "legacy-template/Baseline.gpkg should have been refused at the baseline upload with LEGACY_TEMPLATE_NOT_ACCEPTED, and was refused at the baseline upload with GPKG_MISSING_LAYERS",
+    );
+    expect(
+      verdict(
+        LEGACY,
+        expectation,
+        refusedAs(BASELINE, [
+          LEGACY_TEMPLATE_NOT_ACCEPTED,
+          "GPKG_MISSING_LAYERS",
+        ]),
+      ).pass,
+    ).toBe(false);
+    expect(
+      verdict(
+        LEGACY,
+        expectation,
+        refusedAs(POST_INTERVENTION, [LEGACY_TEMPLATE_NOT_ACCEPTED]),
+      ).pass,
+    ).toBe(false);
   });
 
   it("never counts a throw as a refusal", () => {

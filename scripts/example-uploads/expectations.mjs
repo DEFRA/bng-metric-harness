@@ -110,14 +110,28 @@ export function isUploaded(file) {
   return !FOLDERS_NOT_UPLOADED.has(folderOf(file));
 }
 
+/** The one error a legacy template file must be refused with. */
+export const LEGACY_TEMPLATE_NOT_ACCEPTED = "LEGACY_TEMPLATE_NOT_ACCEPTED";
+
 /**
  * What the service should do with a file: what its folder says, with no
  * exceptions. A file the service accepts belongs in valid/ or incomplete/,
  * and a flaw the service does not refuse yet has no file until it does.
  *
- * @returns {{ expected: string }}
+ * A legacy template file must be refused at its own stage's upload, with the
+ * legacy template error and no other, so a refusal for another reason, such
+ * as a broken schema, does not pass for it.
+ *
+ * @returns {{ expected: string, refusedAt?: string, codes?: string[] }}
  */
 export function expectationFor(file) {
+  if (isLegacyFile(file)) {
+    return {
+      expected: REFUSED,
+      refusedAt: uploadsFor(file)[0],
+      codes: [LEGACY_TEMPLATE_NOT_ACCEPTED],
+    };
+  }
   const folder = folderOf(file);
   if (ACCEPTED_FOLDERS.has(folder)) {
     return { expected: ACCEPTED };
