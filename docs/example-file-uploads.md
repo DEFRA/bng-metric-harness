@@ -72,9 +72,7 @@ upload's metadata, the filename included (the route's own
 `habitatDataSchema`), then `importUploadFile`: the format gate, the geometry and
 data-quality checks, and the documents the save would write (see
 [Comparing the service with the metric](compare-metric.md)). It needs no S3,
-CDP Uploader, worker pool or database. A backend from before the
-service-template flag was removed is run with it on, so it reads the BNG
-Service template too.
+CDP Uploader, worker pool or database.
 
 A file is accepted when every upload is. If the service throws, that is a
 wrong result whatever the file expects.
