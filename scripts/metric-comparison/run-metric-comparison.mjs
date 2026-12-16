@@ -20,7 +20,6 @@ import {
   figuresFromWorkbook,
   findScenarios,
   readWorkbookAnswers,
-  SCENARIO_FORMAT,
 } from "#metric-compare";
 import { HARNESS_ROOT, mapInSequence } from "../_lib.mjs";
 import { importGeoPackagePair } from "./import-geopackage-pair.mjs";
@@ -37,19 +36,6 @@ export const DEFAULT_CORPUS_DIR = path.join(
   "service-template",
   "permutations",
 );
-
-/**
- * The scenarios the service would refuse at its format gate, which reads only
- * the BNG Service template. Comparing them would report the refusal, not the
- * figures.
- *
- * @param {import('bng-library/metric-compare').CorpusScenario[]} scenarios
- */
-export function scenariosNotInServiceTemplate(scenarios) {
-  return scenarios.filter(
-    (scenario) => scenario.format !== SCENARIO_FORMAT.bngService,
-  );
-}
 
 /**
  * A scenario is named by its id ("net-gain/met"), its name ("met") or its
@@ -115,17 +101,6 @@ export async function compareCorpusScenario(
   };
 }
 
-/** Every scenario must be in the BNG Service template, the one it reads. */
-function assertServiceTemplate(scenarios) {
-  const others = scenariosNotInServiceTemplate(scenarios);
-  if (others.length === 0) {
-    return;
-  }
-  throw new Error(
-    `${others.length} scenario(s) are not in the BNG Service template (${others.map((s) => s.id).join(", ")}): the service reads no other template`,
-  );
-}
-
 /**
  * @param {object} [options]
  * @param {string} [options.corpusDir] a folder of scenarios; by default the
@@ -149,7 +124,6 @@ export async function runMetricComparison(options = {}) {
   } = options;
   const { scenarios, unmatched } = findScenarios(corpusDir);
   const selected = scenarios.filter((s) => isSelected(s, only, exclude));
-  assertServiceTemplate(selected);
   const answers = await readWorkbookAnswers(
     selected.map((s) => s.files.workbook),
   );

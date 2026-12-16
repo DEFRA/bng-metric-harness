@@ -25,7 +25,6 @@ import {
   compareCorpusScenario,
   DEFAULT_CORPUS_DIR,
   runMetricComparison,
-  scenariosNotInServiceTemplate,
 } from "../../../scripts/metric-comparison/run-metric-comparison.mjs";
 
 // The whole corpus runs in a few seconds; the margin covers a slow runner.
@@ -239,21 +238,15 @@ describe("runMetricComparison when the service's import throws", () => {
 describe("the template the scenarios are in", () => {
   it("finds every committed scenario in the BNG Service template", () => {
     expect(scenarios.length).toBeGreaterThan(0);
-    expect(scenariosNotInServiceTemplate(scenarios)).toEqual([]);
-  });
-
-  it("tells a legacy scenario apart", () => {
-    const legacy = scenarios.map((s) => ({
-      ...s,
-      format: "legacy",
-    }));
-    expect(scenariosNotInServiceTemplate(legacy)).toEqual(legacy);
+    expect(
+      scenarios.every((s) => s.format === SCENARIO_FORMAT.bngService),
+    ).toBe(true);
   });
 
   describe("a corpus holding a legacy scenario", () => {
     // A legacy pair beside its workbook. The workbook is not one, so reading
     // it would throw, and the import stand-in records any call: the run must
-    // stop before either.
+    // read and import neither, as the library pairs no legacy files.
     const corpusDir = mkdtempSync(path.join(tmpdir(), "legacy-corpus-"));
     const purposeDir = path.join(corpusDir, "net-gain");
     const imported = [];
@@ -261,10 +254,6 @@ describe("the template the scenarios are in", () => {
       imported.push(args);
       throw new Error("the import should not run");
     };
-    // A bng-library that still pairs legacy files gives them their own
-    // format, which the run refuses; a later one does not pair them at all.
-    const libraryPairsLegacy = Boolean(SCENARIO_FORMAT.legacy);
-
     mkdirSync(purposeDir);
     for (const name of [
       "met-baseline.gpkg",
@@ -278,30 +267,15 @@ describe("the template the scenarios are in", () => {
       rmSync(corpusDir, { recursive: true, force: true });
     });
 
-    it.runIf(libraryPairsLegacy)(
-      "is refused before any workbook is read or any file imported",
-      async () => {
-        await expect(
-          runMetricComparison({ corpusDir, importPair }),
-        ).rejects.toThrow(
-          /1 scenario\(s\) are not in the BNG Service template \(net-gain\/met\)/,
-        );
-        expect(imported).toEqual([]);
-      },
-    );
-
-    it.skipIf(libraryPairsLegacy)(
-      "compares nothing, and lists the scenario's workbook as unmatched",
-      async () => {
-        const { results, unmatched } = await runMetricComparison({
-          corpusDir,
-          importPair,
-        });
-        expect(results).toEqual([]);
-        expect(unmatched).toEqual([expect.stringMatching(/met\.xlsx$/)]);
-        expect(imported).toEqual([]);
-      },
-    );
+    it("compares nothing, and lists the scenario's workbook as unmatched", async () => {
+      const { results, unmatched } = await runMetricComparison({
+        corpusDir,
+        importPair,
+      });
+      expect(results).toEqual([]);
+      expect(unmatched).toEqual([expect.stringMatching(/met\.xlsx$/)]);
+      expect(imported).toEqual([]);
+    });
   });
 });
 
