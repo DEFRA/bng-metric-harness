@@ -67,13 +67,17 @@ export function threeWaySplitParcels(file) {
 function childrenByParent(file) {
   const db = new Database(file, { readonly: true });
   try {
+    // A post-intervention row reads its baseline values from its parent.
     const rows = db
       .prepare(
-        `SELECT "Parent Ref" parent, "Retention Category" retention,
-                "Baseline Condition" baseline, "Proposed Condition" proposed,
-                "Habitat Ref" ref, "Baseline Habitat Type" baselineType,
-                "Proposed Habitat Type" proposedType
-           FROM "Area Habitats Post-Intervention"`,
+        `SELECT p."Parent Ref" parent, p."Retention Category" retention,
+                b."Baseline Condition" baseline,
+                p."Proposed Condition" proposed, p."Habitat Ref" ref,
+                b."Baseline Habitat Type" baselineType,
+                p."Proposed Habitat Type" proposedType
+           FROM "Area Habitats Post-Intervention" p
+           LEFT JOIN "Area Habitats Baseline" b
+             ON b.feature_uuid = p.parent_uuid`,
       )
       .all();
     return Map.groupBy(rows, (row) => row.parent);

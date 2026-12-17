@@ -160,8 +160,10 @@ Options:
   --stage S           ${[...VALID_STAGES].join(" | ")} (${FORMAT_BNG_SERVICE} only; default
                       ${STAGE_POST_INTERVENTION}). ${STAGE_BASELINE} leaves the post-intervention
                       tables empty.
-  --template-version V  The version the file's template version record names
-                      (${FORMAT_BNG_SERVICE} only; default ${CURRENT_TEMPLATE_VERSION}).
+  --template-version V  The template version to write, its tables and its
+                      version record (${FORMAT_BNG_SERVICE} only; default ${CURRENT_TEMPLATE_VERSION}).
+                      1.0 repeats each parent's baseline values on its
+                      post-intervention rows; 1.1 reads them from the parent.
 ${worseHelp()}
 ${irreplaceableHelp()}
   --package-template  ${FORMAT_BNG_SERVICE} only: also write each file as a copy of

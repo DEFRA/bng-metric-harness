@@ -27,6 +27,7 @@ import {
   generateBngServiceSynthetic,
   readVersionRecords,
   setMode,
+  TEMPLATE_SOURCE,
 } from "#bng-lib";
 import { openGeoPackageReadonly } from "#gpkg-io";
 import { PURPOSES, SCENARIOS } from "../../../scripts/scenarios/catalogue.mjs";
@@ -650,7 +651,7 @@ describe("generate:scenarios", () => {
       );
       try {
         expect(readVersionRecords(db)).toEqual([
-          { format: FORMAT_BNG_SERVICE, version: "1.0" },
+          { format: FORMAT_BNG_SERVICE, version: TEMPLATE_SOURCE.version },
         ]);
         expect(
           db.prepare('SELECT COUNT(*) AS n FROM "Area Habitats Baseline"').get()

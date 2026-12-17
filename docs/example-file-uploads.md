@@ -105,6 +105,14 @@ folder, checks that too:
   none on a Retained one. A change to the flag rules that gave `no-flags.gpkg`
   a flag, or moved one in `every-orange-flag.gpkg`, fails here, rather than
   leaving a file whose name or README row is wrong.
+- `version-parity.test.mjs`: `service-template/valid/default-site.gpkg`, the
+  default site in template version 1.1, and
+  `service-template/valid/default-site-version-1-0.gpkg`, the same site in
+  1.0, whose post-intervention rows repeat their parent's baseline values,
+  leave the same project: every value, unit and flag (BMD-1255). Only the
+  ids, the import times, the version each records and the row's own columns
+  the project echoes may differ, and a Newly Planted tree's baseline may read
+  "N/A" in 1.0 where 1.1 leaves it blank.
 - `irreplaceable-habitat-and-tree.test.mjs`: the file holding an irreplaceable
   area habitat and tree is refused with one error that names both.
 - `watercourse-enhancement-unit-loss.test.mjs`:

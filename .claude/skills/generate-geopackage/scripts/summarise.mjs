@@ -44,16 +44,19 @@ function worseRows(layer, typeColumn, sizeColumn, places) {
   // parent's own type: an area, vertical or hedgerow habitat 30+ years in
   // advance (Metric User Guide, section 5); a watercourse with 10 years for
   // more encroachment, or none for a worse condition (section 7).
+  // The parent's baseline values are read from the parent itself: from
+  // template version 1.1 a post-intervention row holds none.
   const advance =
-    layer === "Watercourses" ? "" : `AND "${ADVANCE}" = '${DEGRADED_ADVANCE}'`;
+    layer === "Watercourses" ? "" : `AND p."${ADVANCE}" = '${DEGRADED_ADVANCE}'`;
   return all(
-    `SELECT "Habitat Ref" ref, "Parent Ref" parent, "Baseline ${typeColumn}" type,
-            "Baseline Condition" fromCondition, "Proposed Condition" toCondition,
-            "${ADVANCE}" advance, "${sizeColumn}" size, Comment comment
-       FROM "${pi}"
-      WHERE "Retention Category" = 'Created' AND "Parent Ref" IS NOT NULL
-        AND "Baseline ${typeColumn}" = "Proposed ${typeColumn}" ${advance}
-      ORDER BY fid`,
+    `SELECT p."Habitat Ref" ref, p."Parent Ref" parent, b."Baseline ${typeColumn}" type,
+            b."Baseline Condition" fromCondition, p."Proposed Condition" toCondition,
+            p."${ADVANCE}" advance, p."${sizeColumn}" size, p.Comment comment
+       FROM "${pi}" p
+       JOIN "${layer} Baseline" b ON b.feature_uuid = p.parent_uuid
+      WHERE p."Retention Category" = 'Created'
+        AND b."Baseline ${typeColumn}" = p."Proposed ${typeColumn}" ${advance}
+      ORDER BY p.fid`,
   ).map((r) => ({
     ...r,
     size: r.size == null ? null : Number(r.size.toFixed(places)),
@@ -73,7 +76,7 @@ function splitRows(layer, typeColumn, sizeColumn, places) {
   const parts = all(
     `SELECT b.feature_uuid uuid, b."Habitat Ref" parent, p."Habitat Ref" ref,
             p."Retention Category" retention, p."Proposed ${typeColumn}" type,
-            p."Baseline Condition" fromCondition, p."Proposed Condition" toCondition,
+            b."Baseline Condition" fromCondition, p."Proposed Condition" toCondition,
             p."${sizeColumn}" size
        FROM "${layer} Baseline" b
        JOIN "${layer} Post-Intervention" p ON p.parent_uuid = b.feature_uuid

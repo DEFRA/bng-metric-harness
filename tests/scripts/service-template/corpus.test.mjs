@@ -12,12 +12,13 @@ import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  CONDITIONS,
-  FORMAT_BNG_SERVICE,
   checkLineage,
   checkTemplateValues,
+  CONDITIONS,
+  FORMAT_BNG_SERVICE,
   listFlaws,
   readVersionRecords,
+  withParentBaseline,
 } from "#bng-lib";
 import { polygonAreaSqm, wkbToGeoJSON } from "#gpkg-io";
 import { checkFile } from "../../../scripts/lineage-check.mjs";
@@ -280,6 +281,27 @@ const LAYER_TABLES = {
   trees: ["Individual Trees Baseline", "Individual Trees Post-Intervention"],
 };
 
+/**
+ * The tables of `file` that hold Irreplaceable Habitat at all. From template
+ * version 1.1 a post-intervention table does not: its rows read it from
+ * their parent.
+ */
+function tablesWithIrreplaceable(file) {
+  const db = new Database(file, { readonly: true });
+  try {
+    return new Set(
+      db
+        .prepare(
+          "SELECT DISTINCT m.name FROM sqlite_master m, pragma_table_info(m.name) c WHERE m.type = 'table' AND c.name = ?",
+        )
+        .all(IRREPLACEABLE)
+        .map((row) => row.name),
+    );
+  } finally {
+    db.close();
+  }
+}
+
 /** The feature tables of `file` that hold a row marked irreplaceable. */
 function irreplaceableTables(file) {
   const db = new Database(file, { readonly: true });
@@ -403,12 +425,13 @@ describe("the built fixtures", () => {
       (r) => r.kind === KIND_GENERATED || r.kind === KIND_DERIVED,
     );
     for (const recipe of drawn) {
+      const held = tablesWithIrreplaceable(built(recipe));
       const expected = [
         ...irreplaceableLayersOf(recipe).flatMap(
           (layer) => LAYER_TABLES[layer],
         ),
         ...(recipe.irreplaceableTables ?? []),
-      ];
+      ].filter((table) => held.has(table));
       expect(irreplaceableTables(built(recipe)).sort(), recipe.path).toEqual(
         expected.sort(),
       );
@@ -622,6 +645,20 @@ function query(file, sql, ...params) {
   }
 }
 
+const POST_INTERVENTION = "Post-Intervention";
+
+/**
+ * A table's rows as a reader takes them: a post-intervention row with the
+ * baseline values it reads from its parent (template version 1.1), or holds
+ * itself (1.0).
+ */
+function rowsAsRead(file, layer, stage) {
+  const rows = query(file, `SELECT * FROM "${layer} ${stage}"`);
+  return stage === POST_INTERVENTION
+    ? withParentBaseline(query(file, `SELECT * FROM "${layer} Baseline"`), rows)
+    : rows;
+}
+
 const DEFAULT_SITE = "valid/default-site.gpkg";
 const builtAt = (recipePath) => built(recipeFor(recipePath));
 
@@ -729,10 +766,9 @@ describe("the fixtures derived for QA's BMD-1086 scenarios", () => {
     expect(post[0].parent_uuid).toBe(baseline.feature_uuid);
     for (const stage of STAGES) {
       expect(
-        query(
-          file,
-          `SELECT "Habitat Ref" AS ref FROM "Area Habitats ${stage}" WHERE "Baseline Strategic Significance" = 'High'`,
-        ),
+        rowsAsRead(file, "Area Habitats", stage)
+          .filter((row) => row["Baseline Strategic Significance"] === "High")
+          .map((row) => ({ ref: row["Habitat Ref"] })),
         stage,
       ).toEqual([{ ref: "H002" }]);
     }
@@ -855,12 +891,11 @@ describe("the fixtures derived for manual tests of individual trees", () => {
     const file = builtAt("attribute-problems/tree-irreplaceable-blank.gpkg");
     for (const stage of STAGES) {
       expect(
-        query(
-          file,
-          `SELECT COUNT(*) AS n FROM "${TREES} ${stage}" WHERE "${IRREPLACEABLE}" IS NOT NULL`,
+        rowsAsRead(file, TREES, stage).filter(
+          (row) => row[IRREPLACEABLE] != null,
         ),
         stage,
-      ).toEqual([{ n: 0 }]);
+      ).toEqual([]);
     }
   });
 
@@ -884,6 +919,15 @@ describe("the fixtures derived for manual tests of individual trees", () => {
   );
 });
 
+/** A habitat's rows at a stage, as read: its baseline type and the mark. */
+const typedRows = (file, layer, stage, ref) =>
+  rowsAsRead(file, layer, stage)
+    .filter((row) => row["Habitat Ref"] === ref)
+    .map((row) => ({
+      type: row["Baseline Habitat Type"],
+      irreplaceable: row[IRREPLACEABLE] ?? null,
+    }));
+
 describe("the irreplaceable area habitat fixtures", () => {
   // The backend refuses a blank only on a habitat the template lets be
   // irreplaceable, so the woodland must stay one: a repin that changed H002's
@@ -894,11 +938,7 @@ describe("the irreplaceable area habitat fixtures", () => {
     );
     const mayBeIrreplaceable = templateIrreplaceableYes();
     for (const stage of STAGES) {
-      const rows = query(
-        file,
-        `SELECT "Baseline Habitat Type" AS type, "${IRREPLACEABLE}" AS irreplaceable FROM "Area Habitats ${stage}" WHERE "Habitat Ref" = ?`,
-        "H002",
-      );
+      const rows = typedRows(file, "Area Habitats", stage, "H002");
       expect(rows.length, stage).toBeGreaterThan(0);
       for (const row of rows) {
         expect(row.irreplaceable, stage).toBeNull();
@@ -921,11 +961,7 @@ describe("the irreplaceable area habitat fixtures", () => {
     ];
     for (const [layer, ref] of blanked) {
       for (const stage of STAGES) {
-        const rows = query(
-          file,
-          `SELECT "Baseline Habitat Type" AS type, "${IRREPLACEABLE}" AS irreplaceable FROM "${layer} ${stage}" WHERE "Habitat Ref" = ?`,
-          ref,
-        );
+        const rows = typedRows(file, layer, stage, ref);
         expect(rows.length, `${layer} ${stage} ${ref}`).toBeGreaterThan(0);
         for (const row of rows) {
           expect(row.irreplaceable, `${layer} ${stage} ${ref}`).toBeNull();
@@ -943,11 +979,13 @@ describe("the irreplaceable area habitat fixtures", () => {
   it("irreplaceable-blank-where-not-needed.gpkg has H015 a woodland Created on tall forbs", () => {
     const file = builtAt("valid/irreplaceable-blank-where-not-needed.gpkg");
     expect(
-      query(
-        file,
-        `SELECT "Baseline Habitat Type" AS baseline, "Retention Category" AS retention, "Proposed Broad Habitat Type" AS broad FROM "Area Habitats Post-Intervention" WHERE "Habitat Ref" = ?`,
-        "H015",
-      ),
+      rowsAsRead(file, "Area Habitats", POST_INTERVENTION)
+        .filter((row) => row["Habitat Ref"] === "H015")
+        .map((row) => ({
+          baseline: row["Baseline Habitat Type"],
+          retention: row["Retention Category"],
+          broad: row["Proposed Broad Habitat Type"],
+        })),
     ).toEqual([
       {
         baseline: "Tall forbs",
