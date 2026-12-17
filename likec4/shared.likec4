@@ -90,10 +90,14 @@ model {
     }
   }
 
+  // The LPA identity flow is not designed yet (Later roadmap). It follows the
+  // completer model above: the LPA app calls the provider, and the officer's
+  // browser is the inbound source to Shield.
   system defraCustomerIdLpa "Defra Customer ID (LPA)" {
-    description "Trusted Third-Party flow for LPA authentication"
+    description "Trusted Third-Party flow for LPA authentication. Not designed yet: shown on the same model as the completer's Defra Customer ID."
+    technology "OIDC"
     style {
-      shape person
+      shape rectangle
       color indigo
     }
   }
@@ -278,7 +282,7 @@ model {
   awsEuWest2.privateBoundaryCDP.backendApi -> defraCustomerId "Fetches discovery doc & JWKS to verify id_token" {
     technology "OIDC / HTTPS"
   }
-  defraCustomerIdLpa -> awsEuWest2.publicBoundaryCDP.lpaApp "Authenticates LPA users"
+  awsEuWest2.publicBoundaryCDP.lpaApp -> defraCustomerIdLpa "Authenticates LPA users (OIDC)"
 
   // Front-end session store (front-end only)
   awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Reads & writes user sessions (tokens, journey state)" {
@@ -305,7 +309,7 @@ model {
 
   // Security routing - Ingress
   bngCompleter -> awsEuWest2.publicEgress.awsShield "Inbound traffic (browser)"
-  defraCustomerIdLpa -> awsEuWest2.publicEgress.awsShield "Inbound traffic"
+  lpaOfficer -> awsEuWest2.publicEgress.awsShield "Inbound traffic (browser)"
   awsEuWest2.publicEgress.awsShield -> awsEuWest2.publicAlbWaf "DDoS-filtered traffic"
   awsEuWest2.publicAlbWaf -> awsEuWest2.publicBoundaryCDP.publicApp "Routes to BNG app"
   awsEuWest2.publicAlbWaf -> awsEuWest2.publicBoundaryCDP.lpaApp "Routes to LPA app"

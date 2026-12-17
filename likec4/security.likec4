@@ -48,7 +48,8 @@ views 'Security' {
     awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Stores PKCE verifier, state & nonce"
     awsEuWest2.publicBoundaryCDP.publicApp -> bngCompleter "Redirects to Defra Customer ID authorise URL"
     bngCompleter -> defraCustomerId "Signs in with Defra account"
-    defraCustomerId -> awsEuWest2.publicBoundaryCDP.publicApp "Redirects back with authorisation code"
+    defraCustomerId -> bngCompleter "Redirects back with authorisation code"
+    bngCompleter -> awsEuWest2.publicBoundaryCDP.publicApp "Calls the callback URL with the code"
     awsEuWest2.publicBoundaryCDP.publicApp -> defraCustomerId "Exchanges code for tokens (via proxy)"
     awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves session: id/access/refresh tokens, user, roles"
 
