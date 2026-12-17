@@ -13,12 +13,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import {
-  OUTCOME,
-  SCENARIO_FORMAT,
-  findScenarios,
-  readWorkbookAnswers,
-} from "#metric-compare";
+import { OUTCOME, findScenarios, readWorkbookAnswers } from "#metric-compare";
 import { isBackendInstalled } from "../../../scripts/metric-comparison/backend.mjs";
 import { importGeoPackagePair } from "../../../scripts/metric-comparison/import-geopackage-pair.mjs";
 import {
@@ -236,11 +231,11 @@ describe("runMetricComparison when the service's import throws", () => {
 });
 
 describe("the template the scenarios are in", () => {
-  it("finds every committed scenario in the BNG Service template", () => {
+  // findScenarios lists a workbook as unmatched when its baseline-stage or
+  // both-stages GeoPackage is missing, so this fails if one is not committed.
+  it("finds both GeoPackages beside every committed workbook", () => {
     expect(scenarios.length).toBeGreaterThan(0);
-    expect(
-      scenarios.every((s) => s.format === SCENARIO_FORMAT.bngService),
-    ).toBe(true);
+    expect(findScenarios(DEFAULT_CORPUS_DIR).unmatched).toEqual([]);
   });
 
   describe("a corpus holding a legacy scenario", () => {
