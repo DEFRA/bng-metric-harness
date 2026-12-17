@@ -48,10 +48,6 @@
     "group": "Geometry registration and declared type",
     "checks": "A layer is listed as a mapping layer but the file never records which of its columns holds the shapes, so no GIS tool can draw it. Applies to the optional layers; the two required layers have their own rules."
   },
-  "GPKG_HABITATS_NO_GEOMETRY_COLUMN": {
-    "group": "Geometry registration and declared type",
-    "checks": "The same missing registration, reported specifically for the Habitats layer."
-  },
   "GPKG_RLB_NO_GEOMETRY_COLUMN": {
     "group": "Geometry registration and declared type",
     "checks": "The same missing registration, reported specifically for the Red Line Boundary layer."
@@ -76,10 +72,6 @@
     "group": "Shapes present and of the right kind",
     "checks": "No red line boundary reached the geometry stage. The template has no structural rule for it, so this is the one a file with no red line boundary meets."
   },
-  "GPKG_RLB_NO_POLYGON": {
-    "group": "Shapes present and of the right kind",
-    "checks": "The Red Line Boundary layer contains no area shape. Rows with nothing drawn, and rows holding a line or point, do not count towards the total."
-  },
   "GPKG_RLB_TOO_MANY_POLYGONS": {
     "group": "Shapes present and of the right kind",
     "checks": "The Red Line Boundary layer holds more than one row. What is counted is rows, not separate pieces of land, so a site of several detached areas stored as one multi-part feature passes."
@@ -87,42 +79,6 @@
   "NO_HABITAT_AREAS": {
     "group": "Shapes present and of the right kind",
     "checks": "The Habitats layer contains no area shape at all. Also fires when every shape in the layer is the wrong kind, which reads as though the layer were empty."
-  },
-  "GPKG_HABITATS_WRONG_GEOMETRY_TYPE": {
-    "group": "Shapes present and of the right kind",
-    "checks": "The Habitats layer holds at least one valid area shape and also something that is not one — a stray line or point mixed into the same layer."
-  },
-  "GPKG_HEDGEROWS_NO_LINESTRING_GEOMETRY": {
-    "group": "Shapes present and of the right kind",
-    "checks": "The Hedgerows layer has rows but not one usable line among them. An entirely empty optional layer passes; a layer of rows with nothing drawn does not."
-  },
-  "GPKG_HEDGEROWS_WRONG_GEOMETRY_TYPE": {
-    "group": "Shapes present and of the right kind",
-    "checks": "The Hedgerows layer holds at least one valid line and also something that is not a line."
-  },
-  "GPKG_RIVERS_NO_LINESTRING_GEOMETRY": {
-    "group": "Shapes present and of the right kind",
-    "checks": "The Rivers layer has rows but not one usable line among them, on the same terms as Hedgerows."
-  },
-  "GPKG_RIVERS_WRONG_GEOMETRY_TYPE": {
-    "group": "Shapes present and of the right kind",
-    "checks": "The Rivers layer holds at least one valid line and also something that is not a line."
-  },
-  "GPKG_RLB_UNREADABLE_GEOMETRY": {
-    "group": "Unreadable shape data",
-    "checks": "A row in the Red Line Boundary layer holds shape data that cannot be interpreted at all — truncated or corrupt, rather than badly drawn. One such row stops the rest of that layer's checks."
-  },
-  "GPKG_HABITATS_UNREADABLE_GEOMETRY": {
-    "group": "Unreadable shape data",
-    "checks": "A row in the Habitats layer holds shape data that cannot be interpreted at all."
-  },
-  "GPKG_HEDGEROWS_UNREADABLE_GEOMETRY": {
-    "group": "Unreadable shape data",
-    "checks": "A row in the Hedgerows layer holds shape data that cannot be interpreted at all."
-  },
-  "GPKG_RIVERS_UNREADABLE_GEOMETRY": {
-    "group": "Unreadable shape data",
-    "checks": "A row in the Rivers layer holds shape data that cannot be interpreted at all."
   },
   "REDLINE_INVALID_GEOMETRY": {
     "group": "Valid shapes",
@@ -161,12 +117,6 @@
     "checks": "A watercourse lies further outside the boundary than its type allows. Every part of it has to be inside the boundary or within that distance of it, so one lying exactly on the distance passes, as does one wholly outside the boundary but within it. A watercourse with no type is allowed the most any type is. Any other type is allowed none. A watercourse allowed no distance is judged on the same terms as hedgerows.",
     "tolerance": "WATERCOURSE_OUTSIDE_TOLERANCE_M",
     "toleranceIs": "The distance allowed each type is:"
-  },
-  "IGGIS_OUTSIDE_REDLINE": {
-    "group": "How the shapes fit together",
-    "checks": "Green infrastructure area escaping past the boundary. Unreachable in ordinary use, and demonstrably so: that layer is not in the template, so the fixture built to exercise this rule is rejected as an unexpected layer before the containment check runs.",
-    "tolerance": "PARCEL_OUTSIDE_TOLERANCE_SQ_M",
-    "toleranceIs": "Tolerance"
   },
   "TREES_OUTSIDE_REDLINE": {
     "group": "How the shapes fit together",
@@ -226,14 +176,6 @@
     "group": "File name",
     "checks": "The name of the uploaded file contains a character the service does not accept. Letters, numbers, spaces, full stops, underscores, hyphens and round brackets all pass, and the name has to begin with a letter or number; nothing inside the file is looked at."
   },
-  "GPKG_TOO_MANY_FEATURES": {
-    "group": "Shapes present and of the right kind",
-    "checks": "The file holds more features, counted across all its layers, than the service can check in one upload. Nothing is wrong with the features themselves; the limit is set by the service's configuration rather than by the metric."
-  },
-  "TREE_COUNT_NOT_WHOLE": {
-    "group": "Habitat data",
-    "checks": "An individual tree point's Count, the number of trees it stands for, is filled in with something other than a whole number of one or more. A blank Count passes, and is read as one tree."
-  },
   "FILENAME_TOO_LONG": {
     "group": "File name",
     "checks": "The name of the uploaded file is longer than the service accepts. Nothing inside the file is looked at."
@@ -251,10 +193,6 @@
     "checks": "Vertical area habitat length falling outside the boundary. A vertical habitat, such as a green wall, is drawn as a line along the face it covers, so it is judged on the same terms as hedgerows.",
     "tolerance": "OUTSIDE_BOUNDARY_TOLERANCE_M",
     "toleranceIs": "Tolerance"
-  },
-  "HABITAT_REF_IN_USE": {
-    "group": "Edits made on screen",
-    "checks": "The new reference is already used by another baseline habitat in the same layer, with hedgerows and watercourses counting as one layer. The reference is what ties each post-intervention habitat to its baseline habitat, so allowing it would merge two habitats' records. An uploaded file may still repeat a reference."
   },
   "ENHANCEMENT_NOT_VALID": {
     "group": "Edits made on screen",
@@ -279,10 +217,6 @@
   "NO_DERIVED_BASELINE_HABITATS": {
     "group": "Habitat data",
     "checks": "The file yields no baseline area habitats at all. Saving it would replace the site's stored baseline, including any edits made on screen, with an empty one. A file whose Area Habitats Baseline table is empty is refused before this, as a file with no area habitats."
-  },
-  "BASELINE_TYPE_MISSING": {
-    "group": "Habitat data",
-    "checks": "A post-intervention habitat recorded as Retained or Enhanced does not say what habitat it was at baseline. That habitat has to appear in the baseline, and leaving it out would understate the baseline and overstate the gain."
   },
   "TEMPLATE_VERSION_MISSING": {
     "group": "Template version",
@@ -403,5 +337,9 @@
   "STAGED_TREE_RECORDED_TWICE": {
     "group": "Links to the baseline",
     "checks": "A baseline tree is both lost and created again as an existing tree, and also kept or created again a second time: the one tree would be scored twice. Newly planted trees are not counted."
+  },
+  "INTERVENTION_TYPE_INVALID": {
+    "group": "Habitat data",
+    "checks": "A post-intervention habitat, hedgerow, watercourse, tree or vertical area habitat has no intervention type, or has one other than Retained, Created or Enhanced. The file is refused with one error that names every such feature, by its layer and Habitat Ref."
   }
 }
