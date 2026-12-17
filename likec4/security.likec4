@@ -1,27 +1,70 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Security — AWS security & routing
+// Security — AWS security & routing, identity and sessions
 //
-// Single security-focused view: Shield DDoS protection, WAF/ALB routing,
-// Secrets Manager and the private outbound subnet. There is no LPA-specific
+// `securityFlow`: Shield DDoS protection, WAF/ALB routing, Secrets Manager,
+// the front-end's Redis session cache and the private outbound subnet (which
+// also carries the OIDC calls to Defra Customer ID). There is no LPA-specific
 // security variant — the routing is identical, so one diagram covers it.
 //
-// All elements are defined in shared.likec4; this view only includes a subset.
-// The `views 'Security'` prefix nests it below under a "Security" folder.
+// `authSessionFlow`: a dynamic (sequence) view of sign-in, the Redis-backed
+// session, silent token refresh, and the back-end's independent id_token
+// verification against the Defra Customer ID JWKS.
+//
+// All elements are defined in shared.likec4; these views only include subsets.
+// The `views 'Security'` prefix nests them below under a "Security" folder.
 // ─────────────────────────────────────────────────────────────────────────
 
 views 'Security' {
 
   view securityFlow {
     title "AWS Security & Routing"
-    description "AWS security mechanisms: Shield DDoS protection, WAF/ALB routing to the completer front-end, Secrets Manager, and the private outbound subnet for external API calls."
+    description "AWS security mechanisms: Shield DDoS protection, WAF/ALB routing to the completer front-end, Secrets Manager, the front-end's Redis session cache (tokens held server-side, never in the browser), and the private outbound subnet for external API calls and the OIDC calls to Defra Customer ID (front-end sign-in and token refresh; back-end discovery and JWKS fetch)."
 
-    include defraCustomerId
+    include bngCompleter
     include awsEuWest2.publicEgress.awsShield
     include awsEuWest2.publicAlbWaf
     include awsEuWest2.publicBoundaryCDP.publicApp
+    include awsEuWest2.publicBoundaryCDP.sessionRedis
     include awsEuWest2.secretsManager
     include awsEuWest2.privateBoundaryCDP.backendApi
     include awsEuWest2.privateOutboundSubnet
     include thirdPartyApis
+    include defraCustomerId
+
+    // Show the OIDC traffic as it really flows — through the outbound proxy
+    exclude awsEuWest2.publicBoundaryCDP.publicApp -> defraCustomerId
+    exclude awsEuWest2.privateBoundaryCDP.backendApi -> defraCustomerId
+  }
+
+  dynamic view authSessionFlow {
+    title "Defra Customer ID – Sign-in, Sessions & Token Verification"
+    description "How a completer signs in and stays signed in. The front-end runs the OIDC authorisation code flow (PKCE, state, nonce) against Defra Customer ID and keeps the tokens in a server-side session in Redis — the browser holds only an encrypted session-id cookie. Each back-end call carries the id_token as a Bearer credential, and the back-end verifies it independently against the Defra Customer ID JWKS (never trusting the front-end's parsed claims). When the token expires inside the sliding session, the front-end refreshes it silently. Locally, Defra Customer ID is the CDP Defra ID stub and Redis is replaced by an in-memory cache."
+
+    // Open as a sequence diagram (the diagram variant is still a toggle away)
+    variant sequence
+
+    // Sign-in
+    bngCompleter -> awsEuWest2.publicBoundaryCDP.publicApp "Opens the service (unauthenticated)"
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Stores PKCE verifier, state & nonce"
+    awsEuWest2.publicBoundaryCDP.publicApp -> bngCompleter "Redirects to Defra Customer ID authorise URL"
+    bngCompleter -> defraCustomerId "Signs in with Defra account"
+    defraCustomerId -> awsEuWest2.publicBoundaryCDP.publicApp "Redirects back with authorisation code"
+    awsEuWest2.publicBoundaryCDP.publicApp -> defraCustomerId "Exchanges code for tokens (via proxy)"
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves session: id/access/refresh tokens, user, roles"
+
+    // Back-end verification
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.privateBoundaryCDP.backendApi "POST /auth/session, then API calls with Bearer id_token"
+    awsEuWest2.privateBoundaryCDP.backendApi -> defraCustomerId "Fetches discovery doc & JWKS (cached, via proxy)"
+    awsEuWest2.privateBoundaryCDP.backendApi -> awsEuWest2.privateBoundaryCDP.postgresDb "Persists user, relationships & roles"
+
+    // Later requests
+    bngCompleter -> awsEuWest2.publicBoundaryCDP.publicApp "Later request with session cookie"
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Loads session; slides idle timeout"
+    awsEuWest2.publicBoundaryCDP.publicApp -> defraCustomerId "Token expired: silent refresh grant"
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves refreshed tokens"
+
+    // Sign-out
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Sign-out: clears session"
+    awsEuWest2.publicBoundaryCDP.publicApp -> bngCompleter "Redirects to Defra Customer ID end-session URL"
   }
 }
