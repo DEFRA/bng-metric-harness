@@ -16,29 +16,33 @@ views 'Later' {
   // (the MVP complete flow is the `index` landing view; this is the roadmap superset)
   view indexLater {
     title "Complete Flow (with LPA)"
-    description "Complete view showing all components and their connections, including the LPA assessment front-end and LPA identity"
+    description "Complete view showing all components and their connections, including the LPA assessment front-end and LPA identity, the completer front-end's Redis session cache, the filled-in Statutory Biodiversity Metric Excel output, and back-end id_token verification against the Defra Customer ID JWKS"
 
     include defraCustomerId
     include defraCustomerIdLpa
     include awsEuWest2.publicBoundaryCDP.publicApp
+    include awsEuWest2.publicBoundaryCDP.sessionRedis
     include awsEuWest2.publicBoundaryCDP.lpaApp
     include awsEuWest2.privateBoundaryCDP.backendApi
     include awsEuWest2.privateBoundaryCDP.virusScanService
     include awsEuWest2.privateBoundaryCDP.fileStorageS3
     include awsEuWest2.privateBoundaryCDP.postgresDb
     include externalApiCalls
+    include metricWorkbook
   }
 
   // Full system overview — includes the LPA officer reviewing submissions
   view systemOverview {
     title "System Overview (with LPA)"
-    description "High-level system context showing actors (including the LPA officer), BNG Service, data stores, and the GIO Data Platform (Power BI) integration"
+    description "High-level system context showing actors (including the LPA officer), Defra Customer ID sign-in, BNG Service, data stores (including the front-end's Redis session cache), and the GIO Data Platform (Power BI) integration"
 
     autoLayout LeftRight
 
     include landDeveloper
     include lpaOfficer
+    include defraCustomerId
     include awsEuWest2.bngService
+    include awsEuWest2.publicBoundaryCDP.sessionRedis
     include awsEuWest2.privateBoundaryCDP.postgresDb
     include awsEuWest2.privateBoundaryCDP.fileStorageS3
     include azureUkSouth.azureDataPlatform.dynamicsPlatform

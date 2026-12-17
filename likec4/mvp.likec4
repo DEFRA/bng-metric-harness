@@ -17,27 +17,30 @@ views 'MVP' {
   // complete flow: completer front-end + core API, no LPA app / identity
   view index {
     title "Complete Flow (no LPA)"
-    description "MVP complete flow (the default landing view): the BNG completer front-end and core API without the LPA assessment front-end or LPA identity. Shows completer authentication, backend processing, virus scanning, file storage, the database, external API calls, and the output BNG PDF document (external to CDP) for planning portal submission."
+    description "MVP complete flow (the default landing view): the BNG completer front-end and core API without the LPA assessment front-end or LPA identity. Shows completer sign-in against Defra Customer ID (OIDC) with the front-end's Redis session cache, back-end id_token verification against the Defra Customer ID JWKS, backend processing, virus scanning, file storage, the database, external API calls, and the output: the filled-in Statutory Biodiversity Metric Excel workbook (external to CDP) for planning submission."
 
     include defraCustomerId
     include awsEuWest2.publicBoundaryCDP.publicApp
+    include awsEuWest2.publicBoundaryCDP.sessionRedis
     include awsEuWest2.privateBoundaryCDP.backendApi
     include awsEuWest2.privateBoundaryCDP.virusScanService
     include awsEuWest2.privateBoundaryCDP.fileStorageS3
     include awsEuWest2.privateBoundaryCDP.postgresDb
     include externalApiCalls
-    include bngPdfDocument
+    include metricWorkbook
   }
 
   // MVP twin of `systemOverview` — no LPA officer, no GIO Data Platform
   view systemOverviewMvp {
     title "System Overview (no LPA)"
-    description "MVP system context: the land developer / ecologist submits BNG metric data to the BNG Service, and data is stored. No LPA officer review and no GIO Data Platform (Power BI) integration in the MVP."
+    description "MVP system context: the land developer / ecologist signs in with Defra Customer ID and submits BNG metric data to the BNG Service, and data is stored. User sessions live in the front-end's Redis cache. No LPA officer review and no GIO Data Platform (Power BI) integration in the MVP."
 
     autoLayout LeftRight
 
     include landDeveloper
+    include defraCustomerId
     include awsEuWest2.bngService
+    include awsEuWest2.publicBoundaryCDP.sessionRedis
     include awsEuWest2.privateBoundaryCDP.postgresDb
     include awsEuWest2.privateBoundaryCDP.fileStorageS3
   }

@@ -100,7 +100,7 @@ views 'General' {
   // GIS Data Serving Architecture
   view gisDataServingArchitecture {
     title "GIS Data Serving Architecture"
-    description "Read/write data architecture for GIS geometry: stored in British National Grid in PostGIS, referenced from the BNG project JSONB document, served as WGS84 to MapLibre via the GIS Data API endpoint of the BNG Service Core API. PostGIS performs the ST_Transform; HTTP and Redis caches minimise repeat conversions."
+    description "Read/write data architecture for GIS geometry: stored in British National Grid in PostGIS, referenced from the BNG project JSONB document, served as WGS84 to MapLibre via the GIS Data API endpoint of the BNG Service Core API. PostGIS performs the ST_Transform; HTTP caching (Cache-Control / ETag) minimises repeat conversions."
 
     autoLayout LeftRight
 
@@ -108,7 +108,6 @@ views 'General' {
     include httpCache
     include awsEuWest2.privateBoundaryCDP.backendApi
     include awsEuWest2.privateBoundaryCDP.backendApi.gisDataApi
-    include awsEuWest2.privateBoundaryCDP.redisCache
     include awsEuWest2.privateBoundaryCDP.postgresDb
     include awsEuWest2.privateBoundaryCDP.bngJsonDocument
   }

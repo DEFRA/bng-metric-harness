@@ -82,17 +82,22 @@ model {
 
   // External Boundary - Actors and Identity
   system defraCustomerId "Defra Customer ID" {
-    description "Handles external users login and authentication"
+    description "Defra's OIDC identity provider (Azure AD B2C) for external users. The front-end runs the sign-in (authorisation code + PKCE), silent token refresh and sign-out against it; the back-end fetches its discovery document and JWKS to verify the id_token the front-end forwards. Locally replaced by the CDP Defra ID stub."
+    technology "OIDC / Azure AD B2C"
     style {
-      shape person
+      shape rectangle
       color indigo
     }
   }
 
+  // The LPA identity flow is not designed yet (Later roadmap). It follows the
+  // completer model above: the LPA app calls the provider, and the officer's
+  // browser is the inbound source to Shield.
   system defraCustomerIdLpa "Defra Customer ID (LPA)" {
-    description "Trusted Third-Party flow for LPA authentication"
+    description "Trusted Third-Party flow for LPA authentication. Not designed yet: shown on the same model as the completer's Defra Customer ID."
+    technology "OIDC"
     style {
-      shape person
+      shape rectangle
       color indigo
     }
   }
@@ -155,6 +160,12 @@ model {
         style {
           color green
         }
+      }
+
+      cache sessionRedis "Session Cache - Redis" {
+        description "CDP-provisioned Redis (ElastiCache) holding the front-end's server-side user sessions (hapi yar via catbox-redis): the OIDC tokens, user, roles and journey state. yar keeps the default 1 KB maxCookieSize, so a session under 1 KB (e.g. only the PKCE verifier, state and nonce before sign-in) stays in the encrypted cookie in the browser; every signed-in session is larger and lives in Redis, with only an encrypted session-id cookie in the browser. Sliding idle timeout (SESSION_TTL_SECONDS). Used by the front-end only; the back-end has no Redis."
+        technology "Redis / AWS ElastiCache"
+        icon https://icons.terrastruct.com/dev%2Fredis.svg
       }
     }
 
@@ -264,12 +275,22 @@ model {
 
   // Relationships
 
-  // External to Public CDP
-  defraCustomerId -> awsEuWest2.publicBoundaryCDP.publicApp "Authenticates users"
-  defraCustomerIdLpa -> awsEuWest2.publicBoundaryCDP.lpaApp "Authenticates LPA users"
+  // Identity — Defra Customer ID (OIDC)
+  awsEuWest2.publicBoundaryCDP.publicApp -> defraCustomerId "Sign-in (auth code + PKCE), token refresh & sign-out" {
+    technology "OIDC / HTTPS"
+  }
+  awsEuWest2.privateBoundaryCDP.backendApi -> defraCustomerId "Fetches discovery doc & JWKS to verify id_token" {
+    technology "OIDC / HTTPS"
+  }
+  awsEuWest2.publicBoundaryCDP.lpaApp -> defraCustomerIdLpa "Authenticates LPA users (OIDC)"
+
+  // Front-end session store (front-end only)
+  awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Reads & writes user sessions (tokens, journey state)" {
+    technology "catbox-redis"
+  }
 
   // Public to Private CDP
-  awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.privateBoundaryCDP.backendApi "Internal API calls"
+  awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.privateBoundaryCDP.backendApi "Internal API calls (Bearer id_token)"
   awsEuWest2.publicBoundaryCDP.lpaApp -> awsEuWest2.privateBoundaryCDP.backendApi "Internal API calls"
 
   // Within Private CDP
@@ -280,15 +301,16 @@ model {
   // Backend to External API Calls
   awsEuWest2.privateBoundaryCDP.backendApi -> externalApiCalls "External API calls"
 
-  // Front-end outputs the BNG PDF (external to CDP) for planning portal submission
-  awsEuWest2.publicBoundaryCDP.publicApp -> bngPdfDocument "Outputs BNG PDF for planning portal submission"
+  // Output: the filled-in Statutory Biodiversity Metric (external to CDP) for planning submission
+  awsEuWest2.privateBoundaryCDP.backendApi -> metricWorkbook "Fills a copy of the Statutory Metric template"
+  awsEuWest2.publicBoundaryCDP.publicApp -> metricWorkbook "Serves metric download (.xlsm / .xlsx) for planning submission"
 
   // AWS to Azure cross-cloud data ingestion
   awsEuWest2.privateBoundaryCDP.bngProjectDataS3 -> azureUkSouth.azureDataPlatform.dynamicsPlatform "GIO reads audit events for data lake ingestion"
 
   // Security routing - Ingress
-  defraCustomerId -> awsEuWest2.publicEgress.awsShield "Inbound traffic"
-  defraCustomerIdLpa -> awsEuWest2.publicEgress.awsShield "Inbound traffic"
+  bngCompleter -> awsEuWest2.publicEgress.awsShield "Inbound traffic (browser)"
+  lpaOfficer -> awsEuWest2.publicEgress.awsShield "Inbound traffic (browser)"
   awsEuWest2.publicEgress.awsShield -> awsEuWest2.publicAlbWaf "DDoS-filtered traffic"
   awsEuWest2.publicAlbWaf -> awsEuWest2.publicBoundaryCDP.publicApp "Routes to BNG app"
   awsEuWest2.publicAlbWaf -> awsEuWest2.publicBoundaryCDP.lpaApp "Routes to LPA app"
@@ -301,6 +323,8 @@ model {
   // Security - Private Egress
   awsEuWest2.privateBoundaryCDP.backendApi -> awsEuWest2.privateOutboundSubnet "Outbound API calls"
   awsEuWest2.privateOutboundSubnet -> thirdPartyApis "External API calls"
+  awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.privateOutboundSubnet "Outbound OIDC calls (via proxy)"
+  awsEuWest2.privateOutboundSubnet -> defraCustomerId "OIDC discovery, token & JWKS requests"
 
   // ═══════════════════════════════════════════════════════════════════════
   // Actors, user-journey phases, audit stream, data linkage, CI/CD, infra changes, monitoring
@@ -326,9 +350,9 @@ model {
   }
 
   // Output artifact — external to the CDP boundaries
-  system bngPdfDocument "BNG PDF Document" {
-    description "BNG metric PDF report generated by the completion front-end for the applicant to submit to the Planning Portal. External to the CDP boundaries."
-    technology "PDF"
+  system metricWorkbook "Statutory Biodiversity Metric (Excel)" {
+    description "The project as a filled-in copy of Defra's Statutory Biodiversity Metric (release 1.1.1), macro-enabled .xlsm or macro-free .xlsx. The back-end writes only the input cells of an unchanged template, so Excel recalculates the metric's own results when opened. The applicant downloads it from the completion front-end and submits it with the planning application. External to the CDP boundaries."
+    technology "Excel (.xlsm / .xlsx)"
     style {
       shape rectangle
       color amber
@@ -362,6 +386,9 @@ model {
   // ── System Overview relationships ──
 
   landDeveloper -> awsEuWest2.bngService "Submits BNG metric data"
+  landDeveloper -> defraCustomerId "Signs in with Defra account"
+  awsEuWest2.bngService -> defraCustomerId "Sign-in, token refresh & JWKS verification (OIDC)"
+  awsEuWest2.bngService -> awsEuWest2.publicBoundaryCDP.sessionRedis "User sessions (front-end)"
   lpaOfficer -> awsEuWest2.bngService "Reviews BNG submissions"
   awsEuWest2.bngService -> awsEuWest2.privateBoundaryCDP.postgresDb "Application data (JSONB) & GIS data"
   awsEuWest2.bngService -> awsEuWest2.privateBoundaryCDP.fileStorageS3 "File uploads"
@@ -454,8 +481,8 @@ model {
       }
     }
 
-    service stepOutputPdf "Output PDF Report" {
-      description "Generate a PDF report containing the BNG metric results"
+    service stepDownloadMetric "Download Statutory Metric" {
+      description "Download the project as a filled-in Statutory Biodiversity Metric workbook (.xlsm or .xlsx)"
       style {
         color green
       }
@@ -471,8 +498,8 @@ model {
   phaseBaseline.stepBaselineHabitats -> phasePostIntervention.stepPostInterventionGis
   phasePostIntervention.stepPostInterventionGis -> phasePostIntervention.stepPostInterventionHabitats
   phasePostIntervention.stepPostInterventionHabitats -> phaseReview.stepReviewReport
-  phaseReview.stepReviewReport -> phaseReview.stepOutputPdf
-  phaseReview.stepOutputPdf -> planningPortal "Upload BNG PDF to Planning Portal"
+  phaseReview.stepReviewReport -> phaseReview.stepDownloadMetric
+  phaseReview.stepDownloadMetric -> planningPortal "Submit the metric workbook with the planning application"
 
   // GOV.UK Notify for LPA notifications
   service govukNotifyRequest "GOV.UK Notify" {
@@ -975,14 +1002,6 @@ model {
     }
   }
 
-  extend awsEuWest2.privateBoundaryCDP {
-    cache redisCache "Redis GIS Cache" {
-      description "Server-side cache of WGS84 geometry, keyed by BNG project reference and layer. Avoids re-running ST_Transform in PostGIS across requests and users."
-      technology "Redis"
-      icon https://icons.terrastruct.com/dev%2Fredis.svg
-    }
-  }
-
   // ── Write path: validated geometry stored in BNG CRS ──
 
   awsEuWest2.privateBoundaryCDP.backendApi -> awsEuWest2.privateBoundaryCDP.postgresDb "Stores validated geometry layers (British National Grid / EPSG:27700)"
@@ -993,8 +1012,6 @@ model {
   mapLibreViewer -> httpCache "Requests GIS by BNG project ref"
   httpCache      -> awsEuWest2.privateBoundaryCDP.backendApi.gisDataApi "Cache miss: forward request"
 
-  awsEuWest2.privateBoundaryCDP.backendApi.gisDataApi -> awsEuWest2.privateBoundaryCDP.redisCache             "Lookup cached WGS84 geometry"
   awsEuWest2.privateBoundaryCDP.backendApi.gisDataApi -> awsEuWest2.privateBoundaryCDP.bngJsonDocument        "Resolve project ref to geometry references"
   awsEuWest2.privateBoundaryCDP.backendApi.gisDataApi -> awsEuWest2.privateBoundaryCDP.postgresDb             "Fetch geometry rows + ST_Transform to WGS84 (EPSG:4326)"
-  awsEuWest2.privateBoundaryCDP.backendApi.gisDataApi -> awsEuWest2.privateBoundaryCDP.redisCache             "Populate cache on miss"
 }
