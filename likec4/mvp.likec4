@@ -17,7 +17,7 @@ views 'MVP' {
   // complete flow: completer front-end + core API, no LPA app / identity
   view index {
     title "Complete Flow (no LPA)"
-    description "MVP complete flow (the default landing view): the BNG completer front-end and core API without the LPA assessment front-end or LPA identity. Shows completer sign-in against Defra Customer ID (OIDC) with the front-end's Redis session cache, back-end id_token verification against the Defra Customer ID JWKS, backend processing, virus scanning, file storage, the database, external API calls, and the output BNG PDF document (external to CDP) for planning portal submission."
+    description "MVP complete flow (the default landing view): the BNG completer front-end and core API without the LPA assessment front-end or LPA identity. Shows completer sign-in against Defra Customer ID (OIDC) with the front-end's Redis session cache, back-end id_token verification against the Defra Customer ID JWKS, backend processing, virus scanning, file storage, the database, external API calls, and the output: the filled-in Statutory Biodiversity Metric Excel workbook (external to CDP) for planning submission."
 
     include defraCustomerId
     include awsEuWest2.publicBoundaryCDP.publicApp
@@ -27,7 +27,7 @@ views 'MVP' {
     include awsEuWest2.privateBoundaryCDP.fileStorageS3
     include awsEuWest2.privateBoundaryCDP.postgresDb
     include externalApiCalls
-    include bngPdfDocument
+    include metricWorkbook
   }
 
   // MVP twin of `systemOverview` — no LPA officer, no GIO Data Platform

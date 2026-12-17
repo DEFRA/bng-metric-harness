@@ -16,7 +16,7 @@ views 'Later' {
   // (the MVP complete flow is the `index` landing view; this is the roadmap superset)
   view indexLater {
     title "Complete Flow (with LPA)"
-    description "Complete view showing all components and their connections, including the LPA assessment front-end and LPA identity, the completer front-end's Redis session cache, and back-end id_token verification against the Defra Customer ID JWKS"
+    description "Complete view showing all components and their connections, including the LPA assessment front-end and LPA identity, the completer front-end's Redis session cache, the filled-in Statutory Biodiversity Metric Excel output, and back-end id_token verification against the Defra Customer ID JWKS"
 
     include defraCustomerId
     include defraCustomerIdLpa
@@ -28,6 +28,7 @@ views 'Later' {
     include awsEuWest2.privateBoundaryCDP.fileStorageS3
     include awsEuWest2.privateBoundaryCDP.postgresDb
     include externalApiCalls
+    include metricWorkbook
   }
 
   // Full system overview — includes the LPA officer reviewing submissions
