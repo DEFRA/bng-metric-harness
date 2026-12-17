@@ -51,7 +51,7 @@ views 'Security' {
     defraCustomerId -> bngCompleter "Redirects back with authorisation code"
     bngCompleter -> awsEuWest2.publicBoundaryCDP.publicApp "Calls the callback URL with the code"
     awsEuWest2.publicBoundaryCDP.publicApp -> defraCustomerId "Exchanges code for tokens (via proxy)"
-    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves session (now over 1 KB): id/access/refresh tokens, user, roles"
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves session (now over 1 KB): id & refresh tokens, user claims incl. roles"
 
     // Back-end verification
     awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.privateBoundaryCDP.backendApi "POST /auth/session, then API calls with Bearer id_token"
@@ -65,7 +65,9 @@ views 'Security' {
     awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves refreshed tokens"
 
     // Sign-out
-    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Sign-out: clears session"
+    bngCompleter -> awsEuWest2.publicBoundaryCDP.publicApp "Signs out (/auth/logout)"
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Clears session"
     awsEuWest2.publicBoundaryCDP.publicApp -> bngCompleter "Redirects to Defra Customer ID end-session URL"
+    bngCompleter -> defraCustomerId "Follows end-session redirect"
   }
 }
