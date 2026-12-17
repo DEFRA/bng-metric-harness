@@ -163,7 +163,7 @@ model {
       }
 
       cache sessionRedis "Session Cache - Redis" {
-        description "CDP-provisioned Redis (ElastiCache) holding the front-end's server-side user sessions (hapi yar via catbox-redis): the OIDC tokens, PKCE/state for sign-in in progress, and journey state. The browser holds only an encrypted session-id cookie. Sliding idle timeout (SESSION_TTL_SECONDS). Used by the front-end only; the back-end has no Redis."
+        description "CDP-provisioned Redis (ElastiCache) holding the front-end's server-side user sessions (hapi yar via catbox-redis): the OIDC tokens, user, roles and journey state. yar keeps the default 1 KB maxCookieSize, so a session under 1 KB (e.g. only the PKCE verifier, state and nonce before sign-in) stays in the encrypted cookie in the browser; every signed-in session is larger and lives in Redis, with only an encrypted session-id cookie in the browser. Sliding idle timeout (SESSION_TTL_SECONDS). Used by the front-end only; the back-end has no Redis."
         technology "Redis / AWS ElastiCache"
         icon https://icons.terrastruct.com/dev%2Fredis.svg
       }

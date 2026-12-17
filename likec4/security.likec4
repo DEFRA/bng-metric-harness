@@ -18,7 +18,7 @@ views 'Security' {
 
   view securityFlow {
     title "AWS Security & Routing"
-    description "AWS security mechanisms: Shield DDoS protection, WAF/ALB routing to the completer front-end, Secrets Manager, the front-end's Redis session cache (tokens held server-side, never in the browser), and the private outbound subnet for external API calls and the OIDC calls to Defra Customer ID (front-end sign-in and token refresh; back-end discovery and JWKS fetch)."
+    description "AWS security mechanisms: Shield DDoS protection, WAF/ALB routing to the completer front-end, Secrets Manager, the front-end's Redis session cache (a signed-in session holds the tokens and is over yar's 1 KB cookie limit, so it is stored server-side; the browser then holds only the encrypted session-id cookie), and the private outbound subnet for external API calls and the OIDC calls to Defra Customer ID (front-end sign-in and token refresh; back-end discovery and JWKS fetch)."
 
     include bngCompleter
     include awsEuWest2.publicEgress.awsShield
@@ -38,20 +38,20 @@ views 'Security' {
 
   dynamic view authSessionFlow {
     title "Defra Customer ID – Sign-in, Sessions & Token Verification"
-    description "How a completer signs in and stays signed in. The front-end runs the OIDC authorisation code flow (PKCE, state, nonce) against Defra Customer ID and keeps the tokens in a server-side session in Redis — the browser holds only an encrypted session-id cookie. Each back-end call carries the id_token as a Bearer credential, and the back-end verifies it independently against the Defra Customer ID JWKS (never trusting the front-end's parsed claims). When the token expires inside the sliding session, the front-end refreshes it silently. Locally, Defra Customer ID is the CDP Defra ID stub and Redis is replaced by an in-memory cache."
+    description "How a completer signs in and stays signed in. The front-end runs the OIDC authorisation code flow (PKCE, state, nonce) against Defra Customer ID The session uses hapi yar with its default 1 KB cookie limit: before sign-in, the small PKCE verifier, state and nonce stay in the encrypted yar cookie in the browser; once the tokens are added the session is over 1 KB, so yar stores it in Redis and the browser holds only an encrypted session-id cookie. Each back-end call carries the id_token as a Bearer credential, and the back-end verifies it independently against the Defra Customer ID JWKS (never trusting the front-end's parsed claims). When the token expires inside the sliding session, the front-end refreshes it silently. Locally, Defra Customer ID is the CDP Defra ID stub and Redis is replaced by an in-memory cache."
 
     // Open as a sequence diagram (the diagram variant is still a toggle away)
     variant sequence
 
     // Sign-in
     bngCompleter -> awsEuWest2.publicBoundaryCDP.publicApp "Opens the service (unauthenticated)"
-    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Stores PKCE verifier, state & nonce"
+    awsEuWest2.publicBoundaryCDP.publicApp -> bngCompleter "Sets encrypted yar cookie holding PKCE verifier, state & nonce (under 1 KB, so not in Redis)"
     awsEuWest2.publicBoundaryCDP.publicApp -> bngCompleter "Redirects to Defra Customer ID authorise URL"
     bngCompleter -> defraCustomerId "Signs in with Defra account"
     defraCustomerId -> bngCompleter "Redirects back with authorisation code"
     bngCompleter -> awsEuWest2.publicBoundaryCDP.publicApp "Calls the callback URL with the code"
     awsEuWest2.publicBoundaryCDP.publicApp -> defraCustomerId "Exchanges code for tokens (via proxy)"
-    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves session: id/access/refresh tokens, user, roles"
+    awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.publicBoundaryCDP.sessionRedis "Saves session (now over 1 KB): id/access/refresh tokens, user, roles"
 
     // Back-end verification
     awsEuWest2.publicBoundaryCDP.publicApp -> awsEuWest2.privateBoundaryCDP.backendApi "POST /auth/session, then API calls with Bearer id_token"
