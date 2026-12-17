@@ -39,6 +39,7 @@ import { createdAreaRecipes } from "./created-area-recipes.mjs";
 import { edgeCaseRecipes } from "./edge-case-recipes.mjs";
 import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
 import { malformedRecipes } from "./malformed-recipes.mjs";
+import { missingBandRecipes } from "./missing-band-recipes.mjs";
 import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
@@ -568,6 +569,7 @@ export const RECIPES = [
   }),
   ...treeRecipes({ derived, accepted: ACCEPTED }),
   ...edgeCaseRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
+  ...missingBandRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
   ...LINEAGE,
   ...INCOMPLETE,
   ...watercourseDistanceRecipes({

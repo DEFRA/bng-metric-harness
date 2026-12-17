@@ -224,6 +224,26 @@ const incompleteBaselineEdits = (bothStages) => [
 const RENAMED_LIST = `${RETAINED_WOODLAND} \`${LONG_REF}\` (${LONG_REF.length} characters), ${RETAINED_POND} \`${NON_ASCII_REF}\` (letters outside ASCII), ${RETAINED_MARGIN} padded with three spaces each side, and ${RETAINED_LAST_WOODLAND} a ${SHORT_TEXT_LIMIT}-character ref, the limit`;
 const INCOMPLETE_LIST = `${RETAINED_WOODLAND}'s ${BASELINE_CONDITION}, ${RETAINED_HEDGEROW}'s ${BASELINE_CONDITION} and ${RETAINED_DITCH}'s ${BASELINE_RIPARIAN} left blank`;
 
+/**
+ * Leave the default site with no baseline watercourses and one
+ * post-intervention one: its Created ditch, with no parent.
+ */
+function createdOnlyWatercourseEdits() {
+  return [
+    ...BASELINE_WATERCOURSES.map((ref) =>
+      deleteRows(WATERCOURSES_BASELINE, byRef(ref)),
+    ),
+    ...WATERCOURSES_DROPPED.map((ref) =>
+      deleteRows(WATERCOURSES_POST, byRef(ref)),
+    ),
+    setValues(
+      WATERCOURSES_POST,
+      UNLINKED_BASELINE_WATERCOURSE,
+      byRef(CREATED_DITCH),
+    ),
+  ];
+}
+
 /** Files the service accepts, every feature Complete. */
 function validRecipes({ derived, derivedFrom, accepted }) {
   return [
@@ -243,19 +263,7 @@ function validRecipes({ derived, derivedFrom, accepted }) {
     derived(
       "valid/watercourses-created-only.gpkg",
       `\`valid/default-site.gpkg\` with no baseline watercourses and one post-intervention one: ${CREATED_DITCH}, a ditch Created with no parent. Watercourse units are gained from a zero baseline`,
-      [
-        ...BASELINE_WATERCOURSES.map((ref) =>
-          deleteRows(WATERCOURSES_BASELINE, byRef(ref)),
-        ),
-        ...WATERCOURSES_DROPPED.map((ref) =>
-          deleteRows(WATERCOURSES_POST, byRef(ref)),
-        ),
-        setValues(
-          WATERCOURSES_POST,
-          UNLINKED_BASELINE_WATERCOURSE,
-          byRef(CREATED_DITCH),
-        ),
-      ],
+      createdOnlyWatercourseEdits(),
       accepted,
     ),
     derived(
@@ -314,6 +322,19 @@ function incompleteRecipes({ derived, derivedFrom }) {
         ),
       ],
       "saved as Incomplete: both watercourses",
+    ),
+    derived(
+      "incomplete/watercourses-created-only-incomplete.gpkg",
+      `\`valid/watercourses-created-only.gpkg\` with its one watercourse, the Created ditch ${CREATED_DITCH}, given no Proposed Encroachment into riparian zone: the Medium distinctiveness group's only watercourse is Incomplete, and the watercourses trading summary still lists the group, and Ditches in it (BMD-1263)`,
+      [
+        ...createdOnlyWatercourseEdits(),
+        setValues(
+          WATERCOURSES_POST,
+          { "Proposed Encroachment into riparian zone": null },
+          byRef(CREATED_DITCH),
+        ),
+      ],
+      "saved as Incomplete: the ditch, the site's only watercourse",
     ),
     derived(
       "incomplete/hedgerow-created-no-condition-or-timing.gpkg",
