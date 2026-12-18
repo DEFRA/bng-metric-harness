@@ -49,6 +49,10 @@ const FAIRLY_BY_TABLE = {
 };
 const PLAIN_CONDITION = { [FAIRLY_POOR]: "Poor", [FAIRLY_GOOD]: "Good" };
 
+// The small site's watercourse wholly enhanced onto a longer route, which
+// raises Check lengths (FLAG11) on its baseline watercourse.
+const CHECK_LENGTHS_WATERCOURSE = "R005";
+
 // The small site's tree planted with no parent: it cannot be Retained, so it
 // is left out.
 const PLANTED_TREE = "T005";
@@ -169,6 +173,17 @@ const EVERY_FLAG_EDITS = [
     },
     { [HABITAT_REF]: "T003" },
   ),
+  // R005, a ditch wholly enhanced onto a longer route, raises Check lengths
+  // (FLAG11) on its baseline watercourse. Made Fairly Poor in both stages,
+  // still enhanced to Fairly Good, it raises FLAG7 there too: the baseline
+  // watercourse with two flags.
+  ...[BASELINE, POST_INTERVENTION].map((stage) =>
+    setValues(
+      `${WATERCOURSES} ${stage}`,
+      { [BASELINE_CONDITION]: FAIRLY_POOR },
+      { [HABITAT_REF]: CHECK_LENGTHS_WATERCOURSE },
+    ),
+  ),
 ];
 
 const NO_FLAGS_FEATURES =
@@ -208,9 +223,9 @@ export function orangeFlagRecipes({
     derivedFrom(
       smallSite,
       "valid/every-orange-flag.gpkg",
-      `\`${smallSite}\` changed so that its Created and Enhanced post-intervention habitats raise every orange flag between them, each a case a habitat's details page shows: one flag (H001 FLAG10, H003 FLAG8, V001 FLAG2, T003 FLAG4, R005 and T002 FLAG7), two (T005 FLAG3 and FLAG9; HG001 and R002 FLAG5 and FLAG9; HG004, HG005b and R003 FLAG1 and FLAG6), three (V002 FLAG5, FLAG7 and FLAG9; V003 FLAG1, FLAG6 and FLAG7) and none (R004). H002, R006 and T004 stay Retained, with no flag, over a baseline habitat with FLAG7. H003's baseline habitat is made a Poor modified grassland in both stages, for its Enhanced habitat to change broad habitat. A watercourse footprint raises FLAG10 alone, so no habitat holds both FLAG9 and FLAG10`,
+      `\`${smallSite}\` changed so that its Created and Enhanced post-intervention habitats raise every orange flag between them, each a case a habitat's details page shows: one flag (H001 FLAG10, H003 FLAG8, V001 FLAG2, T003 FLAG4, R005 and T002 FLAG7), two (T005 FLAG3 and FLAG9; HG001 and R002 FLAG5 and FLAG9; HG004, HG005b and R003 FLAG1 and FLAG6), three (V002 FLAG5, FLAG7 and FLAG9; V003 FLAG1, FLAG6 and FLAG7) and none (R004). H002, R006 and T004 stay Retained, with no flag, over a baseline habitat with FLAG7. H003's baseline habitat is made a Poor modified grassland in both stages, for its Enhanced habitat to change broad habitat. A watercourse footprint raises FLAG10 alone, so no habitat holds both FLAG9 and FLAG10. FLAG11 (Check lengths) is raised on a baseline watercourse: ${CHECK_LENGTHS_WATERCOURSE}, wholly enhanced onto a longer route, is made a Fairly Poor ditch in both stages, so its baseline watercourse holds FLAG7 and FLAG11, and its Enhanced watercourse FLAG7 alone`,
       EVERY_FLAG_EDITS,
-      `${accepted}, each post-intervention habitat saved with the flags it names`,
+      `${accepted}, each post-intervention habitat saved with the flags it names, and baseline watercourse ${CHECK_LENGTHS_WATERCOURSE} with FLAG7 and FLAG11`,
     ),
     derivedFrom(
       smallSite,

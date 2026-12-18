@@ -102,7 +102,8 @@ folder, checks that too:
   stage, and `watercourse-footprint-baseline.gpkg` saves the flags its README
   row lists. `every-orange-flag.gpkg` saves exactly the flags its README row
   lists on each post-intervention habitat, FLAG1 to FLAG10 between them, and
-  none on a Retained one. A change to the flag rules that gave `no-flags.gpkg`
+  none on a Retained one. It also saves Check lengths (FLAG11) on baseline
+  watercourse R005 alone, beside FLAG7, and on no other feature. A change to the flag rules that gave `no-flags.gpkg`
   a flag, or moved one in `every-orange-flag.gpkg`, fails here, rather than
   leaving a file whose name or README row is wrong.
 - `irreplaceable-habitat-and-tree.test.mjs`: the file holding an irreplaceable

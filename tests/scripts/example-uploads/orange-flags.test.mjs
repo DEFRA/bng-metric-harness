@@ -27,7 +27,8 @@ const FOOTPRINT = "service-template/valid/watercourse-footprint-baseline.gpkg";
 const EVERY_FLAG = "service-template/valid/every-orange-flag.gpkg";
 // Every post-intervention feature of the every-flag file and the flags it
 // saves: each flag, FLAG1 to FLAG10, on a Created or Enhanced habitat, and
-// none on a Retained one.
+// none on a Retained one. FLAG11 is saved on a baseline watercourse instead
+// (EVERY_FLAG_BASELINE_WATERCOURSES).
 const EVERY_FLAG_POST_INTERVENTION = {
   "habitats H001": ["FLAG10"],
   "habitats H002": [],
@@ -51,6 +52,19 @@ const EVERY_FLAG_POST_INTERVENTION = {
   "verticalHabitats V002": ["FLAG5", "FLAG7", "FLAG9"],
   "verticalHabitats V003": ["FLAG1", "FLAG6", "FLAG7"],
 };
+// The every-flag file's baseline watercourses and the flags they save. R005,
+// a "Fairly" ditch wholly enhanced onto a longer route, holds Check lengths
+// (FLAG11) with FLAG7: the one flag saved against a baseline habitat for what
+// its post-intervention watercourses do (BMD-1244).
+const EVERY_FLAG_BASELINE_WATERCOURSES = {
+  R001: [],
+  R002: ["FLAG7"],
+  R003: [],
+  R004: [],
+  R005: ["FLAG7", "FLAG11"],
+  R006: ["FLAG7"],
+};
+const CHECK_LENGTHS = "FLAG11";
 // The Retained habitats whose baseline habitat has a flag, which their own
 // page must not show.
 const RETAINED_OVER_FLAGGED_BASELINE = [
@@ -148,6 +162,36 @@ describe.skipIf(!installed)("the orange flag example files", () => {
         H002: flagsOf(flags, "baseline habitats H002"),
         H003: flagsOf(flags, "baseline habitats H003"),
       }).toEqual({ H001: [], H002: ["FLAG7"], H003: ["FLAG10"] });
+    },
+    UPLOAD_TIMEOUT,
+  );
+
+  it(
+    `${EVERY_FLAG} raises Check lengths on baseline watercourse R005 only, with FLAG7`,
+    async () => {
+      const flags = flagsByFeature((await upload(EVERY_FLAG)).project);
+      const baselineWatercourses = flags.filter(([feature]) =>
+        feature.startsWith("baseline watercourses "),
+      );
+
+      expect(
+        Object.fromEntries(
+          baselineWatercourses.map(([feature, codes]) => [
+            feature.replace("baseline watercourses ", ""),
+            codes,
+          ]),
+        ),
+      ).toEqual(EVERY_FLAG_BASELINE_WATERCOURSES);
+      expect(baselineWatercourses).toHaveLength(
+        Object.keys(EVERY_FLAG_BASELINE_WATERCOURSES).length,
+      );
+      // Only the baseline watercourse: its Enhanced watercourse, and every
+      // other feature, holds no FLAG11, as in the Metric.
+      expect(
+        flags
+          .filter(([, codes]) => codes?.includes(CHECK_LENGTHS))
+          .map(([feature]) => feature),
+      ).toEqual(["baseline watercourses R005"]);
     },
     UPLOAD_TIMEOUT,
   );
