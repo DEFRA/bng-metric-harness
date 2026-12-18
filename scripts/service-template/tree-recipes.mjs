@@ -1,7 +1,7 @@
 /**
  * The recipes for the corpus's individual-tree fixtures: files derived from
  * `valid/default-site.gpkg` that show the service's tree rules (an Enhanced
- * tree, a tree kept twice, a tree recorded twice, a replanted tree,
+ * tree, Enhanced trees switched between urban and rural, a tree kept twice, a tree recorded twice, a replanted tree,
  * irreplaceable trees). Kept apart
  * from recipes.mjs, which lists them with the rest.
  */
@@ -22,6 +22,10 @@ const COMMENT = "Comment";
 const RETAINED_TREE = "T004";
 const RETAINED_GOOD_TREE = "T008";
 const ENHANCED_TREE = "T006";
+// An Enhanced tree that is urban at baseline: T001, Poor to Good. T006 is the
+// rural one.
+const ENHANCED_URBAN_TREE = "T001";
+const PROPOSED_SETTING = "Proposed Rural or Urban Tree";
 const FELLED_TREE = "T002";
 const PLANTED_TREE = "T005";
 // The second point of the tree kept twice (and of the one recorded twice),
@@ -44,6 +48,21 @@ const ENHANCED_NOT_BETTER_EDITS = [
     { [HABITAT_REF]: ENHANCED_TREE, [RETENTION]: "Enhanced" },
   ),
 ];
+// The Metric lets an Enhanced tree switch between Urban tree and Rural tree:
+// each is switched to the other setting, its Baseline columns left as its
+// baseline tree's.
+const SWITCHED_SETTING_EDITS = [
+  setValues(
+    TREES_POST,
+    { [PROPOSED_SETTING]: "Rural tree" },
+    { [HABITAT_REF]: ENHANCED_URBAN_TREE, [RETENTION]: "Enhanced" },
+  ),
+  setValues(
+    TREES_POST,
+    { [PROPOSED_SETTING]: "Urban tree" },
+    { [HABITAT_REF]: ENHANCED_TREE, [RETENTION]: "Enhanced" },
+  ),
+];
 const ENHANCED_FROM_GOOD_EDITS = [
   setValues(
     TREES_POST,
@@ -59,7 +78,7 @@ const REPLANTED_EDITS = [
       [HABITAT_REF]: REPLANTED_TREE,
       "Proposed Tree Size": "Small",
       "Proposed Tree Type": "Native",
-      "Proposed Rural or Urban Tree": "Rural tree",
+      [PROPOSED_SETTING]: "Rural tree",
       [PROPOSED_CONDITION]: "Moderate",
       "Proposed Strategic Significance": "Low",
       [ADVANCE_YEARS]: "0",
@@ -80,7 +99,7 @@ const REPLANTED_EDITS = [
 const NO_HABITAT_TYPE_EDITS = [
   setValues(
     TREES_POST,
-    { "Proposed Rural or Urban Tree": null },
+    { [PROPOSED_SETTING]: null },
     { [HABITAT_REF]: PLANTED_TREE },
   ),
 ];
@@ -244,6 +263,12 @@ export function treeRecipes({ derived, accepted }) {
       `\`valid/default-site.gpkg\` with ${ENHANCED_TREE}, a tree Enhanced from Moderate to Good, given a Proposed Condition of Moderate: an enhancement that does not improve its condition. The template's drop-down does not offer it, so it stands for a file edited outside QGIS`,
       ENHANCED_NOT_BETTER_EDITS,
       "accepted, the tree saved as Incomplete with its Proposed Condition cleared, as the Metric does not score the enhancement",
+    ),
+    derived(
+      "valid/tree-enhanced-switched-setting.gpkg",
+      `\`valid/default-site.gpkg\` with its Enhanced trees ${ENHANCED_URBAN_TREE} (urban, Poor to Good) and ${ENHANCED_TREE} (rural, Moderate to Good) each switched to the other setting, as the Metric allows: ${ENHANCED_URBAN_TREE} a Rural tree, ${ENHANCED_TREE} an Urban tree. Their Baseline columns stay their baseline trees'`,
+      SWITCHED_SETTING_EDITS,
+      `${accepted}: each tree is saved in its own setting at its baseline tree's size, and counts towards that setting's post-intervention trees`,
     ),
     derived(
       "attribute-problems/tree-enhanced-from-good.gpkg",

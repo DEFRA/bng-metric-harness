@@ -15438,6 +15438,173 @@
       }
     },
     {
+      "id": "trees-enhanced-switch-setting",
+      "purpose": "trees",
+      "title": "Individual trees — an Enhanced tree switched between urban and rural",
+      "description": "The Metric lets an enhanced tree switch between Urban tree and Rural tree (BMD-1243). T001, a Small urban tree, is enhanced from Poor to Moderate as a rural tree; T002, a Medium rural tree, is enhanced from Moderate to Good as an urban tree. Each keeps its baseline tree's size. An urban and a rural tree of one size and condition have the same units, so a service that kept either tree in its baseline setting would differ from the metric on the trading summary, whose urban and rural tree lines it would move that tree's gain between. The two trees differ in size and condition, so swapping their settings is seen too.",
+      "size": 1,
+      "subject": {
+        "layer": "Urban Trees",
+        "ref": "T001",
+        "note": "T001 switched from urban to rural, T002 from rural to urban, each Enhanced at its baseline size"
+      },
+      "files": {
+        "geoPackage": "trees/enhanced-switch-setting.gpkg",
+        "baselineStage": "trees/enhanced-switch-setting-baseline.gpkg",
+        "workbook": "trees/enhanced-switch-setting.xlsx"
+      },
+      "gain": null,
+      "checks": [
+        {
+          "check": "every value one the BNG Service template offers",
+          "expected": "no issues",
+          "actual": "no issues",
+          "passed": true
+        },
+        {
+          "check": "every post-intervention feature names its parent",
+          "expected": "no issues",
+          "actual": "no issues",
+          "passed": true
+        },
+        {
+          "check": "workbook opens in Excel without repair (lint)",
+          "expected": "no issues",
+          "actual": "no issues",
+          "passed": true
+        },
+        {
+          "check": "valid data (no metric errors or rejected inputs)",
+          "expected": "none",
+          "actual": "none",
+          "passed": true
+        }
+      ],
+      "workbookSource": "a7532b661b719bc4a085c31059c91e1019e1422d5d5db737c4076ee65501203d",
+      "inputRows": {
+        "habitatBaseline": 3,
+        "habitatCreation": 0,
+        "habitatEnhancement": 2,
+        "hedgerowBaseline": 0,
+        "hedgerowCreation": 0,
+        "hedgerowEnhancement": 0,
+        "watercourseBaseline": 0,
+        "watercourseCreation": 0,
+        "watercourseEnhancement": 0
+      },
+      "rejectedInputs": [],
+      "notes": [],
+      "metric": {
+        "headline": {
+          "baselineUnits": {
+            "area": 195.340357300394,
+            "hedgerow": 0,
+            "watercourse": 0
+          },
+          "postInterventionUnits": {
+            "area": 195.386502568354,
+            "hedgerow": 0,
+            "watercourse": 0
+          },
+          "netUnitChange": {
+            "area": 0.0461452679596732,
+            "hedgerow": 0,
+            "watercourse": 0
+          },
+          "netPercentChange": {
+            "area": 0.000236230078604294,
+            "hedgerow": 0,
+            "watercourse": 0
+          },
+          "netGainMessage": {
+            "area": "On-site net gain is less than target set ⚠",
+            "hedgerow": null,
+            "watercourse": null
+          },
+          "unitsRequired": {
+            "area": 214.874393030433,
+            "hedgerow": 0,
+            "watercourse": 0
+          },
+          "unitDeficit": {
+            "area": 19.4878904620797,
+            "hedgerow": 0,
+            "watercourse": 0
+          },
+          "target": 0.1,
+          "tradingRulesSatisfied": "Yes ✓",
+          "messages": [
+            "Input errors/rule breaks present in metric ▲"
+          ]
+        },
+        "trading": {
+          "area": [
+            {
+              "distinctiveness": "Very High",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "High",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "Medium",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "Low",
+              "satisfied": "Yes ✓"
+            }
+          ],
+          "hedgerow": [
+            {
+              "distinctiveness": "Very High",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "High",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "Medium",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "Low",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "Very Low",
+              "satisfied": "Yes ✓"
+            }
+          ],
+          "watercourse": [
+            {
+              "distinctiveness": "Very High",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "High",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "Medium",
+              "satisfied": "Yes ✓"
+            },
+            {
+              "distinctiveness": "Low",
+              "satisfied": "Yes ✓"
+            }
+          ]
+        },
+        "corrected": {
+          "areaCumulativeSurplus": 0.04614526795968
+        },
+        "sheetWarnings": [],
+        "rowWarnings": []
+      }
+    },
+    {
       "id": "data-complete",
       "purpose": "data-completeness",
       "title": "Complete post-intervention data",
