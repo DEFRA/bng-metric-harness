@@ -48,7 +48,7 @@
     "lib:unlink": "npm uninstall --no-save bng-library && npm install",
     "lib:status": "node -e \"const fs=require('node:fs');const p='node_modules/bng-library';try{const s=fs.lstatSync(p);console.log('bng-library: '+(s.isSymbolicLink()?('LINKED -> '+fs.realpathSync(p)):'installed from pin (not linked)'))}catch{console.log('bng-library: not installed')}\"",
     "likec4": "npx likec4 start likec4",
-    "likec4:export": "docker run --rm -v \"$PWD:/data\" -w /data likec4/likec4 export png -o ./arch-diagrams likec4",
+    "likec4:export": "docker run --rm -v \"$PWD:/data\" -w /data likec4/likec4 export png --sequence -o ./arch-diagrams likec4",
     "docs:aggregate": "node scripts/build-docs.mjs",
     "docs:likec4": "npx likec4 build --base ./ --use-hash-history -o site_src/docs/architecture/app likec4",
     "docs:build": "npm run docs:aggregate && npm run docs:likec4 && mkdocs build",
