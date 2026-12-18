@@ -182,6 +182,9 @@ describe.skipIf(!installed)("the orange flag example files", () => {
           ]),
         ),
       ).toEqual(EVERY_FLAG_BASELINE_WATERCOURSES);
+      expect(baselineWatercourses).toHaveLength(
+        Object.keys(EVERY_FLAG_BASELINE_WATERCOURSES).length,
+      );
       // Only the baseline watercourse: its Enhanced watercourse, and every
       // other feature, holds no FLAG11, as in the Metric.
       expect(

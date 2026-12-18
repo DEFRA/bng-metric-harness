@@ -225,7 +225,7 @@ export function orangeFlagRecipes({
       "valid/every-orange-flag.gpkg",
       `\`${smallSite}\` changed so that its Created and Enhanced post-intervention habitats raise every orange flag between them, each a case a habitat's details page shows: one flag (H001 FLAG10, H003 FLAG8, V001 FLAG2, T003 FLAG4, R005 and T002 FLAG7), two (T005 FLAG3 and FLAG9; HG001 and R002 FLAG5 and FLAG9; HG004, HG005b and R003 FLAG1 and FLAG6), three (V002 FLAG5, FLAG7 and FLAG9; V003 FLAG1, FLAG6 and FLAG7) and none (R004). H002, R006 and T004 stay Retained, with no flag, over a baseline habitat with FLAG7. H003's baseline habitat is made a Poor modified grassland in both stages, for its Enhanced habitat to change broad habitat. A watercourse footprint raises FLAG10 alone, so no habitat holds both FLAG9 and FLAG10. FLAG11 (Check lengths) is raised on a baseline watercourse: ${CHECK_LENGTHS_WATERCOURSE}, wholly enhanced onto a longer route, is made a Fairly Poor ditch in both stages, so its baseline watercourse holds FLAG7 and FLAG11, and its Enhanced watercourse FLAG7 alone`,
       EVERY_FLAG_EDITS,
-      `${accepted}, each post-intervention habitat saved with the flags it names`,
+      `${accepted}, each post-intervention habitat saved with the flags it names, and baseline watercourse ${CHECK_LENGTHS_WATERCOURSE} with FLAG7 and FLAG11`,
     ),
     derivedFrom(
       smallSite,
