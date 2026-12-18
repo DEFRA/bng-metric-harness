@@ -15438,20 +15438,20 @@
       }
     },
     {
-      "id": "trees-enhanced-switched-setting",
+      "id": "trees-enhanced-switch-setting",
       "purpose": "trees",
-      "title": "Individual trees — Enhanced, and switched between urban and rural",
-      "description": "The Metric lets an Enhanced tree switch between Urban tree and Rural tree, keeping its baseline size. T001, a Small urban tree in Poor condition, is enhanced to Good as a Rural tree; T002, a Medium rural tree in Moderate condition, is enhanced to Good as an Urban tree. Each is priced as an enhancement at its baseline tree's size, and an urban and a rural tree of one size and condition have the same units, so its units are the same as if it had kept its setting. What the switch moves is the trading summary: T001's gain belongs on the rural tree line and T002's on the urban one. The two gains differ, so a service that keeps each tree in its baseline setting, or refuses the switch, differs from the metric there.",
+      "title": "Individual trees — an Enhanced tree switched between urban and rural",
+      "description": "The Metric lets an enhanced tree switch between Urban tree and Rural tree (BMD-1243). T001, a Small urban tree, is enhanced from Poor to Moderate as a rural tree; T002, a Medium rural tree, is enhanced from Moderate to Good as an urban tree. Each keeps its baseline tree's size. An urban and a rural tree of one size and condition have the same units, so a service that kept either tree in its baseline setting would differ from the metric on the trading summary, whose urban and rural tree lines it would move that tree's gain between. The two trees differ in size and condition, so swapping their settings is seen too.",
       "size": 1,
       "subject": {
         "layer": "Urban Trees",
         "ref": "T001",
-        "note": "Urban at baseline, Enhanced as a Rural tree; T002 is Rural at baseline, Enhanced as an Urban tree"
+        "note": "T001 switched from urban to rural, T002 from rural to urban, each Enhanced at its baseline size"
       },
       "files": {
-        "geoPackage": "trees/enhanced-switched-setting.gpkg",
-        "baselineStage": "trees/enhanced-switched-setting-baseline.gpkg",
-        "workbook": "trees/enhanced-switched-setting.xlsx"
+        "geoPackage": "trees/enhanced-switch-setting.gpkg",
+        "baselineStage": "trees/enhanced-switch-setting-baseline.gpkg",
+        "workbook": "trees/enhanced-switch-setting.xlsx"
       },
       "gain": null,
       "checks": [
@@ -15480,7 +15480,7 @@
           "passed": true
         }
       ],
-      "workbookSource": "a1d28795b22fbfe64329ef047bc25e9eb0224dcb61e0ecfbee452132bac4e068",
+      "workbookSource": "a7532b661b719bc4a085c31059c91e1019e1422d5d5db737c4076ee65501203d",
       "inputRows": {
         "habitatBaseline": 3,
         "habitatCreation": 0,
@@ -15497,22 +15497,22 @@
       "metric": {
         "headline": {
           "baselineUnits": {
-            "area": 176.96524828583,
+            "area": 195.340357300394,
             "hedgerow": 0,
             "watercourse": 0
           },
           "postInterventionUnits": {
-            "area": 177.012608592683,
+            "area": 195.386502568354,
             "hedgerow": 0,
             "watercourse": 0
           },
           "netUnitChange": {
-            "area": 0.0473603068530224,
+            "area": 0.0461452679596732,
             "hedgerow": 0,
             "watercourse": 0
           },
           "netPercentChange": {
-            "area": 0.000267624899870311,
+            "area": 0.000236230078604294,
             "hedgerow": 0,
             "watercourse": 0
           },
@@ -15522,12 +15522,12 @@
             "watercourse": null
           },
           "unitsRequired": {
-            "area": 194.661773114413,
+            "area": 214.874393030433,
             "hedgerow": 0,
             "watercourse": 0
           },
           "unitDeficit": {
-            "area": 17.64916452173,
+            "area": 19.4878904620797,
             "hedgerow": 0,
             "watercourse": 0
           },
@@ -15598,15 +15598,9 @@
           ]
         },
         "corrected": {
-          "areaCumulativeSurplus": 0.04736030685304
+          "areaCumulativeSurplus": 0.04614526795968
         },
-        "sheetWarnings": [
-          {
-            "sheet": "habitatEnhancement",
-            "cell": "AD2",
-            "message": "Note; Habitat selected has a time to target condition greater than 30 years. Non standard agreement may be required ⚠"
-          }
-        ],
+        "sheetWarnings": [],
         "rowWarnings": []
       }
     },
