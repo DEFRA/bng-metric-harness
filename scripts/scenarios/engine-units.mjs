@@ -14,6 +14,7 @@
  * rather than removing area from the tessellated site).
  */
 
+import { withParentBaseline } from "#bng-lib";
 import { openGeoPackageReadonly } from "#gpkg-io";
 
 // The +10% biodiversity net gain threshold, as a percentage.
@@ -139,20 +140,20 @@ const rowTiming = (row) => [row[ADVANCE], row[DELAY]];
 /**
  * The area habitats to price, each with its size in hectares (the template's
  * Area) and its timing. The baseline and post-intervention rows are apart,
- * each post-intervention row carrying its parent's baseline values.
+ * each post-intervention row carrying its parent's baseline values: a
+ * template version 1.0 row holds a copy, and a 1.1 row reads them from its
+ * parent (withParentBaseline).
  */
 function readHabitats(file) {
   const db = openGeoPackageReadonly(file);
   try {
+    const baseline = db.prepare(`SELECT * FROM "${AREA_BASELINE}"`).all();
     return {
-      baseline: db
-        .prepare(`SELECT * FROM "${AREA_BASELINE}"`)
-        .all()
-        .map((row) => ({ ...row, sizeHa: row.Area })),
-      postIntervention: db
-        .prepare(`SELECT * FROM "${AREA_POST}"`)
-        .all()
-        .map((row) => ({
+      baseline: baseline.map((row) => ({ ...row, sizeHa: row.Area })),
+      postIntervention: withParentBaseline(
+        baseline,
+        db.prepare(`SELECT * FROM "${AREA_POST}"`).all(),
+      ).map((row) => ({
           ...row,
           sizeHa: row.Area,
           timing: rowTiming(row),

@@ -8,11 +8,11 @@ import { parseIrreplaceableLayers } from "../../../scripts/gen-gpkg-irreplaceabl
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const GEN_GPKG = path.join(ROOT, "scripts/gen-gpkg.mjs");
+// A post-intervention row reads Irreplaceable Habitat from its parent, so
+// only the baseline tables hold it.
 const IRREPLACEABLE_TABLES = [
   "Area Habitats Baseline",
-  "Area Habitats Post-Intervention",
   "Individual Trees Baseline",
-  "Individual Trees Post-Intervention",
 ];
 
 let dir;
@@ -114,7 +114,6 @@ describe("gen-gpkg --irreplaceable", () => {
     const counts = irreplaceableCounts(onlyFile(trees.out));
     expect(counts["Individual Trees Baseline"]).toBeGreaterThan(0);
     expect(counts["Area Habitats Baseline"]).toBe(0);
-    expect(counts["Area Habitats Post-Intervention"]).toBe(0);
   });
 
   it("is refused in the legacy format", () => {

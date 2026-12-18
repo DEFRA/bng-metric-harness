@@ -231,7 +231,7 @@ function degradedTreeRecipes({ derived, accepted }) {
  * its outcome for a file the service takes. Both are passed in rather than
  * imported, as recipes.mjs imports this module.
  */
-export function treeRecipes({ derived, accepted }) {
+export function treeRecipes({ derived, derivedFromVersion10, accepted }) {
   return [
     derived(
       "incomplete/tree-created-no-habitat-type.gpkg",
@@ -287,9 +287,10 @@ export function treeRecipes({ derived, accepted }) {
       [TREES_BASELINE],
     ),
     ...degradedTreeRecipes({ derived, accepted }),
-    derived(
+    // Only a version 1.0 file can mark the post-intervention row alone.
+    derivedFromVersion10(
       "attribute-problems/irreplaceable-tree-post-intervention-only.gpkg",
-      `\`valid/default-site.gpkg\` with the Retained tree ${RETAINED_TREE} marked irreplaceable at post-intervention only, its baseline row left No`,
+      `\`valid/default-site-version-1-0.gpkg\` with the Retained tree ${RETAINED_TREE} marked irreplaceable at post-intervention only, its baseline row left No. Only a template version 1.0 file can hold it`,
       markIrreplaceable(TREES_POST, RETAINED_TREE),
       "IRREPLACEABLE_HABITAT",
       [TREES_POST],

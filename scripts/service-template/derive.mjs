@@ -199,8 +199,53 @@ function runOnRows(db, table, sql, values) {
   refreshExtent(db, table);
 }
 
-/** Set columns of the rows whose columns hold the values `where` names. */
-export const setValues = (table, values, where) => (db) => {
+const POST_INTERVENTION = " Post-Intervention";
+
+/** A baseline feature's value, which a 1.0 post-intervention row repeated. */
+const isBaselineValue = (column) =>
+  column.startsWith("Baseline ") || column === "Irreplaceable Habitat";
+
+/**
+ * The values, less each baseline value a post-intervention table does not
+ * hold. From template version 1.1 a post-intervention row holds none: it
+ * reads them from its parent, so the edit of the parent that the recipe
+ * makes beside this one already sets them. A file of version 1.0 holds
+ * them, and keeps them all. A `where` that needs one it lacks is refused,
+ * so a recipe written for version 1.0 alone shows.
+ */
+function heldValues(db, table, values, where) {
+  if (!table.endsWith(POST_INTERVENTION)) {
+    return values;
+  }
+  const held = new Set(
+    db
+      .prepare(`SELECT name FROM pragma_table_info(?)`)
+      .all(table)
+      .map(({ name }) => name),
+  );
+  const lacks = (column) => isBaselineValue(column) && !held.has(column);
+  const kept = Object.fromEntries(
+    Object.entries(values).filter(([column]) => !lacks(column)),
+  );
+  const missing = Object.keys(where).filter(lacks);
+  if (missing.length > 0 && Object.keys(kept).length > 0) {
+    throw new Error(
+      `"${table}" holds no ${missing.join(", ")} to match: it reads it from the parent`,
+    );
+  }
+  return missing.length > 0 ? {} : kept;
+}
+
+/**
+ * Set columns of the rows whose columns hold the values `where` names. A
+ * baseline value a post-intervention table does not hold is left out, and
+ * an edit left with nothing to set is made on no row (see heldValues).
+ */
+export const setValues = (table, raw, where) => (db) => {
+  const values = heldValues(db, table, raw, where);
+  if (Object.keys(values).length === 0) {
+    return;
+  }
   const assignments = Object.keys(values)
     .map((column) => `${quote(column)} = ?`)
     .join(", ");
@@ -232,7 +277,8 @@ const PROPOSED_PREFIX = "Proposed ";
 
 /**
  * Keep every row of a post-intervention table as its baseline row was:
- * Retained, each Proposed column given its Baseline column's value, no years
+ * Retained, each Proposed column given its Baseline value (the row's own in
+ * template version 1.0, its parent's from 1.1), no years
  * in advance or delay, no enhancement, and no comment, which would describe
  * the change undone. A tree stays an Existing one. Its geometry, Length and
  * lineage are left as they are.
@@ -243,11 +289,33 @@ export const retainEveryRow = (table) => (db) => {
     .all(table)
     .map((column) => column.name);
   const has = new Set(columns);
+  // From template version 1.1 the row holds no baseline values: it takes
+  // each from its parent, the baseline feature its parent_uuid names.
+  const parentTable = table.replace(POST_INTERVENTION, " Baseline");
+  const parentHas = new Set(
+    db
+      .prepare(`SELECT name FROM pragma_table_info(?)`)
+      .all(parentTable)
+      .map((column) => column.name),
+  );
+  // The SQL that gives a Proposed column its Baseline value, or null.
+  const baselineValue = (column) => {
+    const baseline = `${BASELINE_PREFIX}${column.slice(PROPOSED_PREFIX.length)}`;
+    if (has.has(baseline)) {
+      return quote(baseline);
+    }
+    if (parentHas.has(baseline)) {
+      return `(SELECT b.${quote(baseline)} FROM ${quote(parentTable)} b WHERE b.feature_uuid = ${quote(table)}.parent_uuid)`;
+    }
+    return null;
+  };
   const assignments = [`${quote("Retention Category")} = 'Retained'`];
   for (const column of columns) {
-    const baseline = `${BASELINE_PREFIX}${column.slice(PROPOSED_PREFIX.length)}`;
-    if (column.startsWith(PROPOSED_PREFIX) && has.has(baseline)) {
-      assignments.push(`${quote(column)} = ${quote(baseline)}`);
+    const value = column.startsWith(PROPOSED_PREFIX)
+      ? baselineValue(column)
+      : null;
+    if (value) {
+      assignments.push(`${quote(column)} = ${value}`);
     }
     if (TIMING_COLUMN.test(column)) {
       assignments.push(`${quote(column)} = '0'`);

@@ -51,7 +51,13 @@ function setIrreplaceable(tables, ref, value) {
  * the service takes. Passed in rather than imported, as
  * recipes.mjs imports this module.
  */
-export function irreplaceableRecipes({ generated, derived, accepted, seed }) {
+export function irreplaceableRecipes({
+  generated,
+  derived,
+  derivedFromVersion10,
+  accepted,
+  seed,
+}) {
   return [
     generated(
       "attribute-problems/irreplaceable-area-habitat.gpkg",
@@ -68,9 +74,11 @@ export function irreplaceableRecipes({ generated, derived, accepted, seed }) {
       "IRREPLACEABLE_HABITAT",
     ),
     // The check reads each stage's tables, so either stage alone refuses it.
-    derived(
+    // Only a version 1.0 file can mark the post-intervention row alone: from
+    // 1.1 the row reads it from its parent.
+    derivedFromVersion10(
       "attribute-problems/irreplaceable-area-habitat-post-intervention-only.gpkg",
-      `\`valid/default-site.gpkg\` with the Retained woodland ${RETAINED_WOODLAND} marked irreplaceable (Irreplaceable Habitat \`Yes\`) at post-intervention only, its baseline row left No`,
+      `\`valid/default-site-version-1-0.gpkg\` with the Retained woodland ${RETAINED_WOODLAND} marked irreplaceable (Irreplaceable Habitat \`Yes\`) at post-intervention only, its baseline row left No. Only a template version 1.0 file can hold it`,
       setIrreplaceable([AREA_POST], RETAINED_WOODLAND, YES),
       "IRREPLACEABLE_HABITAT",
       [AREA_POST],

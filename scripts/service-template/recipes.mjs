@@ -69,6 +69,10 @@ const DUPLICATE_REF_SITE = 5;
 
 // The file the invalid-schema fixtures are derived from.
 const VALID_BASE = "valid/default-site.gpkg";
+// The same site in template version 1.0, whose post-intervention rows repeat
+// their parent's baseline values (version 1.1 holds them on the parent only).
+const VALID_BASE_1_0 = "valid/default-site-version-1-0.gpkg";
+const VERSION_1_0 = "1.0";
 
 /** The families, in the order the README lists them. */
 export const FAMILIES = [
@@ -224,6 +228,16 @@ function derivedFrom(from, path, covers, edits, expected = SCHEMA_REFUSED) {
   return { ...derived(path, covers, edits, expected), from };
 }
 
+/**
+ * A file derived, as `derived` derives one, from the default site in
+ * template version 1.0: for a flaw only a 1.0 file can hold, such as a
+ * post-intervention row whose copy of a baseline value differs from its
+ * parent's.
+ */
+function derivedFromVersion10(...args) {
+  return { ...derived(...args), from: VALID_BASE_1_0 };
+}
+
 const HABITAT_REF = "Habitat Ref";
 const RETENTION = "Retention Category";
 const BASELINE_SIGNIFICANCE = "Baseline Strategic Significance";
@@ -242,6 +256,12 @@ const VALID = [
     "The default site, holding both stages and every feature only the new template records: vertical area habitats, comments, an Enhanced tree, habitats that get worse on each layer, a re-meandered and a shorter watercourse, Habitat Refs that repeat, and a habitat on each layer delayed by 30+ years. It marks nothing irreplaceable, as the service refuses an irreplaceable habitat (see `attribute-problems/irreplaceable-*.gpkg`)",
     ACCEPTED,
     { seed: SEED },
+  ),
+  generated(
+    VALID_BASE_1_0,
+    "The default site in template version 1.0, whose post-intervention rows repeat each baseline value of their parent. The service reads a 1.0 file and a 1.1 file of the same site alike, and gives the same results and units (BMD-1255)",
+    ACCEPTED,
+    { seed: SEED, templateVersion: VERSION_1_0 },
   ),
   generated(
     "valid/default-site-baseline.gpkg",
@@ -564,10 +584,11 @@ export const RECIPES = [
   ...irreplaceableRecipes({
     generated,
     derived,
+    derivedFromVersion10,
     accepted: ACCEPTED,
     seed: SEED,
   }),
-  ...treeRecipes({ derived, accepted: ACCEPTED }),
+  ...treeRecipes({ derived, derivedFromVersion10, accepted: ACCEPTED }),
   ...edgeCaseRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
   ...missingBandRecipes({ derived, derivedFrom, accepted: ACCEPTED }),
   ...LINEAGE,

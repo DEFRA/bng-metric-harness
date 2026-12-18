@@ -4,7 +4,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openGeoPackageReadonly } from "#gpkg-io";
-import { checkTemplateValues, readVersionRecords } from "#bng-lib";
+import {
+  checkTemplateValues,
+  readVersionRecords,
+  TEMPLATE_SOURCE,
+} from "#bng-lib";
+
+// The version gen-gpkg writes unless --template-version names another: the
+// template's current one.
+const CURRENT_VERSION = TEMPLATE_SOURCE.version;
 
 const GEN_GPKG = path.resolve(
   import.meta.dirname,
@@ -76,7 +84,7 @@ describe("gen-gpkg --format bng-service", () => {
     expect(checkTemplateValues(file)).toEqual([]);
     const db = openGeoPackageReadonly(file);
     expect(readVersionRecords(db)).toEqual([
-      { format: "bng-service", version: "1.0" },
+      { format: "bng-service", version: CURRENT_VERSION },
     ]);
     db.close();
   });
@@ -90,7 +98,7 @@ describe("gen-gpkg --format bng-service", () => {
       "--stage",
       "baseline",
       "--template-version",
-      "1.1",
+      "1.0",
       "--size",
       "4",
     );
@@ -100,7 +108,7 @@ describe("gen-gpkg --format bng-service", () => {
     expect(count(file, "Area Habitats Post-Intervention")).toBe(0);
     const db = openGeoPackageReadonly(file);
     expect(readVersionRecords(db)).toEqual([
-      { format: "bng-service", version: "1.1" },
+      { format: "bng-service", version: "1.0" },
     ]);
     db.close();
   });
@@ -184,7 +192,7 @@ describe("gen-gpkg --format bng-service", () => {
     expect(count(file, "Hedgerows Post-Intervention")).toBeGreaterThan(0);
     const db = openGeoPackageReadonly(file);
     expect(readVersionRecords(db)).toEqual([
-      { format: "bng-service", version: "1.0" },
+      { format: "bng-service", version: CURRENT_VERSION },
     ]);
     db.close();
   });
@@ -384,7 +392,7 @@ describe("gen-gpkg with no --format", () => {
     const db = openGeoPackageReadonly(file);
     try {
       expect(readVersionRecords(db)).toEqual([
-        { format: "bng-service", version: "1.0" },
+        { format: "bng-service", version: CURRENT_VERSION },
       ]);
     } finally {
       db.close();

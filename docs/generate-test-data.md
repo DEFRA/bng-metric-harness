@@ -224,7 +224,9 @@ A BNG Service file is **one GeoPackage holding both stages**: a Baseline and a
 Post-Intervention table for each of Area Habitats, Vertical Area Habitats,
 Hedgerows, Watercourses and Individual Trees, plus the Red Line Boundary. Each
 post-intervention feature names its baseline parent (`Parent Ref`, and the
-hidden `parent_uuid` and `parent_geom`); a removed feature is simply absent;
+hidden `parent_uuid` and `parent_geom`), and from template version 1.1 holds
+none of its parent's baseline values (no `Baseline …` column, no Irreplaceable
+Habitat): a reader takes them from the parent; a removed feature is simply absent;
 area habitats and a vertical area habitat's typed Area are in hectares; labels have no list numbers; strategic significance is
 Low or High; and one `gpkg_metadata` row records the template version.
 A synthetic site also holds what only the new template records: vertical area
@@ -242,8 +244,11 @@ and converted along the way.
 - `--stage baseline` writes the **baseline-stage file**: every table, with the
   Post-Intervention tables empty — the file an ecologist has before mapping
   post-intervention habitats.
-- `--template-version 1.1` names another version in the record (default: the
-  current template version, 1.0).
+- `--template-version 1.0` writes the file in another template version, its
+  tables and its record (default: the current template version, 1.1). A
+  version 1.0 post-intervention row repeats its parent's baseline values; from
+  1.1 it holds none, and reads them from its parent. A version the library
+  does not hold names it in the record only.
 - `--pair` and `--mode` are for `--format legacy`: the one file always holds both stages.
 - Every legacy flaw works, remapped to the new tables, except
   `tree-count-not-whole` (the template has no Count column). The format adds
@@ -436,6 +441,6 @@ supported in workbook mode; `generate:scenarios` takes one too.)
 | `--seed <n>`             | —                   | Deterministic output; same seed → byte-identical files                                          |
 | `--format <f>`           | `bng-service`       | `bng-service` (one file, both stages) or `legacy` (one file per stage)                          |
 | `--stage <s>`            | `post-intervention` | `bng-service` only: `baseline` leaves the post-intervention tables empty                        |
-| `--template-version <v>` | `1.0`               | `bng-service` only: the version the template version record names                               |
+| `--template-version <v>` | `1.1`               | `bng-service` only: the template version to write, its tables and its record                    |
 | `--worse <kind>=<n>`     | one of each         | `bng-service` synthetic only: how many habitats that get worse of a kind; repeatable            |
 | `--package-template`     | off                 | `bng-service` only: also write a copy of the QGIS template folder holding the file, and its zip |
