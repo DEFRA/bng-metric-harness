@@ -207,16 +207,21 @@ export async function runFromWorkbook(
 
   if (format === FORMAT_BNG_SERVICE) {
     const outPath = joinWithinDir(outDir, bngServiceOutputName(source, stage));
-    const result = generateBngServiceFromWorkbook(outPath, workbook, source, {
-      strict,
-      centre,
-      stage,
-      templateVersion,
-    });
-    if (result.success) {
+    const bngResult = generateBngServiceFromWorkbook(
+      outPath,
+      workbook,
+      source,
+      {
+        strict,
+        centre,
+        stage,
+        templateVersion,
+      },
+    );
+    if (bngResult.success) {
       onBngServiceFile?.(outPath);
     } else {
-      onFailure?.(source, notWrittenReason(result));
+      onFailure?.(source, notWrittenReason(bngResult));
     }
     return;
   }
@@ -233,13 +238,13 @@ export async function runFromWorkbook(
     unlinkSync(outPaths.postIntervention);
   }
 
-  const result = generateFromWorkbook(outPaths, workbook, source, {
+  const legacyResult = generateFromWorkbook(outPaths, workbook, source, {
     strict,
     centre,
     mode,
   });
-  if (!result.success) {
-    onFailure?.(source, notWrittenReason(result));
+  if (!legacyResult.success) {
+    onFailure?.(source, notWrittenReason(legacyResult));
   }
 }
 
