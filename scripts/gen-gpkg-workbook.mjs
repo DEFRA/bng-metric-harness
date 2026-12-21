@@ -189,6 +189,7 @@ export async function runFromWorkbook(
     stage,
     templateVersion,
     onBngServiceFile,
+    onFailure,
   },
 ) {
   if (!existsSync(outDir)) {
@@ -206,14 +207,16 @@ export async function runFromWorkbook(
 
   if (format === FORMAT_BNG_SERVICE) {
     const outPath = joinWithinDir(outDir, bngServiceOutputName(source, stage));
-    const { success } = generateBngServiceFromWorkbook(
-      outPath,
-      workbook,
-      source,
-      { strict, centre, stage, templateVersion },
-    );
-    if (success) {
+    const result = generateBngServiceFromWorkbook(outPath, workbook, source, {
+      strict,
+      centre,
+      stage,
+      templateVersion,
+    });
+    if (result.success) {
       onBngServiceFile?.(outPath);
+    } else {
+      onFailure?.(source, notWrittenReason(result));
     }
     return;
   }
@@ -230,7 +233,26 @@ export async function runFromWorkbook(
     unlinkSync(outPaths.postIntervention);
   }
 
-  generateFromWorkbook(outPaths, workbook, source, { strict, centre, mode });
+  const result = generateFromWorkbook(outPaths, workbook, source, {
+    strict,
+    centre,
+    mode,
+  });
+  if (!result.success) {
+    onFailure?.(source, notWrittenReason(result));
+  }
+}
+
+/**
+ * Why no file was written from a workbook: the rows the generator could not
+ * draw, when it names them (bng-library #177 on), or else the run aborted,
+ * having said why (a workbook that maps too little area to draw).
+ */
+function notWrittenReason({ missing }) {
+  if (missing?.length > 0) {
+    return `no file written: ${missing.length} row(s) could not be drawn (${missing.join(", ")})`;
+  }
+  return "no file written (see the warnings above)";
 }
 
 function readWorkbookList(listPath) {
@@ -251,6 +273,7 @@ export async function runFromList(
     stage,
     templateVersion,
     onBngServiceFile,
+    onFailure,
   },
 ) {
   const listPath = path.resolve(listPathArg);
@@ -268,12 +291,17 @@ export async function runFromList(
     stage,
     templateVersion,
     onBngServiceFile,
+    onFailure,
   };
+  // One workbook failing does not stop the rest: each failure is recorded,
+  // and the run exits 1 once the list is done.
   for (const entry of readWorkbookList(listPath)) {
     try {
       await runFromWorkbook(entry, opts);
     } catch (e) {
-      error(`Failed for ${entry}: ${e.message ?? e}`);
+      const message = e.message ?? String(e);
+      error(`Failed for ${entry}: ${message}`);
+      onFailure?.(entry, message);
     }
   }
 }
