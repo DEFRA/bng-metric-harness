@@ -126,7 +126,7 @@ EOF
 npm run generate:gpkg -- --from-list /tmp/wbs.txt
 ```
 
-Each workbook produces one file named after the input file, or with `--format legacy` a baseline / post-intervention pair (see below). Failures on individual entries are logged but don't stop the batch.
+Each workbook produces one file named after the input file, or with `--format legacy` a baseline / post-intervention pair (see below). Failures on individual entries are logged but don't stop the batch; once it is done, the run lists each workbook that gave no file and exits 1. So does `--from` with a single workbook that gives no file, for example one that maps no area or, from bng-library #177, one with a row the generator cannot draw: the rows are named, and no file is written rather than one that leaves them out.
 
 ### Legacy baseline and post-intervention pair (`--format legacy`)
 
