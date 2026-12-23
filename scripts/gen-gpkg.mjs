@@ -78,6 +78,7 @@ import {
   afterBngServiceWrite,
   assertTemplateAvailable,
   failures,
+  workbookFailed,
 } from "./gen-gpkg-after-write.mjs";
 import {
   WORKBOOK_STRICTNESS,
@@ -572,11 +573,13 @@ function formatOptions() {
         strictness: WORKBOOK_STRICTNESS,
         packageTemplate: args["package-template"],
       }),
+    onFailure: workbookFailed,
   };
 }
 
 // A file that fails a check it should pass is still written, and named, so
-// it can be looked at; the run exits 1.
+// it can be looked at; the run exits 1. So does a run in which a workbook
+// gave no file at all.
 function exitIfChecksFailed() {
   const failed = failures();
   if (failed.length > 0) {

@@ -22,7 +22,8 @@ const LOG = { info, warn, error };
 
 /**
  * The files that failed this run, and why: a check they should pass, a
- * check that could not run, or packaging.
+ * check that could not run, packaging, or a workbook no file was written
+ * from (named by its source, as there is no file).
  *
  * @returns {{ file: string, reason: string }[]}
  */
@@ -50,6 +51,17 @@ function fail(file, reason) {
   if (!failed.some((f) => f.file === file)) {
     failed.push({ file, reason });
   }
+}
+
+/**
+ * Record a workbook no file was written from, so the run exits 1. The
+ * generator has already said why, as it went.
+ *
+ * @param {string} source the workbook's path or URL, as given
+ * @param {string} reason
+ */
+export function workbookFailed(source, reason) {
+  fail(source, reason);
 }
 
 function check(file, strictness) {
