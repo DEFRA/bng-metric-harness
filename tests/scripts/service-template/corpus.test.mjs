@@ -1044,6 +1044,18 @@ describe("the fixtures drawn from a metric workbook", () => {
     }
   }
 
+  it("fail, naming the row, and write no file when the metric cannot be drawn in full", () => {
+    const recipe = {
+      ...recipeFor(WALLS),
+      path: "valid/creates-more-than-lost.gpkg",
+      workbook: "tests/fixtures/workbooks/creates-more-than-lost.xlsx",
+    };
+    expect(() => buildRecipe(recipe, outDir)).toThrow(
+      /creates-more-than-lost\.xlsx \(.*Other neutral grassland created as 2\.5 ha/,
+    );
+    expect(existsSync(built(recipe))).toBe(false);
+  });
+
   it(`${WALLS} holds both created green walls, Created with no parent, and gives them no ground`, () => {
     const file = built(recipeFor(WALLS));
     expect(

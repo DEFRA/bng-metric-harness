@@ -71,7 +71,7 @@ function builtFrom(recipe) {
     return `copy of \`${recipe.source}\``;
   }
   if (recipe.kind === KIND_WORKBOOK) {
-    return `\`${recipe.workbook}\`, drawn as \`generate:gpkg --from\` draws it, seed ${recipe.seed}`;
+    return `\`${recipe.workbook}\`, drawn by bng-library's \`generateFromWorkbookBuffer\`, default centre, seed ${recipe.seed}`;
   }
   if (recipe.kind === KIND_DERIVED) {
     return recipe.edits.length > 0

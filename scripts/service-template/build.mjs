@@ -53,9 +53,11 @@ function generatedBuffer(recipe) {
 }
 
 /**
- * The bytes bng-library draws from a workbook recipe's metric, as
- * generate:gpkg --from draws them. A metric it cannot draw in full gives no
- * file, so the recipe fails rather than writing one short of a habitat.
+ * The bytes bng-library's generateFromWorkbookBuffer draws from a workbook
+ * recipe's metric, at the default centre and the recipe's seed: the
+ * generator generate:gpkg --from runs, with a fixed seed where it has none.
+ * A metric it cannot draw in full gives no file, so the recipe fails, naming
+ * the rows, rather than writing one short of a habitat.
  */
 function workbookBuffer(recipe) {
   const result = generateFromWorkbookBuffer({
@@ -66,11 +68,16 @@ function workbookBuffer(recipe) {
     format: FORMAT_BNG_SERVICE,
   });
   if (!result.success) {
-    const errors = result.messages
-      .filter((m) => m.level === "error")
-      .map((m) => m.message.trim());
+    // The library's error() throws, so a failure is told only in `missing`
+    // and its warnings.
+    const reasons =
+      result.missing?.length > 0
+        ? result.missing
+        : result.messages
+            .filter((m) => m.level === "warn")
+            .map((m) => m.message.trim());
     throw new Error(
-      `${recipe.path}: no file drawn from ${recipe.workbook} (${errors.join("; ")})`,
+      `${recipe.path}: no file drawn from ${recipe.workbook} (${reasons.join("; ")})`,
     );
   }
   return result.buffer;
