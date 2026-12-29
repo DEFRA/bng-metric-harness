@@ -7,13 +7,18 @@
 import {
   copyFileSync,
   mkdirSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { FORMAT_BNG_SERVICE, generateSyntheticGpkg } from "#bng-lib";
+import {
+  FORMAT_BNG_SERVICE,
+  generateFromWorkbookBuffer,
+  generateSyntheticGpkg,
+} from "#bng-lib";
 import { HARNESS_ROOT } from "../_lib.mjs";
 import { DEFAULT_CENTRE } from "../centre.mjs";
 import {
@@ -22,6 +27,7 @@ import {
   KIND_COPIED,
   KIND_DERIVED,
   KIND_GENERATED,
+  KIND_WORKBOOK,
   KIND_WRITTEN,
   RECIPES,
   recipeFor,
@@ -44,6 +50,37 @@ function generatedBuffer(recipe) {
     centre: DEFAULT_CENTRE,
     format: FORMAT_BNG_SERVICE,
   }).buffer;
+}
+
+/**
+ * The bytes bng-library's generateFromWorkbookBuffer draws from a workbook
+ * recipe's metric, at the default centre and the recipe's seed: the
+ * generator generate:gpkg --from runs, with a fixed seed where it has none.
+ * A metric it cannot draw in full gives no file, so the recipe fails, naming
+ * the rows, rather than writing one short of a habitat.
+ */
+function workbookBuffer(recipe) {
+  const result = generateFromWorkbookBuffer({
+    workbookBuffer: readFileSync(path.join(HARNESS_ROOT, recipe.workbook)),
+    workbookFilename: path.basename(recipe.workbook),
+    centre: DEFAULT_CENTRE,
+    seed: recipe.seed,
+    format: FORMAT_BNG_SERVICE,
+  });
+  if (!result.success) {
+    // The library's error() throws, so a failure is told only in `missing`
+    // and its warnings.
+    const reasons =
+      result.missing?.length > 0
+        ? result.missing
+        : result.messages
+            .filter((m) => m.level === "warn")
+            .map((m) => m.message.trim());
+    throw new Error(
+      `${recipe.path}: no file drawn from ${recipe.workbook} (${reasons.join("; ")})`,
+    );
+  }
+  return result.buffer;
 }
 
 /** Apply a derived recipe's edits to the file at `file`, then compact it. */
@@ -91,6 +128,8 @@ export function buildRecipe(recipe, outDir) {
     applyEdits(file, recipe.edits);
   } else if (recipe.kind === KIND_COPIED) {
     copyFileSync(path.join(HARNESS_ROOT, recipe.source), file);
+  } else if (recipe.kind === KIND_WORKBOOK) {
+    writeFileSync(file, workbookBuffer(recipe));
   } else if (recipe.kind === KIND_WRITTEN) {
     writeFileSync(file, recipe.text);
   } else {
