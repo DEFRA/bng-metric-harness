@@ -24,7 +24,9 @@
  *     -v "$PWD/tests/fixtures/workbooks:/app/tests/fixtures/workbooks" \
  *     --entrypoint node gen-scenarios tests/fixtures/workbooks/build.mjs
  *
- * A template can be named instead: build.mjs [template]
+ * Otherwise the published template is downloaded to the harness's .cache/
+ * if it is not there already. A template can be named instead:
+ * build.mjs [template]
  */
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -35,12 +37,9 @@ import {
   saveRecalculatedWorkbooks,
   writeMetricWorkbook,
 } from "#workbook-writer";
+import { ensurePublishedTemplate } from "../../../scripts/scenarios/template.mjs";
 
 const HERE = import.meta.dirname;
-const DEFAULT_TEMPLATE = path.resolve(
-  HERE,
-  "../../../.cache/metric-template/The_Statutory_Metric_Macro_Disabled_1.1.1.xlsx",
-);
 
 const LOW = "Area/compensation not in local strategy/ no local strategy";
 const RETAINED_HA = 1;
@@ -110,7 +109,9 @@ if (!isLibreOfficeAvailable()) {
   process.exit(1);
 }
 
-const templateBuffer = readFileSync(process.argv[2] ?? DEFAULT_TEMPLATE);
+const templateBuffer = readFileSync(
+  process.argv[2] ?? (await ensurePublishedTemplate()),
+);
 const WORKBOOKS = {
   "created-walls-no-spare-ground.xlsx": rows(LOST_HA),
   "creates-more-than-lost.xlsx": rows(OVER_CREATED_HA),

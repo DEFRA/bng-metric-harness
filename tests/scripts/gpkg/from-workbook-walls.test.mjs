@@ -24,6 +24,8 @@ const OVER_CREATED = path.join(WORKBOOKS, "creates-more-than-lost.xlsx");
 
 const WALL_HA = 0.25;
 const SITE_HA = 3;
+const RETAINED_HA = 1;
+const CREATED_HA = 2;
 const HA_DIGITS = 6;
 // Building from a workbook takes close to vitest's default 5 seconds on a busy
 // machine or CI runner.
@@ -101,15 +103,20 @@ describe("gen-gpkg --from: green walls", () => {
       const proposed = rowsOf(file, "Area Habitats Post-Intervention", [
         "Retention Category",
         "Proposed Habitat Type",
-      ]);
+        "Area",
+      ]).sort((a, b) =>
+        a["Retention Category"].localeCompare(b["Retention Category"]),
+      );
       expect(proposed).toEqual([
-        {
-          "Retention Category": "Retained",
-          "Proposed Habitat Type": "Modified grassland",
-        },
         {
           "Retention Category": "Created",
           "Proposed Habitat Type": "Other neutral grassland",
+          Area: expect.closeTo(CREATED_HA, HA_DIGITS),
+        },
+        {
+          "Retention Category": "Retained",
+          "Proposed Habitat Type": "Modified grassland",
+          Area: expect.closeTo(RETAINED_HA, HA_DIGITS),
         },
       ]);
     });
