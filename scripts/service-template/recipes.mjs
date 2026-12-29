@@ -13,7 +13,9 @@
  *   - written:   a file of the text given, for a file that is not a
  *                GeoPackage at all;
  *   - committed: a file kept as committed, which nothing here rebuilds
- *                (see bng-500-recipes.mjs).
+ *                (see bng-500-recipes.mjs);
+ *   - workbook:  drawn by bng-library from a metric workbook, as
+ *                generate:gpkg --from draws it (see workbook-recipes.mjs).
  *
  * The scenario corpus in service-template/permutations/ is built by
  * generate:scenarios, not from here.
@@ -44,12 +46,14 @@ import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
 import { watercourseDistanceRecipes } from "./watercourse-distance-recipes.mjs";
+import { workbookRecipes } from "./workbook-recipes.mjs";
 
 export const KIND_GENERATED = "generated";
 export const KIND_DERIVED = "derived";
 export const KIND_COPIED = "copied";
 export { KIND_WRITTEN } from "./malformed-recipes.mjs";
 export { KIND_COMMITTED } from "./bng-500-recipes.mjs";
+export { KIND_WORKBOOK } from "./workbook-recipes.mjs";
 
 export const ACCEPTED = "accepted";
 const SCHEMA_REFUSED =
@@ -545,6 +549,7 @@ const FILENAME = [
 
 export const RECIPES = [
   ...VALID,
+  ...workbookRecipes({ accepted: ACCEPTED }),
   ...OPTIONAL_LAYER_EMPTY,
   ...SPATIAL,
   ...INVALID_SCHEMA,

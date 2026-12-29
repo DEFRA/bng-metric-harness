@@ -35,6 +35,7 @@ import {
   KIND_COMMITTED,
   KIND_DERIVED,
   KIND_GENERATED,
+  KIND_WORKBOOK,
   RECIPES,
   recipeFor,
 } from "../../../scripts/service-template/recipes.mjs";
@@ -490,8 +491,8 @@ describe("the built fixtures", () => {
   // QGIS's Zoom to Layer reads the stored extent, not the rows: a derive edit
   // that adds, moves or removes a point and leaves it would hide the point.
   it("store each layer's extent as the envelope of its rows, in every file drawn or derived", () => {
-    for (const recipe of BUILDABLE.filter(
-      (r) => r.kind === KIND_GENERATED || r.kind === KIND_DERIVED,
+    for (const recipe of BUILDABLE.filter((r) =>
+      [KIND_GENERATED, KIND_DERIVED, KIND_WORKBOOK].includes(r.kind),
     )) {
       expect(staleExtents(built(recipe)), recipe.path).toEqual([]);
     }
@@ -1025,6 +1026,48 @@ describe("removeStaleFiles", () => {
     expect(removeStaleFiles(outDir)).toEqual(["valid/renamed-away.gpkg"]);
     expect(existsSync(stale)).toBe(false);
     expect(existsSync(built(recipeFor("valid/default-site.gpkg")))).toBe(true);
+  });
+});
+
+// As for the derived fixtures: a repin that dropped the walls again (the
+// BMD-1268 defect) would rebuild the file without them, and the
+// byte-for-byte test would pass.
+describe("the fixtures drawn from a metric workbook", () => {
+  const WALLS = "valid/created-walls-no-spare-ground.gpkg";
+
+  function rowsOf(file, table) {
+    const db = new Database(file, { readonly: true });
+    try {
+      return db.prepare(`SELECT * FROM "${table}" ORDER BY fid`).all();
+    } finally {
+      db.close();
+    }
+  }
+
+  it(`${WALLS} holds both created green walls, Created with no parent, and gives them no ground`, () => {
+    const file = built(recipeFor(WALLS));
+    expect(
+      rowsOf(file, "Vertical Area Habitats Post-Intervention").map((r) => [
+        r["Retention Category"],
+        r["Proposed Habitat Type"],
+        r.Area,
+        r["Parent Ref"],
+        r.parent_uuid,
+      ]),
+    ).toEqual([
+      ["Created", "Facade-bound green wall", 0.25, null, null],
+      ["Created", "Ground based green wall", 0.25, null, null],
+    ]);
+    expect(rowsOf(file, "Vertical Area Habitats Baseline")).toEqual([]);
+    expect(
+      rowsOf(file, "Area Habitats Post-Intervention").map((r) => [
+        r["Retention Category"],
+        r["Proposed Habitat Type"],
+      ]),
+    ).toEqual([
+      ["Retained", "Modified grassland"],
+      ["Created", "Other neutral grassland"],
+    ]);
   });
 });
 

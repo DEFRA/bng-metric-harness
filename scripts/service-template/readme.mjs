@@ -11,6 +11,7 @@ import {
   KIND_COMMITTED,
   KIND_COPIED,
   KIND_DERIVED,
+  KIND_WORKBOOK,
   KIND_WRITTEN,
   RECIPES,
 } from "./recipes.mjs";
@@ -68,6 +69,9 @@ function builtFrom(recipe) {
   }
   if (recipe.kind === KIND_COPIED) {
     return `copy of \`${recipe.source}\``;
+  }
+  if (recipe.kind === KIND_WORKBOOK) {
+    return `\`${recipe.workbook}\`, drawn as \`generate:gpkg --from\` draws it, seed ${recipe.seed}`;
   }
   if (recipe.kind === KIND_DERIVED) {
     return recipe.edits.length > 0
