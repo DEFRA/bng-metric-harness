@@ -68,6 +68,11 @@ const SMALL_SITE = 3;
 const SMALL_SITE_PATH = "valid/small-site.gpkg";
 const SMALL_SITE_BASELINE = "valid/small-site-baseline.gpkg";
 const LARGE_SITE = 150;
+// Enough hedgerows and watercourses drawn on the large site for each
+// layer's baseline list and Created tab to hold about 30 rows, so a list has
+// to scroll to reach a habitat in its middle.
+const LONG_LIST_HEDGEROWS = 100;
+const LONG_LIST_WATERCOURSES = 75;
 // The legacy duplicate-habitat-ref fixture's size, kept.
 const DUPLICATE_REF_SITE = 5;
 
@@ -282,6 +287,17 @@ const VALID = [
     "The large site's baseline-stage file",
     ACCEPTED,
     { seed: 3, numParcels: LARGE_SITE, stage: STAGE_BASELINE },
+  ),
+  generated(
+    "valid/long-lists.gpkg",
+    `The large site with ${LONG_LIST_HEDGEROWS} hedgerows and ${LONG_LIST_WATERCOURSES} watercourses drawn, holding both stages: every habitat list and post-intervention tab long enough to scroll, for testing a return to a habitat's row`,
+    ACCEPTED,
+    {
+      seed: 3,
+      numParcels: LARGE_SITE,
+      numHedgerows: LONG_LIST_HEDGEROWS,
+      numRivers: LONG_LIST_WATERCOURSES,
+    },
   ),
   ...splitParcelRecipes({ generated, accepted: ACCEPTED, seed: SEED }),
   {

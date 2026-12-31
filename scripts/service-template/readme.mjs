@@ -23,6 +23,12 @@ function generatedFrom({ options }) {
   if (options.numParcels) {
     parts.push(`${options.numParcels} parcels`);
   }
+  if (options.numHedgerows) {
+    parts.push(`${options.numHedgerows} hedgerows`);
+  }
+  if (options.numRivers) {
+    parts.push(`${options.numRivers} watercourses`);
+  }
   if (options.stage === STAGE_BASELINE) {
     parts.push("baseline stage");
   }
