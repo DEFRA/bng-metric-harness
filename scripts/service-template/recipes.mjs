@@ -43,6 +43,7 @@ import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
 import { malformedRecipes } from "./malformed-recipes.mjs";
 import { missingBandRecipes } from "./missing-band-recipes.mjs";
 import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
+import { longListRecipes } from "./long-list-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
 import { watercourseDistanceRecipes } from "./watercourse-distance-recipes.mjs";
@@ -68,11 +69,6 @@ const SMALL_SITE = 3;
 const SMALL_SITE_PATH = "valid/small-site.gpkg";
 const SMALL_SITE_BASELINE = "valid/small-site-baseline.gpkg";
 const LARGE_SITE = 150;
-// Enough hedgerows and watercourses drawn on the large site for each
-// layer's baseline list and Created tab to hold about 30 rows, so a list has
-// to scroll to reach a habitat in its middle.
-const LONG_LIST_HEDGEROWS = 100;
-const LONG_LIST_WATERCOURSES = 75;
 // The legacy duplicate-habitat-ref fixture's size, kept.
 const DUPLICATE_REF_SITE = 5;
 
@@ -288,17 +284,7 @@ const VALID = [
     ACCEPTED,
     { seed: 3, numParcels: LARGE_SITE, stage: STAGE_BASELINE },
   ),
-  generated(
-    "valid/long-lists.gpkg",
-    `The large site with ${LONG_LIST_HEDGEROWS} hedgerows and ${LONG_LIST_WATERCOURSES} watercourses drawn, holding both stages: every habitat list and post-intervention tab long enough to scroll, for testing a return to a habitat's row`,
-    ACCEPTED,
-    {
-      seed: 3,
-      numParcels: LARGE_SITE,
-      numHedgerows: LONG_LIST_HEDGEROWS,
-      numRivers: LONG_LIST_WATERCOURSES,
-    },
-  ),
+  ...longListRecipes(generated, ACCEPTED, { seed: 3, numParcels: LARGE_SITE }),
   ...splitParcelRecipes({ generated, accepted: ACCEPTED, seed: SEED }),
   {
     ...flawFixture("valid", "duplicate-habitat-ref", {

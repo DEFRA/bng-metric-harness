@@ -39,6 +39,11 @@ import {
   RECIPES,
   recipeFor,
 } from "../../../scripts/service-template/recipes.mjs";
+import {
+  LONG_LIST_MIN_ROWS,
+  LONG_LIST_MIN_TAB_ROWS,
+  LONG_LISTS_PATH,
+} from "../../../scripts/service-template/long-list-recipes.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const CORPUS = path.join(ROOT, "example-files/service-template");
@@ -440,6 +445,37 @@ describe("the built fixtures", () => {
     expect(asked).toBeGreaterThan(0);
     expect(splitParcels(built(recipe))).toBe(asked);
   });
+
+  // As for irreplaceableLayers: a repin that ignored or renamed numHedgerows
+  // or numRivers would rebuild long-lists.gpkg as the plain large site, its
+  // watercourse lists too short to scroll, and the byte-for-byte test,
+  // rebuilding from it, would pass. Read from the file, by the rows each
+  // list and tab shows.
+  it.each(["Area Habitats", "Hedgerows", "Watercourses"])(
+    "draws %s lists long enough to scroll on the long-lists site",
+    (layer) => {
+      const db = new Database(builtAt(LONG_LISTS_PATH), { readonly: true });
+      try {
+        const baseline = db
+          .prepare(`SELECT COUNT(*) AS n FROM "${layer} Baseline"`)
+          .get().n;
+        const tabs = Object.fromEntries(
+          db
+            .prepare(
+              `SELECT "Retention Category" AS tab, COUNT(*) AS n FROM "${layer} Post-Intervention" GROUP BY 1`,
+            )
+            .all()
+            .map(({ tab, n }) => [tab, n]),
+        );
+        expect(baseline).toBeGreaterThanOrEqual(LONG_LIST_MIN_ROWS);
+        expect(tabs.Created).toBeGreaterThanOrEqual(LONG_LIST_MIN_ROWS);
+        expect(tabs.Retained).toBeGreaterThanOrEqual(LONG_LIST_MIN_TAB_ROWS);
+        expect(tabs.Enhanced).toBeGreaterThanOrEqual(LONG_LIST_MIN_TAB_ROWS);
+      } finally {
+        db.close();
+      }
+    },
+  );
 
   // Likewise for a split with no part worse, which is drawn only where a
   // Retained parcel can be enhanced from its condition.

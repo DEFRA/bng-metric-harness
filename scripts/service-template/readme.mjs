@@ -18,27 +18,33 @@ import {
 
 const COMMAND = "npm run generate:service-template";
 
+// Each option a generated recipe may set, and how its README row names it;
+// an option the recipe leaves out is not named.
+const OPTION_PARTS = [
+  ["numParcels", (count) => `${count} parcels`],
+  ["numHedgerows", (count) => `${count} hedgerows`],
+  ["numRivers", (count) => `${count} watercourses`],
+  ["stage", (stage) => (stage === STAGE_BASELINE ? "baseline stage" : null)],
+  [
+    "templateFeatures",
+    (on) => (on === false ? "no template-only features" : null),
+  ],
+];
+
 function generatedFrom({ options }) {
   const parts = [`seed ${options.seed}`];
-  if (options.numParcels) {
-    parts.push(`${options.numParcels} parcels`);
-  }
-  if (options.numHedgerows) {
-    parts.push(`${options.numHedgerows} hedgerows`);
-  }
-  if (options.numRivers) {
-    parts.push(`${options.numRivers} watercourses`);
-  }
-  if (options.stage === STAGE_BASELINE) {
-    parts.push("baseline stage");
-  }
-  if (options.templateFeatures === false) {
-    parts.push("no template-only features");
+  for (const [option, part] of OPTION_PARTS) {
+    const text = options[option] === undefined ? null : part(options[option]);
+    if (text) {
+      parts.push(text);
+    }
   }
   for (const layer of options.irreplaceableLayers ?? []) {
     parts.push(`irreplaceable \`${layer}\``);
   }
-  for (const [kind, count] of Object.entries(options.worseHabitatCounts ?? {})) {
+  for (const [kind, count] of Object.entries(
+    options.worseHabitatCounts ?? {},
+  )) {
     parts.push(`${count} \`${kind}\``);
   }
   for (const flaw of options.flaws ?? []) {
