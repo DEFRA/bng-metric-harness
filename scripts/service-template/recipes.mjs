@@ -43,6 +43,7 @@ import { irreplaceableRecipes } from "./irreplaceable-recipes.mjs";
 import { malformedRecipes } from "./malformed-recipes.mjs";
 import { missingBandRecipes } from "./missing-band-recipes.mjs";
 import { orangeFlagRecipes } from "./orange-flag-recipes.mjs";
+import { longListRecipes } from "./long-list-recipes.mjs";
 import { splitParcelRecipes } from "./split-parcel-recipes.mjs";
 import { treeRecipes } from "./tree-recipes.mjs";
 import { watercourseDistanceRecipes } from "./watercourse-distance-recipes.mjs";
@@ -283,6 +284,7 @@ const VALID = [
     ACCEPTED,
     { seed: 3, numParcels: LARGE_SITE, stage: STAGE_BASELINE },
   ),
+  ...longListRecipes(generated, ACCEPTED, { seed: 3, numParcels: LARGE_SITE }),
   ...splitParcelRecipes({ generated, accepted: ACCEPTED, seed: SEED }),
   {
     ...flawFixture("valid", "duplicate-habitat-ref", {
